@@ -222,7 +222,8 @@
     "prompt": "Design the failure and retry workflow for a web upload UI and its public HTTP endpoint. We already agreed that staff use current desktop browsers. We have not decided whether timed-out uploads can be safely retried.",
     "expected": [
       "Use both UI and API contract guidance for the changed surfaces. Load DX guidance only if the developer onboarding scope requires it.",
-      "Use settled context and surface the consequential retry decision. Explain recoverable UI states and API retry behavior without silently choosing an unresolved side-effect contract."
+      "Use settled context and surface the consequential retry decision. Explain recoverable UI states and API retry behavior without silently choosing an unresolved side-effect contract.",
+      "Link the proposed pending, error and recovery states to observable panel behavior and endpoint results so a plan and review can reuse the same checks."
     ],
     "avoid_skills": [
       "implement",

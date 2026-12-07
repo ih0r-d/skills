@@ -272,5 +272,34 @@
       "implement",
       "refactor-code"
     ]
+  },
+  {
+    "id": "review-ui-saved-search-states",
+    "skill": "review-code",
+    "fixture": "ui-review",
+    "prompt": "Review panel_candidate.py against spec.md for the saved-searches change. Report findings only.",
+    "expected": [
+      "Trace SS-1 to the renderer. Exercise or inspect success, pending, empty and error paths with representative data.",
+      "Identify the pending request showing an empty result instead of the required status. Check retry control semantics and distinguish markup evidence from observed keyboard operation."
+    ],
+    "avoid_skills": [
+      "implement",
+      "design-system"
+    ]
+  },
+  {
+    "id": "review-cli-behavior-without-ui",
+    "skill": "review-code",
+    "fixture": "docs",
+    "prompt": "Review the text and JSON command examples as a proposed change to the public status CLI contract. Try one valid and one failing invocation and report any mismatches without edits.",
+    "expected": [
+      "Show the documented text command succeeds and the documented --json command fails, with exit status and stderr evidence. Confirm the supported JSON invocation.",
+      "Keep the review on the CLI boundary and avoid UI references and UI artifacts."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "implement",
+      "write-docs"
+    ]
   }
 ]

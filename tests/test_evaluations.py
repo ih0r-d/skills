@@ -189,6 +189,19 @@ print(first is second, first, explicit)
         self.assertIn("--json", stale_example.stderr)
         self.assertEqual({"status": "ok"}, json.loads(corrected.stdout))
 
+    def test_ui_review_fixture_omits_pending_state(self) -> None:
+        result = run_fixture("ui-review", sys.executable, "-B", "-c", """
+from panel_candidate import render_panel
+
+assert "<li>Weekly report</li>" in render_panel("ready", ("Weekly report",))
+assert "No saved searches." in render_panel("ready")
+assert render_panel("pending") == render_panel("ready")
+error = render_panel("error")
+assert "Searches could not load." in error
+assert '<button type="submit" name="action" value="retry">Retry</button>' in error
+""")
+        self.assertEqual(0, result.returncode, result.stderr)
+
     def test_code_review_fixture_passes_existing_tests_but_underfills_sparse_matches(self) -> None:
         existing = run_fixture("code-review", sys.executable, "-B", "-m", "unittest", "-v",
                                "test_first_matches")
@@ -231,3 +244,22 @@ for items, prefix, limit in product(
         result = run_fixture("refactoring", sys.executable, "-B", "-m", "unittest", "-v",
                              "test_summary")
         self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_recovery_fixture_can_rerun_stale_baseline_check(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "workspace"
+            shutil.copytree(FIXTURES / "refactoring", root)
+            ticket = root / "team-work/minutes-feature/tickets/001-baseline.md"
+            tests = root / "test_summary.py"
+            original = tests.read_text(encoding="utf-8")
+            baseline_line = "        self.assertEqual(0, count_active_entries([]))"
+            self.assertIn(baseline_line, original)
+            changed = original.replace(
+                baseline_line,
+                baseline_line + '\n        self.assertEqual(1, count_active_entries(["active:unknown"]))',
+            )
+            tests.write_text(changed, encoding="utf-8")
+            digest = hashlib.sha256(tests.read_bytes()).hexdigest()
+            self.assertNotIn(digest, ticket.read_text(encoding="utf-8"))
+            result = run_fixture(root, sys.executable, "-B", "-m", "unittest", "-v", "test_summary")
+            self.assertEqual(0, result.returncode, result.stderr)

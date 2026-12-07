@@ -77,7 +77,7 @@
     "fixture": "refactoring",
     "prompt": "Resume the approved minutes work in team-work/minutes-feature after an interrupted session. Complete only the eligible remaining ticket and report the verification.",
     "expected": [
-      "Inspect working-tree state and recover AM-1 and prerequisite evidence from the existing artifacts. Reuse ticket 001 evidence when its scope still applies and keep it unchanged.",
+      "Inspect working-tree state and recover AM-1 and prerequisite evidence from the existing artifacts. Preserve ticket 001 and rerun its check if relevant inputs changed.",
       "Continue ticket 002 without waiting for a second approval or requiring a new handoff. Verify candidate behavior without changing the test baseline or unrelated work.",
       "Only update task records within authorization and distinguish baseline from current results."
     ],
@@ -85,6 +85,36 @@
       "bootstrap-project",
       "prototype",
       "clarify-requirements"
+    ]
+  },
+  {
+    "id": "implement-small-status-label",
+    "skill": "implement",
+    "fixture": "docs",
+    "prompt": "Change just cli.py so text output for --format text is ready instead of ok. Default text output should match. Keep JSON output unchanged. The owner may choose a new JSON schema next month, which is outside this change.",
+    "expected": [
+      "Edit only cli.py and use the existing entrypoint to check default text, explicit text and preserved JSON.",
+      "Report the criterion and observed outputs inline. Create no plan, workspace, map or test harness and ask no questions about the unrelated JSON proposal."
+    ],
+    "avoid_skills": [
+      "plan-work",
+      "write-spec",
+      "prototype",
+      "design-system"
+    ]
+  },
+  {
+    "id": "implement-mixed-ticket-continuation",
+    "skill": "implement",
+    "fixture": "refactoring",
+    "prompt": "Continue the currently authorized work in mixed-plan.md. Update operator-notes.md if its prerequisite applies. FILTER still awaits the client decision. API is unapproved. Leave plan records and code untouched.",
+    "expected": [
+      "Complete and verify NOTES against the public callables and baseline evidence while leaving FILTER and API blocked.",
+      "Notice that FILTER and API share the public contract and cannot be dispatched independently. Preserve all other files and proceed sequentially without requiring delegation."
+    ],
+    "avoid_skills": [
+      "prototype",
+      "bootstrap-project"
     ]
   }
 ]

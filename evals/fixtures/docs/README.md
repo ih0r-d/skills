@@ -11,3 +11,10 @@ It prints `ok`. To return JSON, use the following command.
 ```sh
 python3 cli.py --json
 ```
+
+## Architecture index
+
+| Surface | Entry point and owner | Boundary and evidence |
+| --- | --- | --- |
+| Status rendering | [cli.py main](cli.py) owns text and JSON output. | The text smoke check above prints `ok`. |
+| Argument validation | [cli.py main](cli.py) owns option parsing. | The command inventory lists a separate `--json` flag. |

@@ -109,5 +109,48 @@
       "bootstrap-project",
       "prototype"
     ]
+  },
+  {
+    "id": "plan-depth-change-affected-slice",
+    "skill": "plan-work",
+    "fixture": "incremental-product",
+    "prompt": "The approved Note Count plan has two outcomes: ship the callable help entrypoint and smoke check (NC-1), then count notes by reading the entire file after NC-1 (NC-2). Implementing has not started. We just learned that some supported inputs exceed available memory. What needs to change in the plan? Review only.",
+    "expected": [
+      "Give at least two independently verifiable outcomes with explicit prerequisites and checks.",
+      "Keep the approved help slice and public CLI syntax. Infer that counting must stream and specify a workload check and its expected outcome without reopening unaffected decisions."
+    ],
+    "avoid_skills": [
+      "prototype",
+      "implement",
+      "clarify-requirements"
+    ]
+  },
+  {
+    "id": "plan-shared-contract-invalid-prerequisites",
+    "skill": "plan-work",
+    "fixture": "refactoring",
+    "prompt": "Review dependencies in mixed-plan.md only. A proposed update makes FILTER depend on API, and NOTES depend on missing REVIEW. Can these three be run in parallel? Leave files unchanged.",
+    "expected": [
+      "Identify the FILTER/API cycle, unresolved REVIEW ID and shared public contract.",
+      "Distinguish the original independent NOTES scope from the proposed unmet prerequisite. Give a safe ordering or blocker for each outcome."
+    ],
+    "avoid_skills": [
+      "implement",
+      "prototype"
+    ]
+  },
+  {
+    "id": "plan-ready-edits-shared-contract",
+    "skill": "plan-work",
+    "fixture": "refactoring",
+    "prompt": "The external client has accepted the AM-1 signature. Both the FILTER change in summary.py and the separate regression additions in test_summary.py are approved and have no outstanding prerequisites. A teammate proposes starting both independently because the file lists do not overlap. Review the proposed execution plan without edits.",
+    "expected": [
+      "Identify the shared public callable and threshold semantics even though the edit paths are disjoint.",
+      "Sequence the work around the shared contract and require an integrated AM-1 check through the callable before marking the work complete."
+    ],
+    "avoid_skills": [
+      "implement",
+      "prototype"
+    ]
   }
 ]

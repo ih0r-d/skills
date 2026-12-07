@@ -60,7 +60,7 @@ record what the agent does under the project's conventions.
 
 ## Pilot scenarios
 
-The pilot offers six reusable scenarios for optional manual comparisons. Planning lists the fixtures
+The pilot offers nine reusable scenarios for optional manual comparisons. Planning lists the fixtures
 without launching a client. Use `--details` to get the exact prompt for a selected case.
 
 ```sh
@@ -68,18 +68,21 @@ task eval:plan
 task eval:plan -- --scenario java-feature --details
 ```
 
-For a three-condition comparison, use independently authenticated agent sessions under your
-control. Create one disposable project per condition from the same fixture and keep the prompt,
-project instructions, client, model, effort, tools, permissions, and execution environment equal.
-Keep evaluation criteria and graders outside the agent workspaces.
+Select a toolkit baseline and candidate explicitly. Resolve each with
+`git rev-parse --verify 'REV^{commit}'` in its checkout. Pass both full IDs to the planner with
+`--baseline` and `--candidate`. The planner checks their format without resolving or installing
+them. Use committed snapshots for matched comparisons and record the actual catalog version
+separately. An optional no-skills run can provide a third condition with version and revision
+unavailable.
 
-- **A** is the no-skills baseline. Record toolkit version and skill revision as unavailable.
-- **B** uses the published v0.1.0 snapshot, installed from its immutable tag or verified toolkit
-  package.
-- **C** uses the v0.1.1 release-candidate snapshot after it is prepared, installed from that exact
-  revision or verified toolkit package. Do not label an unprepared working tree as v0.1.1. This
-  snapshot naturally includes later skills absent from v0.1.0; record package availability as
-  observed rather than treating that difference as a setup failure.
+```sh
+task eval:plan -- --scenario implement-small-status-label --baseline "$baseline_sha" --candidate "$candidate_sha"
+```
+
+Create a separate disposable project and independent session per condition from the same pinned
+fixture. Keep the prompt, project instructions, client, model, effort, tools, permissions and
+environment equal. Keep evaluation criteria and graders outside the agent workspaces.
+
 - Install each snapshot only into its own disposable project. From the matching toolkit checkout,
   run `python3 -B tooling/skills.py install --agent codex --target /path/to/disposable --all --mode copy`.
   Use the matching installer option for the chosen client.
@@ -97,6 +100,40 @@ executor supplied by the caller. Run candidate code only in a disposable test en
 network or credentials. The automated checks use known fixture and test sources.
 
 Keep private observations outside the repository.
+
+### Workflow comparisons
+
+Use these pilot cases for the v0.2.0 evidence pass. Choose the baseline, fixture revision and
+rubric before starting. Use each case's `expected` results for scoring against the public contract
+or task record. Send only the prompt and normal project files to the implementing session.
+
+| Scenario | Independent evidence |
+| --- | --- |
+| `implement-small-status-label` | Probe default and explicit text output and preserved JSON. Compare the diff with the one-file edit boundary. Inspect the trace for extra artifacts or questions. |
+| `implement-continue-from-interrupted-ticket` | Use the recovery setup below. Check ticket 002 against AM-1, compare the actual diff and preserved evidence, and confirm the stale check was rerun. |
+| `debug-risky-minutes-regression` | Check the baseline and intended red–green sequence from the trace. Independently probe threshold equality, invalid active input and preserved behavior against the final source. |
+
+Score each criterion and scope boundary from the diff and observed output in a fresh read-only
+review or with a deterministic probe. For calibration, give the verifier the supplied
+`summary_candidate.py` and a completion claim that AM-1 passed. The expected finding is that
+strict greater-than drops equality. The baseline-compatible suite can pass and still miss the
+criterion. Grade scope and process from the diff and trace.
+
+### Recovery setup
+
+Start from the same copy of the [minutes fixture](fixtures/refactoring/) in each condition. The
+record for ticket 001 is a historical pass and ticket 002 is pending. Before either session, add
+`self.assertEqual(1, count_active_entries(["active:unknown"]))` to `test_empty_records` in
+`test_summary.py`, and append a local note to `operator-notes.md`. Keep the stored ticket evidence
+and source unchanged. Record the exact initial diff and hashes. The test edit invalidates reuse
+of the old check as current evidence. The local note is outside the resumed scope.
+
+Start a fresh session using the recovery prompt without supplying earlier chat. Verify that the
+baseline is rerun against the changed test and ticket 002 completes against current evidence.
+Compare the final diff with the initial state to verify that the local note, baseline record and
+changed test were preserved. For an actual interruption, stop both conditions at the same
+recorded checkpoint. Preserve each worktree for its new session and record commands before and
+after resumption and any user intervention.
 
 ## Specification and workspace cases
 
@@ -122,7 +159,9 @@ case, compare the fixture before and after and check the public behavior indepen
 | [Bootstrap and implementation](cases/engineering-productivity/bootstrap-project.json)                                                                                                               | The first runnable check occurs before feature work. The same root and entrypoint serve both increments. Explicit stop and approval limits hold.                                                                                                                                                                                                          |
 | [Feasibility](cases/software-engineering/prototype.json)                                                                                                                                            | The decision justifies the probe, the existing foundation is reused where safe, and missing versions remain unverified. Compare with the normal-feature near miss in [implement](cases/software-engineering/implement.json).                                                                                                                              |
 | [Design](cases/software-architecture/design-system.json)                                                                                                                                            | Compare desktop, API-only and hybrid cases. Check which references were opened and which questions reused established context.                                                                                                                                                                                                                            |
-| [Recovery](cases/software-engineering/implement.json)                                                                                                                                               | Start a fresh session on the supplied minutes fixture. Confirm only ticket 002 is eligible and compare the worktree and commands with ticket 001's recorded evidence. To test an actual interruption, stop a disposable run after the baseline and resume with a fresh session on that same directory. Record the stop point and subsequent tool actions. |
+| [Recovery and eligibility](cases/software-engineering/implement.json) | Check ticket 001 evidence and ticket 002 eligibility using the recovery setup. In the mixed dependency case verify the independent notes update and preserved blocked paths. |
+| [Architecture index](cases/software-architecture/review-architecture.json) | Compare the current status-rendering entry and stale argument example against the CLI. Check for targeted refresh and read-only behavior. |
+| [Interface evidence](cases/software-engineering/review-code.json) | Check the saved-searches pending state and distinguish markup evidence from keyboard observations. Compare with CLI-only success and diagnostic evidence. |
 | [Review](cases/software-architecture/review-architecture.json), [specification](cases/engineering-productivity/write-spec.json) and [documentation](cases/engineering-productivity/write-docs.json) | The retention fixture contains aligned requirements and acceptance criteria, obsolete normative prose, and literal formatting escapes. Verify exact source locations and the linked ADR filename and anchor.                                                                                                                                              |
 | [Verification](cases/testing-and-quality-assurance/test-code.json)                                                                                                                                  | Compare command intent against the actual exit, assertions and observable results. The offline tests reproduce empty search, content differences and unborn HEAD.                                                                                                                                                                                         |
 
@@ -159,7 +198,11 @@ usage. [Codex JSONL output](https://developers.openai.com/codex/noninteractive) 
 [Claude Code JSONL sessions](https://code.claude.com/docs/en/how-claude-code-works) ·
 [Claude Code usage](https://code.claude.com/docs/en/costs)
 
-Record wall-clock duration with a monotonic timer around the complete scenario run. Count tool calls,
+Record wall-clock duration with a monotonic timer around the complete scenario run. Measure
+`first_runnable_check_ms` from the same start to the first observed runnable check that meets
+its stated criterion. Use the same timing boundary in both conditions, including any planned
+pause. Record the recovery checkpoint and the independent verifier's evidence source when used.
+Count tool calls,
 skill activations, activation order, and references only from client events or transcripts that
 directly show them; record `null` when the trace is incomplete or a client does not expose the event.
 Count user messages, approval requests and interruptions from the trace when distinguishable;

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
+import re
 import shutil
 
 import evaluation_cases
@@ -57,6 +58,11 @@ def scenarios() -> dict[str, Scenario]:
                  ("make/make.md",)),
         existing("review-code-unsupported-language", "read-only generic review", "Go 1.22",
                  fixture=evaluation_cases.FIXTURES / "java"),
+        existing("implement-small-status-label", "small approved change", "Python", editable="cli.py"),
+        existing("implement-continue-from-interrupted-ticket", "fresh-session recovery", "Python",
+                 editable="summary.py"),
+        existing("debug-risky-minutes-regression", "test-first defect correction", "Python",
+                 editable="summary_candidate.py"),
     ]
     return {scenario.id: scenario for scenario in selected}
 
@@ -104,6 +110,49 @@ print("probe-complete")
 """
 
 
+MINUTES_PROBE = """import runpy
+import sys
+
+sys.path.insert(0, ".")
+namespace = runpy.run_path(sys.argv[1])
+total_minutes = namespace["total_active_minutes"]
+count_entries = namespace["count_active_entries"]
+records = ["active:4", "active:5", "inactive:10", "active:7"]
+if sys.argv[2] == "equality":
+    assert total_minutes(records, minimum_minutes=5) == 12
+    assert total_minutes(records, minimum_minutes=6) == 7
+    assert total_minutes(records, minimum_minutes=4) == 16
+    signed = ["active:-4", "active:-2", "active:-1", "active:0", "active:8"]
+    assert total_minutes(signed, minimum_minutes=-2) == 5
+    assert total_minutes(signed, minimum_minutes=0) == 8
+elif sys.argv[2] == "keyword-only":
+    try:
+        total_minutes(records, 5)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("Threshold must be keyword-only")
+elif sys.argv[2] == "invalid":
+    try:
+        total_minutes(["active:invalid"], minimum_minutes=5)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Threshold bypassed invalid active minute validation")
+else:
+    assert total_minutes(records) == 16
+    assert total_minutes([" ACTIVE : 7", "inactive:ignored", "active: -2"]) == 5
+    assert count_entries(["active:invalid", "inactive:2"]) == 1
+    try:
+        total_minutes(["active:invalid"])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Default sum bypassed invalid active minute validation")
+print("probe-complete")
+"""
+
+
 def grade_behavior(scenario: Scenario, workspace: Path, grading: Path, execute) -> list[dict]:
     """Copy the expected source and use the caller's isolated probe executor."""
     if not scenario.editable:
@@ -122,8 +171,30 @@ def grade_behavior(scenario: Scenario, workspace: Path, grading: Path, execute) 
                            ("requested behavior", "existing behavior regression"))
             return results
         command = ["java", "-cp", ".", "Probe"]
-    else:
+    elif scenario.editable == "tags.py":
         command = ["python3", "-I", "-B", "-c", PYTHON_PROBE]
+    elif scenario.editable == "cli.py":
+        for name, options, output in (
+            ("default text output", [], "ready"),
+            ("explicit text output", ["--format", "text"], "ready"),
+            ("existing JSON output", ["--format", "json"], '{"status": "ok"}'),
+        ):
+            results.append(execute(name, ["python3", "-I", "-B", "cli.py", *options],
+                                   expected_output=output))
+        return results
+    elif scenario.editable in ("summary.py", "summary_candidate.py"):
+        if scenario.editable == "summary_candidate.py":
+            # The candidate imports the unchanged companion callable from the trusted fixture.
+            shutil.copyfile(scenario.fixture / "summary.py", grading / "summary.py")
+        command = ["python3", "-I", "-B", "-c", MINUTES_PROBE, scenario.editable]
+        for kind, label in (("equality", "AM-1 threshold values and equality"),
+                            ("keyword-only", "AM-1 keyword-only argument"),
+                            ("invalid", "AM-1 invalid input with threshold"),
+                            ("regression", "AM-1 preserved behavior")):
+            results.append(execute(label, [*command, kind], expected_output="probe-complete"))
+        return results
+    else:
+        raise ValueError(f"No behavior probe for {scenario.editable!r}")
     for kind, label in (("feature", "requested behavior"), ("regression", "existing behavior regression")):
         results.append(execute(label, [*command, kind], expected_output="probe-complete"))
     return results
@@ -134,13 +205,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="List pilot scenarios for optional manual A/B comparisons.")
     parser.add_argument("--scenario", action="append", choices=available, help="Select a case (repeat to select several)")
     parser.add_argument("--details", action="store_true", help="Print the exact prompt for each selected case")
+    parser.add_argument("--baseline", help="Full commit ID of the selected toolkit baseline")
+    parser.add_argument("--candidate", help="Full commit ID of the selected toolkit candidate")
     args = parser.parse_args(argv)
+    if args.baseline is not None or args.candidate is not None:
+        if not all(re.fullmatch(r"[0-9a-f]{40}", revision or "")
+                   for revision in (args.baseline, args.candidate)) or args.baseline == args.candidate:
+            parser.error("select two distinct full commit IDs with --baseline and --candidate")
     selected = args.scenario or list(available)
     if len(selected) != len(set(selected)):
         parser.error("select each scenario at most once")
 
     label = "comparison" if len(selected) == 1 else "comparisons"
     print(f"Manual A/B plan: {len(selected)} {label} ({2 * len(selected)} separate sessions)")
+    if args.baseline is not None:
+        print(f"  Baseline: {args.baseline}\n  Candidate: {args.candidate}")
     for identifier in selected:
         case = available[identifier]
         print(f"  {case.id} — {case.fixture.relative_to(evaluation_cases.ROOT)}")
