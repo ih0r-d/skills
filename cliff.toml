@@ -22,6 +22,7 @@ sort_commits = "oldest"
 commit_parsers = [
   { message = '^chore\(release\): prepare ', skip = true },
   { message = '^(chore|ci|build|test)(\(.+\))?!?:', skip = true },
+  { message = '^(fix|docs|refactor)\((ci|tests?|lint|format)\)!?:', skip = true },
   { message = "^feat", group = "Features" },
   { message = "^fix", group = "Fixes" },
   { message = "^perf", group = "Performance" },

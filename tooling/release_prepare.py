@@ -18,7 +18,10 @@ import time
 import changelog
 from github_release import GitHub, GitHubError, RETRY_DELAYS, SHA
 import release
-from release_candidate import Candidate, proposed_snapshot, read_candidate, release_metadata_files, render, source_file, verify
+from release_candidate import (
+    Candidate, proposed_snapshot, read_candidate, release_metadata_files, render, require_published_preparation,
+    source_file, verify,
+)
 from release_plan import PREPARATION_FILES, Plan, verify_preparation_source
 import skills
 from skills import SkillError, version_parts
@@ -97,10 +100,9 @@ def prepare_proposal(source: str, remote: GitHub, env: dict[str, str]) -> Propos
         raise SkillError("Main must contain a versioned catalog")
     versions = targets_from_request(before, env)
     history = release.released_history(remote)
-    existing = read_candidate(source_file(source, "CHANGELOG.md"))
-    if existing and any(target.tag not in history.published for target in existing.targets):
-        raise SkillError("Main already contains an unfinished release preparation. "
-                         "Resume that release or revert its preparation through a pull request.")
+    existing = read_candidate(source_file(source, "CHANGELOG.md"), allow_unreleased=True)
+    if existing:
+        require_published_preparation(existing, history)
     if release.flag(env, "PREPARE_INITIAL") and history.toolkit:
         raise SkillError("Initial mode requires no published toolkit baseline")
 
@@ -149,7 +151,7 @@ def prepare_proposal(source: str, remote: GitHub, env: dict[str, str]) -> Propos
                   "### Changelog summary", ""])
     for tag, changes in recorded.changes.items():
         count = sum(line.startswith("- ") for line in changes.splitlines())
-        lines.append(f"- `{tag}`: {changes.splitlines()[0]} {count} changelog entries.")
+        lines.append(f"- `{tag}`: {count} changelog bullet points.")
     lines.extend(["", "Validation: published baselines, version transitions, tag conflicts, and deterministic changelog passed.",
                   "", "Review the generated changelog for the release notes. Merge only after required checks pass.", ""])
     return Proposal(candidate, files, "\n".join(lines), "".join(diff))
@@ -202,13 +204,13 @@ def assert_managed(source: str, head: str, remote: GitHub) -> None:
     if candidate is None:
         raise SkillError("The existing preparation branch has no release metadata")
     history = release.released_history(remote)
-    if candidate.versions.keys() != {"toolkit"}:
-        # The original bot branch can survive a squash merge of its published tree.
-        published = history.published.get(f"v{candidate.versions.get('toolkit', '')}")
+    published = history.published.get(f"v{candidate.versions.get('toolkit', '')}")
+    if published is not None or candidate.versions.keys() != {"toolkit"}:
+        # A bot branch can survive a squash merge or a change to the release renderer.
         verify_preparation_source(candidate.source, head)
         if published is None or versioning.git("rev-parse", f"{head}^{{tree}}") != versioning.git(
                 "rev-parse", f"{published.commit}^{{tree}}"):
-            raise SkillError("The legacy preparation branch does not match a verified published toolkit tree")
+            raise SkillError("The preparation branch does not match a verified published toolkit tree")
         return
     _, snapshot = versioning.baseline_snapshot(head)
     verify(Plan(head, snapshot, candidate.targets), history, regenerate=True)
@@ -340,6 +342,8 @@ def main() -> int:
     args = parser.parse_args()
     env = dict(os.environ)
     try:
+        if args.command == "apply":
+            env["PREPARE_VERSIONS"] = f"toolkit={args.increment}"
         repository = env.get("GITHUB_REPOSITORY") or changelog.github_repository()
         remote = GitHub(repository, env.get("GH_TOKEN", ""))
         source = select_source(remote, resolve_source(args.rev) if args.rev else env.get("GITHUB_SHA"))

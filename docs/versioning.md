@@ -19,9 +19,9 @@ task version:diff -- --base HEAD
 task version:bump -- patch --dry-run
 ```
 
-`version:bump` edits only the root version. The release preparation workflow derives a patch
-candidate, updates the catalog, README catalog block, and toolkit CHANGELOG, validates the source,
-and opens a pull request. After merge, the publication workflow creates the immutable annotated
+`version:bump` edits only the root version. Select patch, minor, or major in the release preparation
+workflow. It updates the catalog, README catalog block, and toolkit changelog together, verifies
+the source, and opens a pull request. After merge, the publication workflow creates the immutable annotated
 `v<VERSION>` tag after the protected environment approval. A retry accepts the same tag target and
 stops if the tag already points elsewhere.
 

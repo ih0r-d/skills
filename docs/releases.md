@@ -1,17 +1,23 @@
 # Release workflow
 
 Release preparation and publication use the protected GitHub Actions workflows and the unified
-version in [`catalog.json`](../catalog.json). The local tools remain offline and do not require a
-personal access token or GitHub CLI.
+version in [`catalog.json`](../catalog.json). Local version and packaging checks work offline.
+Hosted preparation and publication use the job's GitHub token.
 
 ## Prepare and merge
 
 From protected `main`, run **Prepare release pull request** after push CI passes on the dispatch
-commit. It verifies those CI results, derives the next patch version, updates the unified catalog, generated README catalog, and
-toolkit CHANGELOG, then opens or updates one preparation pull request. Review the release notes and
-required checks, then merge the pull request through the normal protected branch process. For a
-minor or major release, edit the unified version in the reviewed preparation change and keep the
-CHANGELOG heading consistent.
+commit. Select **patch**, **minor**, or **major**. Select **minor** to prepare v0.2.0 from v0.1.0.
+The workflow verifies CI, derives the version and updates the catalog, README and changelog
+together. It opens or updates one preparation pull request.
+
+Under **Settings → Actions → General**, confirm GitHub Actions can create pull requests. A
+preparation PR created or updated with the workflow token can show **Approve workflows to run**.
+An authorized maintainer can approve those validation runs from the PR. Review the generated
+metadata, notes, and required checks, then merge through branch protection. The preparation diff
+must remain based on the reviewed `main` commit. If `main` advances, prepare again for the new tip
+after its push CI passes.
+[GitHub token trigger rules](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
 
 ## Publish and approve
 
@@ -99,9 +105,25 @@ notice alone would not appear in either archive.
 
 [`CHANGELOG.md`](../CHANGELOG.md) is the single concise, toolkit-level history. It groups meaningful
 user-facing changes under one version heading. Release notes use that section and add the source
-revision and artifact verification instructions. Internal maintenance details and per-skill release
-descriptions are excluded from future entries. Existing standalone v0.1.0 records remain verifiable
-as historical releases, while future versions use only `v<VERSION>`.
+revision and artifact verification instructions.
+
+For reviewed release notes, add one bullet per user-facing change under `## Unreleased` on `main`,
+including explicit breaking behavior where applicable. After publication, add the next
+`## Unreleased` heading above the latest toolkit version heading and keep the previous preparation
+metadata and release entries in place. Preparation verifies that the previous candidate was
+published, promotes the new bullets into the selected version, and replaces the metadata.
+
+With no Unreleased section, git-cliff renders the range from the verified published baseline using
+the committed source configuration. The generated notes also list added and removed skill IDs when
+the catalog changes. Review the output for meaningful changes and omit routine internal maintenance.
+Correct the source inputs on `main` and rerun preparation after CI when the notes need edits.
+Publication regenerates and checks the prepared section, so direct edits to generated notes fail
+verification. Verified historical toolkit entries appear once, and published v0.1.0 artifacts and
+standalone records keep their original identities.
+
+Use `python3 -B tooling/changelog.py --rev SHA --check` to verify the working changelog against a
+committed development changelog or a regenerated release candidate. When development notes retain a
+preparation marker, the command verifies publication of the previous candidate.
 
 Marketplace synchronization uses the published toolkit manifest and source revision as its inputs.
 This repository does not write to or publish the external marketplace. Review marketplace source

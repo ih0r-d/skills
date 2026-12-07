@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 import skills
 from github_release import GitHub
@@ -43,7 +44,7 @@ def render_changes(commit: str, base: str | None, *, skill: str | None = None, p
     if base == commit:
         return ""
     revision_range = f"{base}..{commit}" if base else commit
-    command = ["git-cliff", "--config", str(CONFIG), "--repository", str(skills.REPOSITORY),
+    command = ["git-cliff", "--repository", str(skills.REPOSITORY),
                "--offline", "--no-exec", "--strip", "all"]
     if skill:
         for directory in sorted(skill_paths(revision_range, skill, path)):
@@ -52,8 +53,12 @@ def render_changes(commit: str, base: str | None, *, skill: str | None = None, p
     env = {key: value for key, value in os.environ.items()
            if not key.startswith("GIT_CLIFF") and not key.endswith("_TOKEN")}
     try:
-        result = subprocess.run([*command, "--", revision_range], cwd=skills.REPOSITORY, env=env,
-                                capture_output=True, check=True, text=True, timeout=60)
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / CONFIG.name
+            config.write_bytes(git("show", f"{commit}:{CONFIG.name}"))
+            result = subprocess.run([*command, "--config", str(config), "--", revision_range],
+                                    cwd=skills.REPOSITORY, env=env,
+                                    capture_output=True, check=True, text=True, timeout=60)
     except FileNotFoundError as error:
         raise SkillError("Install git-cliff 2.14.2 to generate changelogs and prepare release notes") from error
     except subprocess.SubprocessError as error:
@@ -63,7 +68,7 @@ def render_changes(commit: str, base: str | None, *, skill: str | None = None, p
 
 def main() -> int:
     from release import released_history
-    from release_candidate import read_candidate, render, source_file
+    from release_candidate import read_candidate, render, require_published_preparation, source_file, unreleased_notes
     from versioning import baseline_snapshot
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -73,15 +78,23 @@ def main() -> int:
     try:
         revision = git("rev-parse", "--verify", "--end-of-options", f"{args.rev}^{{commit}}").decode().strip()
         text = source_file(revision, "CHANGELOG.md")
-        if prepared := read_candidate(text):
+        notes = unreleased_notes(text)
+        if prepared := read_candidate(text, allow_unreleased=notes is not None):
             remote = GitHub(github_repository(), os.environ.get("GH_TOKEN", ""), public=True)
-            text = render(prepared, baseline_snapshot(revision)[1], released_history(remote))
+            history = released_history(remote)
+            if notes is None:
+                text = render(prepared, baseline_snapshot(revision)[1], history)
+            else:
+                require_published_preparation(prepared, history)
         output = skills.REPOSITORY / "CHANGELOG.md"
         if args.check:
             if output.read_text(encoding="utf-8") != text:
                 raise SkillError("CHANGELOG.md differs from the expected changelog for the selected revision")
             print("PASS: CHANGELOG.md matches the selected revision")
         else:
+            existing_notes = unreleased_notes(output.read_text(encoding="utf-8")) if output.exists() else None
+            if existing_notes and existing_notes != unreleased_notes(text):
+                raise SkillError("Preserve the working changelog's Unreleased notes before regenerating history")
             output.write_text(text, encoding="utf-8")
             print("Wrote CHANGELOG.md for the selected revision")
     except (SkillError, OSError, KeyError, TypeError, ValueError) as error:

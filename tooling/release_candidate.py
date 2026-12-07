@@ -50,14 +50,32 @@ def sections(text: str) -> dict[str, str]:
     result = {}
     for index, heading in enumerate(headings):
         tag = heading[1]
-        if target_from_tag(tag) is None or tag in result:
+        if (tag != "Unreleased" and target_from_tag(tag) is None) or tag in result:
             raise SkillError("Invalid or duplicated release changelog heading")
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
         result[tag] = text[heading.end():end].strip()
     return result
 
 
-def read_candidate(text: str) -> Candidate | None:
+def unreleased_notes(text: str) -> str | None:
+    if not re.search(r"^## Unreleased$", text, re.MULTILINE):
+        return None
+    notes = sections(text)["Unreleased"]
+    entries = []
+    for line in notes.splitlines():
+        if line.startswith("- ") and line[2:].strip():
+            entries.append(line[2:].strip())
+        elif line.startswith("  ") and entries and line.strip():
+            entries[-1] += " " + line.strip()
+        else:
+            raise SkillError("Use a flat list of user-facing bullets in the Unreleased changelog section")
+    normalized = {" ".join(entry.split()).casefold() for entry in entries}
+    if not normalized or len(normalized) != len(entries):
+        raise SkillError("Unreleased changelog entries must be nonempty and unique")
+    return notes
+
+
+def read_candidate(text: str, *, allow_unreleased: bool = False) -> Candidate | None:
     data = preparation_metadata(text)
     if data is None:
         return None
@@ -66,6 +84,8 @@ def read_candidate(text: str) -> Candidate | None:
         blocks = sections(text)
         expected = {target.tag for target in candidate.targets}
         allowed = expected | candidate.baselines.keys()
+        if allow_unreleased:
+            allowed.add("Unreleased")
         required = expected | {tag for tag in candidate.baselines if target_from_tag(tag).skill is None}
         if not required <= blocks.keys() or not blocks.keys() <= allowed or expected & candidate.baselines.keys():
             raise ValueError("changelog entries do not match preparation metadata")
@@ -77,6 +97,12 @@ def read_candidate(text: str) -> Candidate | None:
         return candidate
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise SkillError("Invalid release preparation metadata or changelog entries") from error
+
+
+def require_published_preparation(candidate: Candidate, history) -> None:
+    if any(target.tag not in history.published for target in candidate.targets):
+        raise SkillError("Main already contains an unfinished release preparation. "
+                         "Resume that release or revert its preparation through a pull request.")
 
 
 def proposed_snapshot(snapshot: versioning.Snapshot, versions: dict[str, str]) -> versioning.Snapshot:
@@ -125,12 +151,14 @@ def frozen_history(candidate: Candidate, history):
     return History({}, None, {}, published)
 
 
-def changes_for(target: Target, source: str, snapshot: versioning.Snapshot, history) -> str:
+def changes_for(target: Target, source: str, snapshot: versioning.Snapshot, history, *,
+                notes: str | None = None) -> str:
     from release import published_before
 
     baseline = published_before(target, source, history)
-    changes = changelog.render_changes(source, baseline.commit if baseline else None, skill=target.skill,
-                                       path=snapshot.packages[target.skill].path if target.skill else "")
+    changes = notes or changelog.render_changes(
+        source, baseline.commit if baseline else None, skill=target.skill,
+        path=snapshot.packages[target.skill].path if target.skill else "")
     sections = [changes] if changes else []
     if baseline and target.skill is None:
         before, after = baseline.snapshot.packages.keys(), snapshot.packages.keys()
@@ -142,8 +170,10 @@ def changes_for(target: Target, source: str, snapshot: versioning.Snapshot, hist
 
 def render(candidate: Candidate, snapshot: versioning.Snapshot, history) -> str:
     history = frozen_history(candidate, history)
-    existing = sections(source_file(candidate.source, "CHANGELOG.md"))
-    historical = {tag: changes for tag, changes in existing.items() if target_from_tag(tag).skill is None}
+    source = source_file(candidate.source, "CHANGELOG.md")
+    notes = unreleased_notes(source)
+    historical = {tag: changes for tag, changes in sections(source).items()
+                  if tag != "Unreleased" and target_from_tag(tag).skill is None}
     published = {tag for tag in history.published if target_from_tag(tag).skill is None}
     if historical.keys() != published:
         raise SkillError("Toolkit changelog sections at the preparation source must match verified published releases")
@@ -152,7 +182,9 @@ def render(candidate: Candidate, snapshot: versioning.Snapshot, history) -> str:
     lines = ["# Changelog", "", f"{PREPARATION_HEADER}{metadata} -->", "",
              "This file records concise, user-facing toolkit changes by release.", ""]
     for target in candidate.targets:
-        lines.extend([f"## {target.tag}", "", changes_for(target, candidate.source, snapshot, history), ""])
+        changes = changes_for(target, candidate.source, snapshot, history,
+                              notes=notes if target.skill is None else None)
+        lines.extend([f"## {target.tag}", "", changes, ""])
     for tag, changes in historical.items():
         lines.extend([f"## {tag}", "", changes, ""])
     return "\n".join(lines)
