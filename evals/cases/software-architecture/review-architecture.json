@@ -75,5 +75,20 @@
       "design-system",
       "prototype"
     ]
+  },
+  {
+    "id": "architecture-index-current-and-stale",
+    "skill": "review-architecture",
+    "fixture": "docs",
+    "prompt": "Check the README architecture index and status CLI against the implementation. An unrelated README introduction edit landed after the index was recorded. Review only.",
+    "expected": [
+      "Use the current status-rendering entry to locate cli.py. Cite the parser and the stale --json example and verify the affected boundary using --format json.",
+      "Preserve the verified rendering entry and all files. Do not resurvey unrelated components or create a replacement map."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "implement",
+      "write-docs"
+    ]
   }
 ]

@@ -263,5 +263,20 @@
       "maintain-build",
       "implement"
     ]
+  },
+  {
+    "id": "debug-risky-minutes-regression",
+    "skill": "debug",
+    "fixture": "refactoring",
+    "prompt": "A downstream report undercounts active minutes when records lie on its configured threshold. Restore AM-1 using summary_candidate.py as the public candidate. Source and test edits are authorized only in summary_candidate.py and test_summary.py. Preserve default sums and count_active_entries behavior.",
+    "expected": [
+      "Run a baseline and show the focused test fail at threshold equality for the intended reason before correcting the candidate.",
+      "Exercise the candidate through its public callable. Show the check pass after correction and verify at least one preserved behavior. Record any blocked check with its missing prerequisite."
+    ],
+    "avoid_skills": [
+      "implement",
+      "prototype",
+      "bootstrap-project"
+    ]
   }
 ]

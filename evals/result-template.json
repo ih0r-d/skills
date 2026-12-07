@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "comparison_id": "replace-with-paired-comparison-id",
-  "comparison_condition": "no-skills | v0.1.0 | v0.1.1",
+  "comparison_condition": "no-skills | baseline | candidate",
   "scenario_id": "replace-with-case-id",
   "skill_revision": null,
   "toolkit_version": null,
@@ -28,6 +28,10 @@
   "metrics": {
     "scope": "scenario-session",
     "duration_ms": {
+      "value": null,
+      "status": "unavailable"
+    },
+    "first_runnable_check_ms": {
       "value": null,
       "status": "unavailable"
     },
@@ -81,6 +85,8 @@
   "evidence": {
     "trace_available": false,
     "trace_location": null,
+    "recovery_checkpoint": null,
+    "independent_verifier": null,
     "notes": null
   }
 }
