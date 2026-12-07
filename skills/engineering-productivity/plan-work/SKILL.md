@@ -11,8 +11,9 @@ description: Plan implementation or decompose an approved engineering objective 
    requirements, design decisions and existing plans. Inspect relevant callers, contracts, tests,
    and configuration when available. Surface only consequential unknowns and conflicts.
 2. For a scoped implementation plan, identify the smallest viable change, affected boundaries, and
-   dependencies. Compare options where they materially affect risk or complexity. Name files only
-   where evidence supports them.
+   dependencies. Size slices by outcome and choose verification depth by uncertainty,
+   reversibility, and affected callers or data. Revisit only the affected slice when new evidence
+   changes those factors. Name files only where evidence supports them.
 3. For work decomposition, split the objective into cohesive deliverables, each with scope,
    prerequisites, acceptance criteria, and its own verification. Reuse an existing foundation. When
    one is missing, plan a runnable foundation in the intended product location and build on it
@@ -24,9 +25,9 @@ description: Plan implementation or decompose an approved engineering objective 
    and graph representations. Check for cycles and verify that each criterion or gate belongs to the
    increment it governs. Review changed artifacts and links and identify blocked prerequisites.
 
-Map each planned outcome and verification step to an approved criterion or governing contract. Use
-the project’s existing identifiers and treat undecided design choices as prerequisites only when
-they affect execution.
+Map each planned outcome and verification step to the governing criterion or contract. Reuse
+existing identifiers. Treat unresolved decisions as prerequisites only for the outcomes they
+block, and check shared contracts as well as files before proposing parallel work.
 
 ## Optional local tickets
 

@@ -71,6 +71,25 @@ artifacts, and relevant check inputs with the latest handoff or plan. Continue f
 eligible item and preserve unrelated edits. For a small task, work from the relevant artifact or
 user request without creating extra records.
 
+### Optional architecture index
+
+Use the project's existing map, README, or design document as an index when several tasks need
+the same context. Document only useful boundaries and point to their authoritative evidence.
+For example, an import-service index could include these rows in its existing design document.
+
+| Boundary | Owner and entrypoint | Decision and check |
+| --- | --- | --- |
+| Upload intake | Import API, `POST /imports` in `api/imports.py` | Upload limit contract and request tests |
+| Temporary file lifetime | Import worker, `run_import` in `worker/imports.py` | Accepted retention ADR and worker success/failure cleanup checks |
+
+Record the inspected revision or other source evidence and any relevant local changes. If the
+worker or retention decision changed, recheck that row against the handler, active ADR, and
+cleanup check before relying on it. Reuse unaffected rows whose inputs still apply. An unrelated
+documentation edit alone need not trigger a resurvey. If the local code and contract already
+provide enough context, proceed directly. Update an index only within the authorized edit scope.
+For a comprehensive review, use the requested system scope to select evidence, including
+material components and interactions missing from the index.
+
 ## Verification evidence
 
 For consequential checks, record the command, expected and observed outcome or exit, environment and

@@ -28,3 +28,10 @@ material criteria and surface decisions that affect acceptance.
 - Pair automated checks with task-based keyboard and assistive-technology checks where they are
   needed. Record platforms, viewport or device conditions, and which human or device checks still
   need evidence.
+
+For example, link a saved-searches criterion to the existing panel and its request states in the
+current specification or plan. Use the existing status and retry controls. A reviewer can hold
+the response pending to check the loading announcement, return names or an empty list to check
+both success paths, and force an error to check recovery. Exercise keyboard focus and activation
+on Retry. If only markup was inspected, record keyboard operation as unobserved. An empty message
+during a pending request leaves the loading criterion unmet.

@@ -34,7 +34,8 @@
 
 ## Verification
 
-<Required checks. Record actual commands, observed outcomes, revision, and evidence once executed.>
+<Link each criterion or source anchor to its public behavior and check. After execution, record
+the observed result or evidence gap, status, and relevant inputs or revision.>
 
 ## Open decisions
 

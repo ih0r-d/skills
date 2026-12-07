@@ -13,3 +13,8 @@ journey. Choose only the surfaces in scope.
 
 Record the supported environment, expected result, and any setup or upgrade limitation. For HTTP or
 event semantics, use the separate API contract guidance when needed.
+
+For a CLI format option, link the criterion to the documented invocation and the two observable
+outcomes. A supported value exits zero with the agreed stdout. An unsupported value exits nonzero
+with a diagnostic on stderr and no result on stdout. Carry those checks into the existing plan or
+review when relevant. API-only and CLI-only work can use their public interfaces directly.

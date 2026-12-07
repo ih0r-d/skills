@@ -6,7 +6,7 @@ Apply selectively to the task and available evidence.
 
 | Situation             | Action                                                                                             |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
-| Reproducible failure  | Add a test that fails for the established defect before the correction.                            |
+| Reproducible failure  | Reuse or add an authorized focused test that fails for the established defect before correction.    |
 | Existing failing test | Confirm it expresses the intended contract rather than an outdated expectation.                    |
 | Intermittent defect   | Prefer a controlled reproduction, deterministic synchronization or recorded inputs where feasible. |
 | Missing environment   | State which checks are unavailable and use source evidence without claiming runtime verification.  |
