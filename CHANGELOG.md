@@ -1,8 +1,10 @@
 # Changelog
 
+<!-- release-preparation-v1 {"baselines":{"analyze-incident/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","analyze-performance/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","clarify-requirements/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","debug/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","deploy/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","design-system/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","handoff/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","implement/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","maintain-build/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","maintain-containers/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","manage-ci-cd/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","manage-git/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","plan-work/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","refactor-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","release-software/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-architecture/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-security/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","test-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","write-docs/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","write-spec/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f"},"source":"36bc31aedaff396ecd6d1fa6314421da422a4558","versions":{"toolkit":"0.2.0"}} -->
+
 This file records concise, user-facing toolkit changes by release.
 
-## Unreleased
+## v0.2.0
 
 - Adapt specification, task sizing, and test-first verification to the risk and scope of a change.
 - Trace acceptance criteria to public behavior and observed checks, including UI states,
@@ -13,6 +15,11 @@ This file records concise, user-facing toolkit changes by release.
   boundary behavior.
 - Choose a patch, minor, or major release in the existing preparation workflow. Publication
   rechecks required CI for the exact candidate and uses reproducible, reviewed release notes.
+
+### Added skills
+
+- `bootstrap-project`
+- `prototype`
 
 ## v0.1.0
 
