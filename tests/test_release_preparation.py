@@ -1,5 +1,6 @@
 """Cover deterministic unified release preparation and scope boundaries."""
 
+import copy
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
@@ -13,6 +14,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
 
+import package_skills as packaging
 import release
 import release_candidate
 import release_prepare
@@ -22,30 +24,21 @@ from generate_readme import BEGIN, END
 from test_release import FakeGitHub
 
 
-def hosted_apply(source, baseline, previous):
-    remote = FakeGitHub(source)
+def hosted_apply(remote, previous, increment="patch"):
+    source = remote.tip
     remote.repository = "example/skills"
     remote.token = "fixture-token"
-    remote.tags["v0.1.0"] = baseline
-    digest = "sha256:" + "a" * 64
-    remote.records["v0.1.0"] = {
-        "tag_name": "v0.1.0", "id": 1, "draft": False, "prerelease": False,
-        "published_at": "2026-11-29T00:00:00Z",
-        "body": f"<!-- engineering-agent-skills-release {baseline} {digest} -->",
-    }
-    remote.files[1] = {name: {"name": name, "size": 1, "state": "uploaded", "digest": digest}
-                       for name in release.Target(None, "0.1.0").filenames}
     head = previous
 
     def transport(_, args):
         nonlocal head
         if args[0] == "ls-remote":
-            return f"{head}\t{release_prepare.REF}\n"
+            return f"{head}\t{release_prepare.REF}\n" if head else ""
         if args[0] == "fetch":
             assert args[-1] == previous
             return ""
         assert args == ["push", "--atomic", "--no-follow-tags", "--no-mirror",
-                        f"--force-with-lease={release_prepare.REF}:{head}", "--", "origin", args[-1]]
+                        f"--force-with-lease={release_prepare.REF}:{head or ''}", "--", "origin", args[-1]]
         head, ref = args[-1].split(":")
         assert ref == release_prepare.REF
         return ""
@@ -53,9 +46,9 @@ def hosted_apply(source, baseline, previous):
     env = {"PATH": os.environ.get("PATH", os.defpath),
            "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
            "GITHUB_SHA": source, "GITHUB_REPOSITORY": remote.repository, "GH_TOKEN": remote.token,
-           "PREPARE_APPLY": "true"}
+           "PREPARE_APPLY": "true", "PREPARE_VERSIONS": "toolkit=major"}
     with (patch.dict(os.environ, env, clear=True), patch.object(sys, "argv", [
-            "tooling/release_prepare.py", "apply", "--increment", "patch"]),
+            "tooling/release_prepare.py", "apply", "--increment", increment]),
             patch.object(release_prepare, "GitHub", return_value=remote),
             patch.object(remote, "require_source_ci", create=True) as require_ci,
             patch.object(remote, "preparation_pulls", return_value=[], create=True),
@@ -64,7 +57,7 @@ def hosted_apply(source, baseline, previous):
             redirect_stdout(StringIO()), redirect_stderr(StringIO()) as errors):
         result = release_prepare.main()
     require_ci.assert_called_once_with(source)
-    return result, errors.getvalue(), head, write_pull.call_args, remote
+    return result, errors.getvalue(), head, write_pull.call_args
 
 
 @unittest.skipUnless(shutil.which("git"), "Git is required for release preparation")
@@ -127,6 +120,21 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual({"CHANGELOG.md", "README.md", "catalog.json"}, proposal.files.keys())
         self.assertEqual("0.1.0", skills.read_catalog(self.root / "catalog.json")["version"])
 
+    def test_increment_choice_and_invalid_dispatch(self):
+        for increment, expected in (("patch", "0.1.1"), ("minor", "0.2.0"), ("major", "1.0.0")):
+            with self.subTest(increment=increment):
+                proposal = self.propose(versions=f"toolkit={increment}")
+                self.assertEqual({"toolkit": expected}, proposal.candidate.versions)
+                self.assertEqual(expected, json.loads(proposal.files["catalog.json"])["version"])
+                self.assertIn(f"**Development version:** `{expected}`", proposal.files["README.md"])
+                self.assertIn(f"## v{expected}\n", proposal.files["CHANGELOG.md"])
+        with (patch.object(sys, "argv", ["release_prepare.py", "apply", "--increment", "invalid"]),
+              patch.object(release_prepare, "GitHub") as remote, redirect_stderr(StringIO()),
+              self.assertRaises(SystemExit) as error):
+            release_prepare.main()
+        self.assertEqual(2, error.exception.code)
+        remote.assert_not_called()
+
     def test_independent_skill_release_selection_is_rejected(self):
         with self.assertRaises(skills.SkillError):
             self.propose(mode="skills", skills="alpha", versions="alpha=patch")
@@ -148,25 +156,35 @@ class PreparationTests(unittest.TestCase):
         (self.root / "catalog.json").write_text(json.dumps(catalog) + "\n")
         (self.root / "CHANGELOG.md").write_text("# Changelog\n\n## v0.1.0\n\n- Initial toolkit\n")
         source = self.commit("feat: add unified toolkit workflows")
+        remote = FakeGitHub(source)
+        remote.tags["v0.1.0"] = baseline
+        digest = "sha256:" + "a" * 64
+        remote.records["v0.1.0"] = {
+            "tag_name": "v0.1.0", "id": 1, "draft": False, "prerelease": False,
+            "published_at": "2026-11-29T00:00:00Z",
+            "body": f"<!-- engineering-agent-skills-release {baseline} {digest} -->",
+        }
+        remote.files[1] = {name: {"name": name, "size": 1, "state": "uploaded", "digest": digest}
+                           for name in release.Target(None, "0.1.0").filenames}
 
         modified_files = files | {"README.md": "# Unpublished alteration\n"}
         modified = release_prepare.make_commit(release_prepare.Proposal(candidate, modified_files, "", ""), None)
-        result, errors, head, pull, remote = hosted_apply(source, baseline, modified)
+        result, errors, head, pull = hosted_apply(remote, modified)
         self.assertEqual(2, result)
         self.assertIn("does not match a verified published toolkit tree", errors)
         self.assertEqual(modified, head)
         self.assertIsNone(pull)
         self.assertEqual([], remote.events)
 
-        result, errors, head, pull, remote = hosted_apply(source, baseline, previous)
+        result, errors, head, pull = hosted_apply(remote, previous, increment="minor")
         self.assertEqual(0, result, errors)
         self.assertEqual(f"{head} {source} {previous}", self.git("rev-list", "--parents", "-1", head))
         self.assertEqual({"CHANGELOG.md", "README.md", "catalog.json"},
                          set(self.git("diff", "--name-only", source, head).splitlines()))
         _, prepared = versioning.baseline_snapshot(head)
-        self.assertEqual(catalog | {"version": "0.1.1"}, prepared.catalog)
-        self.assertEqual({"0.1.1"}, {package.version for package in prepared.packages.values()})
-        self.assertIn("| alpha | 0.1.0 | 0.1.0 | 0.1.1 |", pull.args[0]["body"])
+        self.assertEqual(catalog | {"version": "0.2.0"}, prepared.catalog)
+        self.assertEqual({"0.2.0"}, {package.version for package in prepared.packages.values()})
+        self.assertIn("| alpha | 0.1.0 | 0.1.0 | 0.2.0 |", pull.args[0]["body"])
         self.assertEqual({"v0.1.0": baseline}, remote.tags)
         self.assertEqual([], remote.events)
 
@@ -179,7 +197,7 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual("0.1.1", candidate.versions["toolkit"])
         self.assertEqual("", self.git("status", "--porcelain"))
 
-    def test_new_changelog_preserves_curated_toolkit_history_from_source(self):
+    def test_generated_changelog_round_trips_into_preparation(self):
         path = self.root / "CHANGELOG.md"
         path.write_text("# Changelog\n\n## v0.1.0\n\nPrepared candidate. Verify publication.\n"
                         "\n## alpha/v0.1.0\n\nPublished from an obsolete workflow.\n")
@@ -199,6 +217,13 @@ class PreparationTests(unittest.TestCase):
         history = release.History({}, published, {}, dict.fromkeys(baselines, published))
         candidate = release_candidate.Candidate(source, {"toolkit": "0.1.1"}, baselines, {})
         snapshot = versioning.baseline_snapshot(source)[1]
+        original = path.read_text()
+        path.write_text("# Changelog\n")
+        with (patch.object(sys, "argv", ["changelog.py", "--rev", source]),
+              redirect_stdout(StringIO())):
+            self.assertEqual(0, release.changelog.main())
+        self.assertEqual(original, path.read_text())
+        self.assertEqual("", self.git("status", "--porcelain"))
         generate = release.changelog.render_changes
         generate.reset_mock()
         rendered = release_candidate.render(candidate, snapshot, history)
@@ -216,6 +241,179 @@ class PreparationTests(unittest.TestCase):
         candidate = release_candidate.Candidate(missing_history, candidate.versions, baselines, {})
         with self.assertRaisesRegex(skills.SkillError, "must match verified published releases"):
             release_candidate.render(candidate, snapshot, history)
+
+
+    def test_consecutive_lifecycles_preserve_history_and_retry_each_candidate(self):
+        catalog_path = self.root / "catalog.json"
+        log_path = self.root / "CHANGELOG.md"
+        original = skills.read_catalog(catalog_path)
+        legacy = copy.deepcopy(original)
+        for _, entry in skills.catalog_entries(legacy):
+            entry["version"] = "0.1.0"
+        catalog_path.write_text(json.dumps(legacy) + "\n")
+        log_path.write_text("# Changelog\n\n## v0.1.0\n\n- Previously published.\n")
+        baseline = self.commit("chore: historical release fixture")
+        old_target = release.Target(None, "0.1.0")
+        archived = self.workspace / "historical"
+        packaging.build_batch(packaging.plan(baseline, "toolkit", []), archived)
+        old_bytes = {path.name: path.read_bytes() for path in archived.iterdir()}
+        remote = FakeGitHub(baseline)
+        remote.tags[old_target.tag] = baseline
+        remote.files[1] = {path.name: {"name": path.name, "state": "uploaded",
+                                      "size": size, "digest": digest}
+                           for path in archived.iterdir() for size, digest in [release.file_digest(path)]}
+        remote.records[old_target.tag] = {
+            "tag_name": old_target.tag, "id": 1, "draft": False, "prerelease": False,
+            "published_at": "2026-11-29T00:00:00Z",
+            "body": f"<!-- engineering-agent-skills-release {baseline} "
+                    f"{remote.files[1][packaging.SUMS]['digest']} -->",
+        }
+        previous_release = copy.deepcopy((remote.records, remote.files, remote.tags))
+
+        catalog_path.write_text(json.dumps(original) + "\n")
+        log_path.write_text("# Changelog\n\n## Unreleased\n\n- Verify public behavior.\n"
+                            "- **BREAKING:** Replace the old option.\n\n"
+                            "## v0.1.0\n\n- Previously published.\n")
+        self.source = self.commit("feat: support public checks")
+        remote.tip = self.source
+        proposal = release_prepare.prepare_proposal(self.source, remote, {"PREPARE_VERSIONS": "toolkit=minor"})
+        target, = proposal.candidate.targets
+        self.assertEqual("v0.2.0", target.tag)
+        self.assertEqual(1, proposal.files["CHANGELOG.md"].count("## v0.1.0\n"))
+        self.assertEqual(1, proposal.files["CHANGELOG.md"].count("## v0.2.0\n"))
+        self.assertIn("- Previously published.", proposal.files["CHANGELOG.md"])
+        self.assertNotIn("Unreleased", proposal.files["CHANGELOG.md"])
+        self.assertNotIn("Add feature", proposal.files["CHANGELOG.md"])
+        self.assertIn("**Development version:** `0.2.0`", proposal.files["README.md"])
+        self.assertEqual({"v0.1.0": baseline}, proposal.candidate.baselines)
+
+        for name, content, error in (
+            ("CHANGELOG.md", proposal.files["CHANGELOG.md"].replace("## v0.2.0", "## v1.0.0"),
+             "Invalid release preparation metadata"),
+            ("CHANGELOG.md", proposal.files["CHANGELOG.md"].replace(
+                "## v0.2.0", "## Unreleased\n\n- Premature notes.\n\n## v0.2.0"),
+             "Invalid release preparation metadata"),
+            ("CHANGELOG.md", proposal.files["CHANGELOG.md"].replace("Verify public behavior", "Manual edit"),
+             "does not match its verified history"),
+            ("catalog.json", proposal.files["catalog.json"].replace('"0.2.0"', '"0.2.1"'),
+             "Catalog changes disagree"),
+        ):
+            with self.subTest(name=name, error=error):
+                bad = release_prepare.Proposal(proposal.candidate, proposal.files | {name: content}, "", "")
+                revision = release_prepare.make_commit(bad, None)
+                _, snapshot = versioning.baseline_snapshot(revision)
+                with self.assertRaisesRegex(skills.SkillError, error):
+                    release_candidate.verify(release.Plan(revision, snapshot, [target]), release.released_history(remote),
+                                             regenerate=True)
+
+        result, errors, minor, pull = hosted_apply(remote, None, increment="minor")
+        self.assertEqual(0, result, errors)
+        self.assertEqual("chore(release): prepare v0.2.0", pull.args[0]["title"])
+        self.assertEqual(proposal.files["CHANGELOG.md"], self.git("show", f"{minor}:CHANGELOG.md") + "\n")
+        self.verify_release_cycle(
+            remote, minor, "0.2.0", ("Verify public behavior.", "**BREAKING:** Replace the old option."),
+            ("Previously published.",))
+        minor_history = release_candidate.sections(log_path.read_text())
+        published_minor = copy.deepcopy(remote.records["v0.2.0"])
+        minor_assets = copy.deepcopy(remote.files[published_minor["id"]])
+
+        # Start development on main by adding the next Unreleased entry to the published changelog.
+        next_notes = "Clarify the public check diagnostic."
+        log_path.write_text(log_path.read_text().replace(
+            "## v0.2.0\n", f"## Unreleased\n\n- {next_notes}\n\n## v0.2.0\n"))
+        development = self.commit("docs: record the next diagnostic change")
+        remote.tip = development
+        with patch.object(remote, "releases", return_value=list(previous_release[0].values())):
+            with self.assertRaisesRegex(skills.SkillError, "unfinished release preparation"):
+                release_prepare.prepare_proposal(development, remote, {"PREPARE_VERSIONS": "toolkit=patch"})
+        self.verify_changelog_cli(development, remote)
+
+        result, errors, patch_revision, pull = hosted_apply(remote, minor, increment="patch")
+        self.assertEqual(0, result, errors)
+        self.assertEqual("chore(release): prepare v0.2.1", pull.args[0]["title"])
+        self.verify_release_cycle(
+            remote, patch_revision, "0.2.1", (next_notes,), ("Verify public behavior.", "Previously published."))
+        changelog_text = log_path.read_text()
+        self.assertEqual({"v0.2.1": f"- {next_notes}", **minor_history}, release_candidate.sections(changelog_text))
+        candidate = release_candidate.read_candidate(changelog_text)
+        self.assertEqual({"v0.1.0": baseline, "v0.2.0": minor}, candidate.baselines)
+        self.assertEqual(1, changelog_text.count(release_candidate.PREPARATION_HEADER))
+        self.assertEqual(published_minor, remote.records["v0.2.0"])
+        self.assertEqual(minor_assets, remote.files[published_minor["id"]])
+        self.assertEqual(minor, remote.tags["v0.2.0"])
+        self.assertEqual(previous_release[0][old_target.tag], remote.records[old_target.tag])
+        self.assertEqual(previous_release[1][1], remote.files[1])
+        self.assertEqual(previous_release[2][old_target.tag], remote.tags[old_target.tag])
+        packaging.verify_batch(archived, baseline)
+        self.assertEqual(old_bytes, {path.name: path.read_bytes() for path in archived.iterdir()})
+
+    def verify_changelog_cli(self, revision, remote):
+        path = self.root / "CHANGELOG.md"
+        original = path.read_bytes()
+        with (patch.object(release.changelog, "GitHub", return_value=remote),
+              patch.object(sys, "argv", ["changelog.py", "--rev", revision]),
+              redirect_stdout(StringIO()), redirect_stderr(StringIO()) as errors):
+            self.assertEqual(0, release.changelog.main(), errors.getvalue())
+            sys.argv.append("--check")
+            self.assertEqual(0, release.changelog.main(), errors.getvalue())
+        self.assertEqual(original, path.read_bytes())
+        self.assertEqual("", self.git("status", "--porcelain"))
+
+    def verify_release_cycle(self, remote, revision, version, expected_notes, historical_notes):
+        self.git("merge", "--ff-only", revision)
+        remote.tip = revision
+        self.verify_changelog_cli(revision, remote)
+        plan = release.plan_for_revision(revision, "toolkit", [], False)
+        target, = plan.targets
+        self.assertEqual(version, plan.snapshot.catalog["version"])
+        self.assertEqual({version}, {package.version for package in plan.snapshot.packages.values()})
+        self.assertEqual([], versioning.released_toolkit_issues(
+            release.released_history(remote).toolkit.snapshot, plan.snapshot))
+        bundle = self.workspace / f"bundle-{version}"
+        duplicate = self.workspace / f"duplicate-{version}"
+        release.prepare(plan, remote, bundle)
+        release.prepare(plan, remote, duplicate)
+        self.assertEqual(release.bundle_files(plan, bundle), release.bundle_files(plan, duplicate))
+        assets = bundle / target.directory / release.ASSETS
+        manifest = json.loads((assets / packaging.MANIFEST).read_text())
+        self.assertEqual((revision, version), (manifest["source_revision"], manifest["toolkit_version"]))
+        self.assertEqual({"alpha": version, "beta": version}, manifest["skills"])
+        self.assertTrue((assets / target.zip_name).is_file())
+        for file in bundle.rglob("*"):
+            if file.is_file():
+                self.assertEqual(file.read_bytes(), (duplicate / file.relative_to(bundle)).read_bytes())
+        notes = (bundle / target.directory / release.NOTES).read_text()
+        for note in expected_notes:
+            self.assertIn(note, notes)
+        self.assertIn(f"--rev {revision}", notes)
+        for note in historical_notes:
+            self.assertNotIn(note, notes)
+
+        env = {"RELEASE_PUBLICATION_ENABLED": "true", "GITHUB_ACTIONS": "true",
+               "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": revision}
+        publish_plan = release.Plan(revision, plan.snapshot, plan.targets, publish=True)
+        original_events = remote.events[:]
+        start_ci = len(remote.ci_revisions)
+        remote.blocked_ci.add(revision)
+        with self.assertRaisesRegex(skills.SkillError, "Required CI incomplete"):
+            release.publish(publish_plan, remote, bundle, env)
+        self.assertEqual(original_events, remote.events)
+        remote.blocked_ci.clear()
+        remote.tags[target.tag] = release.released_history(remote).toolkit.commit
+        with self.assertRaisesRegex(skills.SkillError, "points to a different commit"):
+            release.publish(publish_plan, remote, bundle, env)
+        self.assertEqual(original_events, remote.events)
+        del remote.tags[target.tag]
+        remote.fail_upload = True
+        with self.assertRaisesRegex(skills.SkillError, "fixture upload interrupted"):
+            release.publish(publish_plan, remote, bundle, env)
+        release.publish(publish_plan, remote, bundle, env)
+        events = remote.events[:]
+        release.publish(publish_plan, remote, bundle, env)
+        self.assertEqual(events, remote.events)
+        self.assertEqual(revision, remote.tags[target.tag])
+        self.assertEqual([revision] * 5, remote.ci_revisions[start_ci:])
+        self.verify_changelog_cli(revision, remote)
 
 
 if __name__ == "__main__":

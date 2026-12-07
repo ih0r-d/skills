@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
 
 import changelog
+import release_candidate
 import skills
 import versioning
 
@@ -35,6 +36,7 @@ class ChangelogTests(unittest.TestCase):
         versioning.git("init", "-q")
         (self.root / "skills/first/alpha").mkdir(parents=True)
         (self.root / "skills/first/alpha/SKILL.md").write_text("Initial alpha\n")
+        (self.root / "cliff.toml").write_bytes(changelog.CONFIG.read_bytes())
         self.first = self.record("feat(alpha): add alpha @fixture")
         (self.root / "skills/next").mkdir()
         versioning.git("mv", "skills/first/alpha", "skills/next/alpha")
@@ -99,3 +101,25 @@ class ChangelogTests(unittest.TestCase):
         self.assertNotIn("format Markdown", public)
         self.assertNotIn("tune validation gate", public)
         self.assertNotIn("### Maintenance", public)
+
+    @unittest.skipUnless(shutil.which("git-cliff"), "git-cliff integration tool is unavailable")
+    def test_committed_fallback_includes_breaking_notes_and_filters_maintenance(self) -> None:
+        config = self.root / "cliff.toml"
+        (self.root / "README.md").write_text("Adjusted workflow fixture\n")
+        self.record("fix(ci): repair runner setup")
+        (self.root / "README.md").write_text("New option spelling\n")
+        revision = self.record("feat(cli)!: rename the option\n\nBREAKING CHANGE: use the new flag")
+        config.write_text("invalid working-tree configuration")
+        with patch.object(changelog, "CONFIG", config):
+            notes = changelog.render_changes(revision, self.first)
+            self.assertEqual(notes, changelog.render_changes(revision, self.first))
+        self.assertIn("**BREAKING:** rename the option", notes)
+        self.assertIn("use the new flag", notes)
+        self.assertNotIn("repair runner setup", notes)
+        self.assertNotIn("tune validation gate", notes)
+        self.assertNotIn("add alpha", notes)
+
+    def test_duplicate_and_empty_curation_fails_before_preparation(self) -> None:
+        for notes in ("", "- Change the default.\n- Change the\n  default.", "Freeform release note"):
+            with self.subTest(notes=notes), self.assertRaises(skills.SkillError):
+                release_candidate.unreleased_notes(f"# Changelog\n\n## Unreleased\n\n{notes}\n")

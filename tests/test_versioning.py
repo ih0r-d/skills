@@ -24,6 +24,7 @@ class UnifiedVersionTests(unittest.TestCase):
 
     def test_catalog_has_one_version_source_for_all_skills(self) -> None:
         catalog = skills.read_catalog()
+        skills.version_parts(catalog["version"])
         entries = list(skills.catalog_entries(catalog))
         self.assertTrue(entries)
         self.assertTrue(all(set(entry) == {"id"} for _, entry in entries))
@@ -44,13 +45,17 @@ class UnifiedVersionTests(unittest.TestCase):
 
     def test_release_bump_changes_only_authoritative_catalog_version(self) -> None:
         catalog = skills.read_catalog()
-        original = deepcopy(catalog)
-        before = original["version"]
-        major, minor, patch = skills.version_parts(before)
-        after = f"{major}.{minor}.{patch + 1}"
-        args = type("Args", (), {"increment": "patch"})()
-        self.assertEqual([(original["name"], before, after)], versioning.bump_catalog(catalog, args))
-        self.assertEqual(original | {"version": after}, catalog)
+        before = deepcopy(catalog)
+        old = before["version"]
+        major, minor, patch = skills.version_parts(old)
+        expected = {"patch": f"{major}.{minor}.{patch + 1}",
+                    "minor": f"{major}.{minor + 1}.0", "major": f"{major + 1}.0.0"}
+        for increment, new in expected.items():
+            with self.subTest(increment=increment):
+                catalog = deepcopy(before)
+                args = type("Args", (), {"increment": increment})()
+                self.assertEqual([(before["name"], old, new)], versioning.bump_catalog(catalog, args))
+                self.assertEqual(before | {"version": new}, catalog)
 
     def test_released_toolkit_version_cannot_reuse_changed_contents(self) -> None:
         catalog = skills.read_catalog()
