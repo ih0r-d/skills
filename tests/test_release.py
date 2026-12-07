@@ -38,12 +38,19 @@ class FakeGitHub:
         self.fail_upload = False
         self.fail_publish: str | None = None
         self.latest: str | None = None
+        self.blocked_ci: set[str] = set()
+        self.ci_revisions: list[str] = []
 
     def default_branch(self) -> tuple[str, str, bool]:
         return "main", self.tip, self.protected
 
     def has_release_reviewers(self) -> bool:
         return self.reviewers
+
+    def require_source_ci(self, commit: str) -> None:
+        self.ci_revisions.append(commit)
+        if commit in self.blocked_ci:
+            raise skills.SkillError(f"Required CI incomplete for {commit}")
 
     def tag_commit(self, tag: str, *, annotated: bool = False) -> str | None:
         return self.tags.get(tag)
@@ -363,6 +370,39 @@ class ReleaseTests(unittest.TestCase):
         release.publish(plan, self.remote, self.bundle, env)
         self.assertFalse(self.remote.records["v0.1.0"]["draft"])
         self.assertEqual(3, sum(event[0] == "upload" for event in self.remote.events))
+    def test_starter_asset_blocks_retry_until_manually_removed(self) -> None:
+        plan, env = self.authorized("v0.1.0")
+        release.prepare(plan, self.remote, self.bundle)
+        upload = self.remote.upload
+
+        def interrupted_upload(release_id, path):
+            if self.remote.files[release_id]:
+                self.remote.files[release_id][path.name] = {
+                    "name": path.name, "size": 0, "state": "starter", "digest": None,
+                }
+                raise release.GitHubError("upstream upload failed", status=502, transient=True)
+            upload(release_id, path)
+
+        with patch.object(self.remote, "upload", side_effect=interrupted_upload):
+            with self.assertRaisesRegex(skills.SkillError, "incomplete, failed, or duplicate release asset"):
+                release.publish(plan, self.remote, self.bundle, env)
+        record = self.remote.records["v0.1.0"]
+        self.assertTrue(record["draft"])
+        assets = self.remote.files[record["id"]]
+        starter, = (name for name, asset in assets.items() if asset["state"] == "starter")
+        uploaded, = (name for name, asset in assets.items() if asset["state"] == "uploaded")
+        original = assets[uploaded].copy()
+        events = self.remote.events.copy()
+        with self.assertRaisesRegex(skills.SkillError, "incomplete, failed, or duplicate release asset"):
+            release.publish(plan, self.remote, self.bundle, env)
+        self.assertEqual(events, self.remote.events)
+
+        del assets[starter]  # Simulate the maintainer removing only the empty starter asset.
+        release.publish(plan, self.remote, self.bundle, env)
+        self.assertFalse(record["draft"])
+        self.assertEqual(original, assets[uploaded])
+        self.assertEqual(1, self.remote.events.count(("upload", "v0.1.0", uploaded)))
+
     def test_create_uses_id_even_if_drafts_are_missing_from_listing(self) -> None:
         plan, env = self.authorized("v0.1.0")
         release.prepare(plan, self.remote, self.bundle)

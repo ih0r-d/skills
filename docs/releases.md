@@ -18,8 +18,9 @@ CHANGELOG heading consistent.
 After merge, run **Publish verified release** from protected `main`, selecting the merged source
 revision after its push CI passes. The workflow verifies those CI results, builds a reproducible
 toolkit archive and checksums, and verifies the bundle before the protected
-`release-publication` environment gate. Reviewers approve that environment only after reviewing the
-run summary and generated release notes.
+`release-publication` environment gate. Reviewers approve the environment after checking the
+run summary, release notes and distribution decision. The approved job verifies exact-SHA CI
+again before creating or updating any remote release state.
 
 Regular pull request and push CI run on Ubuntu. Both release workflows consult GitHub Actions for
 the latest `validate.yml` push run on `main` for the exact source SHA. The run must complete, and
@@ -35,24 +36,29 @@ they never move an existing tag or rewrite a matching published release. Existin
 against their recorded sizes and digests before any retry upload. A conflicting or incomplete
 immutable release stops for maintainer review.
 
-Configure required reviewers on `release-publication`, restrict it to protected `main`, and keep
-branch protections enabled. In each applicable branch protection rule or ruleset, keep
-`validate (ubuntu-latest, 3.10)` and `static-checks` required and remove
-`validate (macos-latest, 3.13)` before merging the workflow change. Keep the manual
-`macOS compatibility` job optional. Configure a `v*` tag ruleset to allow the
-publication workflow token to create the annotated tag, while blocking tag updates and deletions.
+Before enabling `RELEASE_PUBLICATION_ENABLED`, verify these hosted settings with a maintainer.
+
+- The protected `main` rules require `validate (ubuntu-latest, 3.10)` and `static-checks`.
+  The manual **Check macOS compatibility** workflow is optional.
+- The `release-publication` environment is restricted to protected `main` and has required
+  reviewers. Verify the required independent approval and the repository's bypass settings.
+- The `v*` tag rules allow the publication token to create annotated tags while blocking updates
+  and deletions. GitHub immutable releases are enabled.
+- The maintainer has approved the distribution terms and payload described below.
+
 GitHub stores an annotated tag object separately from its tag reference; the workflow creates both,
 verifies the peeled commit, and reconciles a concurrent retry without moving an existing reference.
 [Git annotated tags](https://git-scm.com/docs/git-tag) ·
 [Create a tag object](https://docs.github.com/en/rest/git/tags#create-a-tag-object) ·
 [Create a reference](https://docs.github.com/en/rest/git/refs#create-a-reference)
 
-The release workflow has read-only permissions while preparing artifacts and obtains
-`contents: write` only in its approved publication job. Do not enable publication until immutable
-release protections and license decisions are ready.
+The publication workflow has read-only permissions while preparing artifacts and obtains
+`contents: write` in its approved job. Checking repository-level immutability settings requires
+administrative read access, so the maintainer checks those settings separately.
 [GitHub deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 ·
-[Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+[Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) ·
+[Repository settings API](https://docs.github.com/en/rest/repos/repos#get-immutable-releases-settings-for-a-repository)
 
 ## Artifacts and retries
 
@@ -71,6 +77,23 @@ Publication is safe to retry. A successfully published immutable release is veri
 If a run stops after tag creation, rerun the same source revision; the existing annotated tag must
 still resolve to that revision. If GitHub metadata is unavailable or inconsistent, resolve that
 state before retrying. Never reuse a tag for different contents.
+
+A GitHub HTTP 502 during upload can leave an empty asset in state `starter`. The publisher stops
+and preserves existing assets. A maintainer should verify the draft release ID, tag and source
+SHA, then confirm the asset has the expected filename, state `starter` and size zero. Remove only
+that confirmed empty draft asset, then rerun publication for the same SHA. Preserve uploaded
+assets and stop for inspection if the release is published or any identity differs.
+[GitHub release asset API](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset)
+
+## Distribution approval
+
+Publication is blocked pending a maintainer decision on the license or other distribution
+terms, contributor permissions and applicable notices. Record the approval and specify which
+files must accompany toolkit and standalone ZIPs. If notices must ship, implement and verify that
+payload in the candidate before approval. The current archive layout contains the catalog and
+skill packages for the toolkit and the individual skill package for standalones. A repository-root
+notice alone would not appear in either archive.
+[Packaging contents](packaging.md#build-an-artifact-batch)
 
 ## CHANGELOG and marketplace
 

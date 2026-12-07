@@ -362,6 +362,7 @@ def wait_for_assets(remote: GitHub, target: Target, plan: Plan, expected: dict[s
 
 def publish(plan: Plan, remote: GitHub, output: Path, env: dict[str, str]) -> None:
     branch = authorize(plan, env, remote)
+    remote.require_source_ci(plan.commit)
     expected = bundle_files(plan, output)
     history = released_history(remote)
     prepared = verify_prepared_bundle(plan, history, output)
