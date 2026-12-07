@@ -2,34 +2,84 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/ih0r-d/skills/validate.yml?branch=main&label=CI)](https://github.com/ih0r-d/skills/actions/workflows/validate.yml)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-57534e)](https://agentskills.io/specification)
+![Made in Ukraine](https://img.shields.io/badge/Made%20in-Ukraine-FFD700?labelColor=0057B7)
 
-Engineering workflows for specification-driven software delivery and evidence-based maintenance. Use
-each skill independently for requirements, technical decisions, implementation, verification,
-reliability, builds, releases, or deployment. Select technical references for the task and the
-project's actual stack.
+**Adaptive engineering workflows for AI coding agents**
 
-[Get started](#quick-start) · [Skill catalog](#skill-catalog) · [Contributing](CONTRIBUTING.md)
+Engineering Agent Skills is a toolkit of standalone
+[Agent Skills](https://agentskills.io/specification) for software work, from clarifying requirements
+and reviewing a patch to debugging a regression or resuming an interrupted change. The skills help
+agents turn approved requirements into observable results, check behavior that callers rely on, and
+carry forward decisions and evidence.
+
+[Quick Start](#quick-start) · [How it works](#how-it-works) · [Example prompts](#example-prompts) ·
+[Skill catalog](#skill-catalog) · [Quality and distribution](#quality-and-distribution)
 
 ## Quick Start
 
-Install skills for Codex or Claude Code with the bundled Python installer. It supports project and
-user installs, copy and relative symlink modes, and offline use from a local checkout.
-[Installation and client compatibility](docs/compatibility.md#python-installer)
+From a local checkout of this repository, run the command below with Python 3.10+. Replace
+`/path/to/project` with the existing project where you want to install `review-code`.
 
-After installing `review-code`, open your project in the client and ask it to review a change for
-regressions and missing verification.
+```bash
+python3 tooling/skills.py install \
+  --agent codex --scope project --target "/path/to/project" --skill review-code --mode copy
+```
 
-## Engineering workflow
+Open a fresh session at the project root and try the [review prompt](#example-prompts). Use
+`--agent claude` for Claude Code or `--agent all` to install for both clients. Replace `review-code`
+with the skill ID you want to install. The installer works offline from a local checkout and uses
+only the Python standard library.
 
-Start with the skill that matches the outcome. Reuse approved requirements and decisions, and add
-design, planning, or review when the change needs them. A small change can go straight to
-implementation and verification.
+| Client      | Project install   | User install        |
+| ----------- | ----------------- | ------------------- |
+| Codex       | `.agents/skills/` | `~/.agents/skills/` |
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
 
-For a new product, `bootstrap-project` establishes a runnable foundation in the intended product
-location. `implement` extends that foundation in verifiable increments. Use `prototype` for a
-bounded experiment when a material technical uncertainty requires evidence. Continue through the
-approved scope and reuse applicable decisions and checks when resuming an interrupted task.
-[Context selection and verification](docs/context-architecture.md#context-selection)
+Use `--mode copy` for an independent snapshot or the default relative symlink mode to track the
+local checkout. Use `--scope user` without `--target` to install for your user account, and add
+`--dry-run` to preview a selection. Other Agent Skills clients, including supported GitHub Copilot
+surfaces, use their own manual installation instructions.
+[Installation and client compatibility](docs/compatibility.md)
+
+## How it works
+
+A read-only review, a small approved change, and a change to a public API call for different levels
+of planning and evidence. Start with one skill for the request. Add another for a distinct need,
+such as planning work with shared dependencies or designing a missing contract test. Load technical
+references only when they match the project's stack and the decision at hand. Each skill works
+independently, with no required sequence.
+
+```mermaid
+flowchart TD
+    task["Requested outcome + project evidence"]
+    task -->|"Review a change"| review["review-code"]
+    task -->|"Deliver an approved change"| implement["implement"]
+    task -->|"Resume interrupted work"| handoff["handoff"]
+    implement -. Shared dependencies need planning .-> plan["plan-work"]
+    implement -. Contract coverage needs design .-> tests["test-code"]
+```
+
+- **Keep delivery specification-driven.** Reuse approved requirements and decisions. Trace each
+  acceptance criterion to behavior at a public entry point and the check that can demonstrate it.
+- **Plan to the risk and deliver in runnable increments.** Work directly on well-understood,
+  reversible changes. Plan more deeply when compatibility, uncertainty, or impact on callers
+  warrants it. For new products, establish a runnable foundation and verify each usable increment.
+- **Recover context and verify with current evidence.** Resume from existing plans, tickets, or
+  handoffs. Compare recorded results with the current code, tests, and environment. Rerun affected
+  checks when authorized and record observed outcomes and evidence gaps.
+
+[Context selection and verification](docs/context-architecture.md)
+
+## Example prompts
+
+Use a request like one of these in your project. Name a skill when you want to select it explicitly.
+
+| Task                          | Example prompt                                                                                                                                  | Skills that fit                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Review a patch                | “Review this diff for regressions and missing tests. Check the public behavior against the acceptance criteria and report findings only.”       | `review-code`                                                              |
+| Make a small change           | “Change the CLI text status from `ok` to `ready`. Keep the JSON output the same and verify both formats.”                                       | `implement`                                                                |
+| Plan a change to a public API | “Plan pagination for the existing list endpoint. Identify compatibility decisions and split the work into independently verifiable increments.” | `plan-work`, with `design-system` if the API contract needs design         |
+| Resume interrupted work       | “Read the latest handoff and inspect the working tree. Continue the next approved ticket and rerun checks whose inputs changed.”                | `handoff`, with `implement` when the next approved action is a code change |
 
 ## Skill catalog
 
@@ -54,18 +104,21 @@ approved scope and reuse applicable decisions and checks when resuming an interr
 
 <!-- prettier-ignore-end -->
 
-## Development and distribution
+## Quality and distribution
 
-This repository is the canonical source for skills, references, validation, versions, and portable
-ZIP artifacts. Native installation and distribution are planned for
-[ih0r-d/marketplace](https://github.com/ih0r-d/marketplace). [Versioning](docs/versioning.md) ·
-[Packaging](docs/packaging.md) · [Releases](docs/releases.md)
+- **Quality and evaluation.** CI validates the skill specification and runs offline regression and
+  documentation checks. The evaluation suite includes routing cases and deterministic fixture
+  probes. The guide also describes how to compare observed agent behavior in separate sessions using
+  pinned toolkit revisions. [Evaluation guide](evals/README.md) · [Contributing](CONTRIBUTING.md)
 
-With maintainer dependencies available, run `UV_OFFLINE=1 task ci` for offline validation and
-`task eval:check` for deterministic evaluation checks. Verify actual agent behavior in ordinary
-engineering work. [Contributing](CONTRIBUTING.md) · [Evaluation guide](evals/README.md)
+- **Distribution.** This repository is the canonical source for skills and versioned toolkit and
+  standalone ZIPs that can be verified against a Git revision. Native installation and distribution
+  through [ih0r-d/marketplace](https://github.com/ih0r-d/marketplace) are planned.
+  [Packaging](docs/packaging.md) · [Releases](docs/releases.md) · [Versioning](docs/versioning.md)
 
 ## License
 
 There is no `LICENSE` file and no license has been selected. Consult the maintainers before reusing
 or redistributing the source.
+
+**🇺🇦 Proudly made in Ukraine. Glory to Ukraine!**
