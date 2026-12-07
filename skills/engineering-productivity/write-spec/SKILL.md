@@ -10,7 +10,8 @@ description: Draft, review, or update a software specification. Use for durable 
 1. Identify the requested document, its audience, and whether to draft, review, or update it.
    Inspect the project format, existing specification, authoritative requirements, interfaces, and
    relevant tests. Reuse confirmed product context and decision history. Ask only about gaps that
-   materially affect normative behavior, scope, or acceptance.
+   materially affect normative behavior, scope, or acceptance. Scale detail to the affected
+   contracts and the cost of an incorrect decision.
 2. Define the scope, actors, normative requirements, dependencies, exclusions, and constraints. Use
    the project's requirement identifiers and conventions. Follow explicit technology requirements
    and distinguish them from possible implementations.

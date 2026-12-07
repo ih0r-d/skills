@@ -14,7 +14,9 @@ description: Prepare or review engineering handoffs using verified repository st
    requirements, constraints and affected contracts.
 3. Record the command, expected and actual exit or observable outcome, environment, and evidence
    location. Distinguish passed, failed, blocked and unexecuted checks. Reuse evidence when the
-   relevant inputs still match. Load detailed guidance for incomplete or risky work.
+   relevant inputs still match. Rerun a stale check only when its execution and side effects are
+   authorized. Otherwise record the evidence gap. In review-only work, use read-only checks.
+   Load detailed guidance for incomplete or risky work.
 4. Identify unfinished work, blockers, prerequisites, and a safe next action. Preserve unrelated
    changes and highlight partial operations.
 5. Check that the recipient can locate evidence and resume. When authorized to continue, start with

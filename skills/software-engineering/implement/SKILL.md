@@ -22,7 +22,9 @@ description: Implement an approved feature or intentional change to software beh
    `prototype` only for a material unknown that existing evidence or ordinary checks cannot resolve.
 5. Implement through the normal entrypoints in small, verifiable steps. Reuse existing contracts,
    types, and control flow. Account for applicable failure paths, existing data, and compatibility.
-   Keep dependency, build, and unrelated changes outside the edit scope unless authorized.
+   When test edits are authorized and a consequential failure can be reproduced cheaply, capture
+   an intended failing check before correction. Keep dependency, build, and unrelated changes
+   outside the edit scope unless authorized.
 6. Inspect the diff and verify each increment against its criteria and preserved contracts. Run
    existing targeted checks on supported versions and expand coverage as required by project policy
    and risk. For changed text, check structure, line breaks, and links where applicable. Interpret
@@ -35,9 +37,10 @@ plan.
 
 On resumption, check the current revision and working tree against the relevant plan, ticket, or
 handoff. Reuse completed work and evidence that still applies. For each selected ticket, confirm its
-parent, authorized scope, criteria and prerequisites. Keep dependent work blocked where evidence or
-approval is missing, and continue independent work within the approved scope. Record actual changes,
-verification and remaining work in existing artifacts when their updates are authorized.
+parent, authorized scope, criteria, prerequisites and affected boundaries. Resolve missing or cyclic
+prerequisites before affected edits. Continue eligible independent work within scope and sequence
+shared writes or contract changes. Recheck invalidated evidence and update existing records only
+when authorized.
 
 Use an available complementary skill only for a distinct unresolved need. For example, use
 `test-code` for a test-design gap or `review-security` for an authorized security assessment. Apply
@@ -75,5 +78,5 @@ shared contracts and integration with the primary agent. Review each contributio
 specification and run integrated checks. If work overlaps or delegation is unavailable or
 unauthorized, carry out the same steps sequentially.
 
-Report the change, acceptance criteria verified, preserved contracts, executed checks and results,
-and unresolved risks.
+Report each affected criterion with its public entrypoint and observed check or evidence gap.
+Include preserved contracts and unresolved risks.

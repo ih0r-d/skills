@@ -14,3 +14,13 @@ enough surrounding code to establish impact.
 Prioritize behavioral regressions and required project gates. Keep uncertain risks and preferences
 distinct from supported findings. Report a triggering input or condition, the affected caller, the
 consequence, and what evidence would confirm the proposed correction.
+
+## Trace a boundary result
+
+For the approved AM-1 minutes filter, link the criterion in `minutes-spec.md` to
+`total_active_minutes(..., minimum_minutes=5)`. A candidate using strict greater-than returns
+7 for active values 4, 5 and 7, while AM-1 requires 12. Cite the comparison in the candidate and
+record the equality probe as failed if observed, or as a source finding pending that probe.
+A green suite for the omitted-threshold behavior supports that compatibility case only. Record
+any untested criterion or subcase as an evidence gap. Use one inline line for a simple criterion
+or the project's existing record for multiple results.

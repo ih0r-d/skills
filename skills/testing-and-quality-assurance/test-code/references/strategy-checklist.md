@@ -20,3 +20,13 @@
 - Define pass criteria, ownership, prerequisites, and handling of flaky tests; do not silently waive
   failures.
 - Identify residual risks and explicitly deferred scenarios.
+
+## Test-first selection
+
+- A boundary defect in a report consumed by other callers warrants a focused regression before
+  correction when authorized. Run the existing compatibility baseline, demonstrate the wrong
+  boundary result, then rerun the regression and a preserved caller behavior after the fix.
+- A localized text change can reuse existing command smoke checks for the changed text and
+  preserved machine output. Add coverage when the available checks leave a concrete risk.
+- If the minimum useful check needs an unavailable runtime or device, record the prerequisite
+  and mark the check blocked. A source inspection can support a separate claim.

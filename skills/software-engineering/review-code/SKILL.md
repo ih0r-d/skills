@@ -15,8 +15,9 @@ description: Review a pull request, patch, or scoped code change for actionable 
    references that match the evidence and review concern. Use the generic workflow and project
    conventions where specialized guidance or evidence is missing.
 3. Trace representative inputs and failure paths. Check specification compliance, correctness,
-   compatibility, and relevant security and reliability boundaries. Include state ownership,
-   concurrent access, resource cleanup, and partial failure where they affect behavior.
+   compatibility, and relevant security and reliability boundaries. For changed interfaces, check
+   applicable user-visible states or consumer results at the public entrypoint. Include state
+   ownership, concurrency, resource cleanup, and partial failure where they affect behavior.
 4. Assess applicable coding standards and maintainability. Check potential code smells against
    actual responsibilities, duplication of rules, control flow, and change impact. Use the review
    criteria reference when a finding depends on these distinctions or on ambiguous specification

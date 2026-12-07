@@ -19,10 +19,12 @@ Assess existing architectural structures, decisions, dependencies, and system-wi
 ## Workflow
 
 1. Establish the review objective, system boundaries, requirements, and architectural constraints.
-2. Inspect relevant architecture documentation, source structure, dependency graphs, deployment
-   configuration, and integration contracts. Follow explicit technology requirements first, then
-   establish applicable platform and framework versions from the available evidence. Use the review
-   checklist and project conventions where technology evidence or specialized guidance is missing.
+2. Use any existing index to locate evidence. Inspect architecture documentation, source,
+   dependency graphs, deployment configuration, and integration contracts as the review scope
+   requires. For a system-wide review, cover material boundaries and interactions even when
+   the index omits them. Recheck stale claims against authoritative sources.
+   Follow explicit technology requirements first, then establish platform and framework versions
+   from evidence. Use the review checklist and project conventions where guidance is missing.
 3. Trace each changed or disputed requirement through the normative specification and acceptance
    criteria, architecture, and active ADRs. Check exact clauses as well as summaries and linked
    decisions. Compare those claims with observable implementation and deployment behavior where

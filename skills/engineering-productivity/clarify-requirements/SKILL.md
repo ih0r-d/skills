@@ -17,8 +17,8 @@ description: Clarify stakeholder needs, business rules, constraints, and accepta
    constraints where they affect design or acceptance.
 3. Look for contradictions, missing failure behavior, and disagreements about compatibility or
    priority. Ask focused questions where an answer materially changes the outcome. Reuse resolved
-   answers unless new evidence or changed requirements warrant revisiting them. Name the decision
-   owner and impact of unresolved questions.
+   answers unless new evidence changes their impact. Resolve only the affected decision when
+   uncertainty, reversibility, or caller impact changes. Name its owner and what it blocks.
 4. State observable acceptance criteria for agreed behavior, including relevant boundaries and
    negative cases. Record measurement conditions for quality targets and flag conditions that remain
    unknown.

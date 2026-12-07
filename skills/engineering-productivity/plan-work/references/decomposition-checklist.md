@@ -15,6 +15,16 @@
 - Parallel work can still conflict on shared contracts or migrations.
 - Avoid duplicating acceptance criteria without identifying the integration owner.
 
+## Eligibility and ownership
+
+Given a pending client decision for a public import change, keep that change and any dependent
+consumer work blocked. A documentation correction for verified current behavior can proceed if
+authorized and its own prerequisites hold. If two otherwise ready edits modify the same contract
+or require incompatible integration checks, agree on the contract and sequence the writes even
+when the edits touch different files. Use the applicable criterion and integrated check before
+closing either outcome. For missing references or cycles, identify the affected IDs and preserve
+any unrelated eligible work.
+
 ## Local ticket files
 
 - Reuse the selected workspace after checking its parent task and existing tickets. Qualify raw

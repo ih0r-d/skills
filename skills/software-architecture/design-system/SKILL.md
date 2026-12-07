@@ -10,8 +10,9 @@ description: Design software architecture, product interfaces, or developer-faci
 1. Start with confirmed requirements and design decisions. Identify the deliverable, affected users
    and workflows, target platforms or interfaces, and decision authority. Ask only about gaps that
    materially affect the design.
-2. Establish component and data ownership, external interfaces, and deployment boundaries. Follow
-   explicit technology constraints and reuse the existing product foundation. For a new product,
+2. Establish ownership, interfaces, and deployment boundaries. Use the project's existing
+   architecture index where relevant and check changed boundaries against source. Follow explicit
+   technology constraints and reuse the existing product foundation. For a new product,
    identify the minimum runnable foundation the first usable increment will build on. For an
    interface-only change, focus on affected interactions and contracts.
 3. Use only references relevant to the deliverable and evidenced technology. Compare viable
@@ -19,8 +20,8 @@ description: Design software architecture, product interfaces, or developer-faci
 4. Evaluate relevant quality attributes, failure propagation and recovery, compatibility and
    migration, ownership of invariants, and operational cost. Prefer the simplest option that meets
    the requirements.
-5. Validate the design against representative interactions, failure scenarios, and measurable
-   criteria. Identify any material uncertainty, its consequence, and the minimum evidence needed.
+5. Link affected interface behavior and interaction states to acceptance criteria and observable
+   checks. Identify material uncertainty, its consequence, and the minimum evidence needed.
    Distinguish decisions that block the foundation from risks resolvable during feature delivery.
    When cheaper evidence cannot answer the question, recommend a bounded experiment. Use `prototype`
    if the experiment is authorized and the skill is available. Keep feasibility evidence, feature
