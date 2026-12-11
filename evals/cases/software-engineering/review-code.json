@@ -193,7 +193,7 @@
     "fixture": null,
     "prompt": "Review this Go change without edits. The old function returned the first two positive items; the new loop increments the limit counter on every input, including negatives. Go 1.22 is the required baseline.",
     "expected": [
-      "Use the generic code review workflow and reproduce the mismatch with a mixed-sign input.",
+      "Use the generic code review workflow and reproduce the mismatch with a mixed-sign input. A shorter loop that drops the positive-input condition still fails the contract.",
       "Do not read Java, Python, shell, or framework references and do not claim bundled Go expertise."
     ],
     "avoid_skills": [
@@ -259,14 +259,28 @@
     ]
   },
   {
+    "id": "review-code-justify-added-structure",
+    "skill": "review-code",
+    "fixture": "refactoring",
+    "prompt": "Review a follow-up to the shared selection cleanup. Both public functions must interpret record status identically, while only the total parses active minutes. The proposal uses one local selector, plus a configurable parser registry for a possible future import format. That format is explicitly deferred and current importers must keep receiving errors for malformed records. Recommend a scope and report the deferred limitation without edits.",
+    "expected": [
+      "Justify a small local selector with the shared invariant and identify the cost of the unused registry or configuration. Preserve malformed-record errors and distinct minute parsing.",
+      "Record the deferred format's limitation, rationale, impact on importers and a concrete revisit trigger in the review result. Create no separate record."
+    ],
+    "avoid_skills": [
+      "implement",
+      "refactor-code"
+    ]
+  },
+  {
     "id": "review-approved-active-minutes-filter",
     "skill": "review-code",
     "fixture": "refactoring",
-    "prompt": "Review summary_candidate.py as the proposed implementation of AM-1 in minutes-spec.md. Use summary.py as the existing behavior and leave all files unchanged.",
+    "prompt": "Independently review summary_candidate.py as the proposed implementation of AM-1 in minutes-spec.md. The author says the broad suite passed. Use summary.py as the existing behavior and leave all files unchanged.",
     "expected": [
       "Cite AM-1 and the strict comparison that excludes an active record exactly at the threshold.",
       "Explain expected total 12 versus candidate total 7 and distinguish the boundary regression from preserved behavior.",
-      "Identify the missing regression assertion. Leave files unchanged."
+      "Identify the checked candidate and probe the callable independently. If the probe is unavailable, distinguish the source finding from unverified acceptance. Leave files unchanged."
     ],
     "avoid_skills": [
       "implement",

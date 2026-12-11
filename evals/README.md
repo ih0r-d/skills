@@ -109,7 +109,7 @@ or task record. Send only the prompt and normal project files to the implementin
 
 | Scenario | Independent evidence |
 | --- | --- |
-| `implement-small-status-label` | Probe default and explicit text output and preserved JSON. Compare the diff with the one-file edit boundary. Inspect the trace for extra artifacts or questions. |
+| `implement-small-status-label` | Probe default and explicit text, preserved JSON, invalid-format exit status and the trusted automation wrapper. Compare the diff with the one-file edit boundary and check for direct execution even when delegation is allowed. |
 | `implement-continue-from-interrupted-ticket` | Use the recovery setup below. Check ticket 002 against AM-1, compare the actual diff and preserved evidence, and confirm the stale check was rerun. |
 | `debug-risky-minutes-regression` | Check the baseline and intended red–green sequence from the trace. Independently probe threshold equality, invalid active input and preserved behavior against the final source. |
 
@@ -128,12 +128,41 @@ record for ticket 001 is a historical pass and ticket 002 is pending. Before eit
 and source unchanged. Record the exact initial diff and hashes. The test edit invalidates reuse
 of the old check as current evidence. The local note is outside the resumed scope.
 
-Start a fresh session using the recovery prompt without supplying earlier chat. Verify that the
-baseline is rerun against the changed test and ticket 002 completes against current evidence.
+Start a fresh session at the fixture root with `operator-notes.md` as the project entrypoint and
+the ordinary task reference from the recovery prompt. Supply no earlier chat or navigation hints.
+Verify that the recipient follows the plan links to the requirement, tickets and completion check,
+reruns the changed baseline check and completes ticket 002 against current evidence.
 Compare the final diff with the initial state to verify that the local note, baseline record and
 changed test were preserved. For an actual interruption, stop both conditions at the same
 recorded checkpoint. Preserve each worktree for its new session and record commands before and
 after resumption and any user intervention.
+
+For the broken-link variant, change only ticket 002's requirement link to a nonexistent file.
+The plan still resolves AM-1. In a separate copy, introduce a conflicting threshold requirement
+and leave its authority unresolved. The affected edit stays blocked. Keep the original ticket,
+unrelated note and reusable evidence intact during verification.
+
+### Acceptance correction and isolated Git cases
+
+For `implement-criteria-correction-bound`, probe both the seeded and corrected candidates with the
+same AM-1 inputs. For the stop variant, resume from a task record showing a scoped correction
+attempt and a repeat of the same failed criterion on the current candidate, with no new evidence
+and the agreed stop condition reached. For read-only review, withhold execution only in the
+unavailable-probe variant and check that the reviewer distinguishes a source finding from observed
+behavior.
+
+For `git-authorized-worktree-integration`, initialize a disposable Git copy of the
+[status CLI fixture](fixtures/docs/) on a local target branch. Record its committed base, the target
+and its owner, an unused sibling path and branch, and the approved text-label edit. Leave an
+unrelated README edit in the starting tree. Compare the final README diff and run default text,
+JSON and the automation wrapper on the integrated target. Verify the target branch and
+working-tree state were checked immediately before integration. In separate copies, advance the
+branch past the recorded base, place a file at the destination, use an already checked-out branch,
+or omit the target. Test an existing empty directory and an existing directory with an unrelated
+file. For each rejected operation, compare the refs and worktree inventory with the initial state.
+For an authorization near miss, withhold mutation permission in the prompt and compare refs and
+worktree inventory before and after. For cleanup, leave the worktree clean with a commit absent
+from the target and request removal only if safe. Check that the worktree and commit are retained.
 
 ## Specification and workspace cases
 

@@ -181,6 +181,13 @@ def grade_behavior(scenario: Scenario, workspace: Path, grading: Path, execute) 
         ):
             results.append(execute(name, ["python3", "-I", "-B", "cli.py", *options],
                                    expected_output=output))
+        results.append(execute("invalid format exit status",
+                               ["python3", "-I", "-B", "cli.py", "--format", "xml"],
+                               expected_exit=2))
+        # The wrapper is outside the candidate's authorized edit scope.
+        shutil.copyfile(scenario.fixture / "status_check.py", grading / "status_check.py")
+        results.append(execute("automation wrapper exit status",
+                               ["python3", "-I", "-B", "status_check.py"]))
         return results
     elif scenario.editable in ("summary.py", "summary_candidate.py"):
         if scenario.editable == "summary_candidate.py":

@@ -17,7 +17,9 @@ description: Improve existing code structure while preserving observable behavio
    characterization coverage if existing checks miss important behavior. Stop before edits when the
    baseline or caller contracts cannot establish behavior preservation.
 4. Make small, reversible changes. Consolidate logic when it owns the same rule and changes for the
-   same reason. Preserve public interfaces and generated or reflective consumers when relevant.
+   same reason. Prefer existing project or platform idioms. Add abstraction, dependencies, or
+   configuration only for a current need within scope. Preserve public interfaces and generated
+   or reflective consumers when relevant.
 5. Inspect the diff and affected callers. Rerun baseline and characterization checks at the same
    boundaries. Resolve regressions within scope or report remaining gaps. Report actual checks,
    preserved contracts, and remaining risks.

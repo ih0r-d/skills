@@ -12,6 +12,8 @@ It prints `ok`. To return JSON, use the following command.
 python3 cli.py --json
 ```
 
+Job automation calls `python3 status_check.py` and requires exit status 0 for readiness.
+
 ## Architecture index
 
 | Surface | Entry point and owner | Boundary and evidence |
