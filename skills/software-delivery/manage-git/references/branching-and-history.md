@@ -1,7 +1,7 @@
 # Branching and history workflows
 
-Load when selecting a branch model, integrating a change, resolving a conflict, or maintaining
-release lines. Follow the repository's documented policy and hosting protections.
+Load when selecting a branch model or worktree, integrating a change, resolving a conflict, or
+maintaining release lines. Follow the repository's documented policy and hosting protections.
 
 ## Choose the local model
 
@@ -14,6 +14,21 @@ release lines. Follow the repository's documented policy and hosting protections
 - Feature branches and pull requests are a collaboration mechanism, not a complete release strategy.
   Check how default-branch protection, required checks, and release automation interact with the
   chosen pattern.
+
+## Isolate authorized work in a worktree
+
+Prefer the current working tree. Use a separate worktree when isolation has a concrete benefit
+and creation is explicitly authorized. Before creation, resolve the destination on the filesystem
+and stop before creating the worktree if the path exists, including an empty directory. Confirm
+branch ownership, the approved base commit, and the integration target and owner. Stop on a
+mismatch or ambiguity. Before editing, verify the new worktree's path, branch, HEAD and local
+state. Preserve unrelated changes in other trees.
+
+Inspect the scoped delta. Immediately before authorized integration, confirm the intended target
+branch and that its current working-tree state allows integration without disturbing local work.
+Rerun affected checks on the integrated revision. Before authorized removal, check both
+working-tree changes and commits still outside the intended target. A clean tree can contain
+unintegrated commits. Retain the worktree if either check finds outstanding work.
 
 ## Integrate changes safely
 

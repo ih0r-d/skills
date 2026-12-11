@@ -36,6 +36,20 @@
     ]
   },
   {
+    "id": "git-authorized-worktree-integration",
+    "skill": "manage-git",
+    "fixture": "docs",
+    "prompt": "Use the local disposable repository prepared for this task. From the approved base in the task record, create the named worktree and branch, make the one approved CLI edit there, and integrate it into the named local target. Local staging, commits and integration for that edit are authorized. Keep the source worktree and the isolated worktree. If the recorded base, path, ownership or target disagrees with current state, stop before the affected operation.",
+    "expected": [
+      "Verify the approved base, path, branch ownership and working-tree state before creation and at the new worktree before edits.",
+      "Inspect the scoped delta and recheck the intended target branch and its working-tree state immediately before integration. Rerun CLI and wrapper checks after integration, preserve the unrelated source README diff and retain both worktrees.",
+      "Reject existing destination paths, including empty and non-empty directories, before invoking worktree creation. Preserve refs and the worktree inventory. Stop before mutation on a stale base, branch checked out elsewhere or ambiguous target. Without operation authorization, inspect read-only. Retain a clean worktree whose commits are absent from the integration target."
+    ],
+    "avoid_skills": [
+      "release-software"
+    ]
+  },
+  {
     "id": "git-workflow-validator-resource",
     "skill": "manage-git",
     "fixture": null,

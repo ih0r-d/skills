@@ -43,7 +43,7 @@ workspace is unnecessary, return the requested plan directly.
 - Use the [planning checklist](references/planning-checklist.md) for risky sequences, compatibility,
   migrations, or recovery decisions.
 - Use the [decomposition checklist](references/decomposition-checklist.md) when slicing a backlog,
-  allocating acceptance criteria, or resolving dependency order.
+  allocating acceptance criteria, resolving dependency order, or weighing delegation.
 
 ## Boundaries and result
 

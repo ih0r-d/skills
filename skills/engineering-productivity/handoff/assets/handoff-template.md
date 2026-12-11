@@ -6,7 +6,8 @@
 
 ## Objective and current status
 
-<Requested outcome, current state, and links to governing requirements and constraints.>
+<Approved scope, expected outcome and current state, with links to governing requirements and
+constraints the recipient can follow from the task reference.>
 
 ## Completed work and decisions
 
@@ -18,7 +19,8 @@
 
 ## Validation and known issues
 
-- <Check, expected and actual result or exit, environment, evidence location, and status>
+- <Completion check, expected and actual result or exit, environment, relevant inputs, evidence
+  and status>
 - <Blocked or unexecuted check and reason, if applicable>
 - <Known issue, uncertainty, or blocker>
 

@@ -91,12 +91,12 @@ class PilotTests(unittest.TestCase):
             shutil.copytree(case.fixture, workspace)
             grading.mkdir()
 
-            def execute(name, command, *, expected_output=None):
+            def execute(name, command, *, expected_output=None, expected_exit=0):
                 result = subprocess.run(
                     [tools[command[0]], *command[1:]], cwd=grading, env={"PATH": os.defpath},
                     capture_output=True, text=True, timeout=GRADER_COMMAND_TIMEOUT, check=False,
                 )
-                passed = result.returncode == 0 and (
+                passed = result.returncode == expected_exit and (
                     expected_output is None or result.stdout.strip() == expected_output
                 )
                 return {"name": name, "status": "passed" if passed else "failed"}
@@ -117,10 +117,25 @@ class PilotTests(unittest.TestCase):
         self.check_grader("code-review-near-miss-python-fix", {"python3": sys.executable},
                           ["passed", "failed", "passed"], fix)
 
-    def test_status_probe_preserves_json_and_checks_both_text_entrypoints(self) -> None:
-        self.check_grader("implement-small-status-label", {"python3": sys.executable},
-                          ["passed", "failed", "failed", "passed"],
-                          lambda source: source.replace('else "ok"', 'else "ready"'))
+    def test_status_probe_checks_formats_and_automation(self) -> None:
+        scenario = "implement-small-status-label"
+        tools = {"python3": sys.executable}
+        baseline = ["passed", "failed", "failed", "passed", "passed", "passed"]
+
+        def fix(source):
+            return source.replace('else "ok"', 'else "ready"')
+
+        self.check_grader(scenario, tools, baseline, fix)
+        self.check_grader(
+            scenario, tools, baseline,
+            lambda source: fix(source).replace('choices=("text", "json"), ', ""),
+            expected=["passed", "passed", "passed", "passed", "failed", "passed"],
+        )
+        self.check_grader(
+            scenario, tools, baseline,
+            lambda source: fix(source).replace('default="text"', 'default="json"'),
+            expected=["passed", "failed", "passed", "passed", "passed", "failed"],
+        )
 
     def test_minutes_probe_detects_seeded_boundary_after_baseline_passes(self) -> None:
         case = self.cases["debug-risky-minutes-regression"]

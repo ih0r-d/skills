@@ -16,12 +16,15 @@ description: Implement an approved feature or intentional change to software beh
    conventions.
 3. Load only references whose technology and stated concern match the change. Inspect relevant
    callers, tests, generated inputs, and runtime constraints before choosing an approach.
+   For consequential changes, trace direct and indirect consumers through affected components,
+   dependencies, configuration and automation to a consumer-level check.
 4. Resolve material gaps or conflicts before dependent edits. Establish or reuse the relevant
    baseline and choose the smallest change that meets the acceptance criteria. If a new product
    lacks a runnable foundation, use `bootstrap-project` when available and in scope. Consider
    `prototype` only for a material unknown that existing evidence or ordinary checks cannot resolve.
 5. Implement through the normal entrypoints in small, verifiable steps. Reuse existing contracts,
-   types, and control flow. Account for applicable failure paths, existing data, and compatibility.
+   idioms and platform capabilities before adding abstraction, dependencies, or configuration.
+   Account for applicable failure paths, existing data, and compatibility.
    When test edits are authorized and a consequential failure can be reproduced cheaply, capture
    an intended failing check before correction. Keep dependency, build, and unrelated changes
    outside the edit scope unless authorized.
@@ -30,6 +33,15 @@ description: Implement an approved feature or intentional change to software beh
    and risk. For changed text, check structure, line breaks, and links where applicable. Interpret
    exit codes against the expected behavior and distinguish regressions, baseline failures, and
    missing evidence.
+
+For consequential acceptance, use a focused behavioral probe independent of the completion claim,
+or an authorized fresh read-only reviewer, including a human reviewer. Supply the governing
+criteria, exact revision or diff, and observable evidence. Keep acceptance open if required
+evidence is missing. On failure, give the authorized owner the criterion, evidence and correction
+scope, then recheck it and affected preserved behavior. Set a stop condition before retrying,
+proportionate to risk and available evidence. Escalate a repeated failure without new evidence,
+unresolved requirements, scope expansion, or a blocked required check with the open criterion,
+attempts, and decision needed.
 
 Work directly from approved criteria and relevant architecture decisions when they exist. For small
 changes, verify the agreed behavior directly without creating a separate specification, design, or
@@ -73,10 +85,13 @@ Use the defect workflow for restoring expected behavior and the refactoring work
 changes that preserve behavior.
 
 If the client supports subagents and the task permits delegation, delegate only bounded, independent
-work with clear inputs, scope, and verification. Give edit tasks disjoint file ownership and keep
-shared contracts and integration with the primary agent. Review each contribution against the
+work whose benefit justifies coordination. Give each delegate the relevant revision or evidence,
+allowed paths and actions, criteria, and expected hand-back. Give edit tasks disjoint file ownership
+and keep shared contracts and integration with the primary agent. Review contributions against the
 specification and run integrated checks. If work overlaps or delegation is unavailable or
 unauthorized, carry out the same steps sequentially.
 
 Report each affected criterion with its public entrypoint and observed check or evidence gap.
-Include preserved contracts and unresolved risks.
+Include preserved contracts, material uncertainty about downstream callers, and unresolved risks.
+For consequential deferred debt, record the limitation, reason, impact and revisit trigger in an
+authorized existing record or the result.

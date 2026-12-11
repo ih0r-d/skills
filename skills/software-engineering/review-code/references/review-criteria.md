@@ -24,3 +24,17 @@ record the equality probe as failed if observed, or as a source finding pending 
 A green suite for the omitted-threshold behavior supports that compatibility case only. Record
 any untested criterion or subcase as an evidence gap. Use one inline line for a simple criterion
 or the project's existing record for multiple results.
+
+When asked for independent acceptance, use the governing criteria and exact revision or diff.
+Check the public boundary directly when an authorized probe is available. Otherwise distinguish
+source findings from observed behavior and leave any criterion that still requires evidence open.
+
+## Assess added structure
+
+For a single consumer with an existing helper that already enforces the contract, reuse the helper.
+A registry, dependency or configuration flag earns its upkeep through a current consumer need,
+shared invariant, ownership boundary or measured constraint. Name concrete costs such as an extra
+runtime state, another dependency to maintain, or an additional file every caller must coordinate.
+A small shared selector can make two callers follow one invariant. A shorter path that drops
+validation or weakens failure handling, compatibility, accessibility or security fails the same
+acceptance checks.

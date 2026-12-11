@@ -4,6 +4,17 @@
 
 This file records concise, user-facing toolkit changes by release.
 
+## Unreleased
+
+- Trace consequential changes to downstream consumers and verify their public contracts.
+- Verify consequential acceptance independently and set clear limits for correction and rechecks.
+- Prefer existing project and platform capabilities, and record when significant deferred
+  limitations should be revisited.
+- Resume interrupted work from existing project records and rerun checks whose inputs changed.
+- Delegate when parallel work or independent review justifies the coordination, with clear
+  ownership of integration and verification.
+- Verify worktree bases, paths, and integration targets before making authorized Git changes.
+
 ## v0.2.0
 
 - Adapt specification, task sizing, and test-first verification to the risk and scope of a change.

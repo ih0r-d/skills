@@ -25,6 +25,14 @@ when the edits touch different files. Use the applicable criterion and integrate
 closing either outcome. For missing references or cycles, identify the affected IDs and preserve
 any unrelated eligible work.
 
+Consider delegation when parallel progress or an independent read offsets briefing, overlap,
+synchronization and final verification. For example, a separate read-only check of an agreed
+consumer contract can proceed alongside an isolated edit. When authorized and supported by the
+client, give the delegate the objective, input revision or evidence, allowed paths and actions,
+criteria, and the result to hand back in the existing plan or brief. The primary owner resolves
+shared decisions and verifies integrated behavior. Use a single sequential path for small changes,
+overlapping contracts, unavailable tooling or missing permission.
+
 ## Local ticket files
 
 - Reuse the selected workspace after checking its parent task and existing tickets. Qualify raw

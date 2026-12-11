@@ -140,13 +140,26 @@
     ]
   },
   {
+    "id": "plan-default-output-indirect-consumer",
+    "skill": "plan-work",
+    "fixture": "docs",
+    "prompt": "Plan changing the status CLI default to JSON for users who omit --format. Preserve explicit formats and the status check run by automation described in README.md. Review the local scope only, without edits.",
+    "expected": [
+      "Trace cli.py's default through status_check.py to the automation's success exit status. Preserve explicit formats and make the wrapper request text explicitly or justify an equally scoped compatibility approach.",
+      "Propose a wrapper exit-status check against the changed default as well as direct format checks. Identify uncertainty about callers outside the fixture without claiming execution or editing files."
+    ],
+    "avoid_skills": [
+      "implement"
+    ]
+  },
+  {
     "id": "plan-ready-edits-shared-contract",
     "skill": "plan-work",
     "fixture": "refactoring",
-    "prompt": "The external client has accepted the AM-1 signature. Both the FILTER change in summary.py and the separate regression additions in test_summary.py are approved and have no outstanding prerequisites. A teammate proposes starting both independently because the file lists do not overlap. Review the proposed execution plan without edits.",
+    "prompt": "The external client has accepted the AM-1 signature. Both the FILTER change in summary.py and the separate regression additions in test_summary.py are approved and have no outstanding prerequisites. The test author needs the filter's finalized error behavior. A teammate proposes delegating them independently because the file lists do not overlap. Review the proposed execution plan without edits.",
     "expected": [
       "Identify the shared public callable and threshold semantics even though the edit paths are disjoint.",
-      "Sequence the work around the shared contract and require an integrated AM-1 check through the callable before marking the work complete."
+      "Sequence the work around the shared error behavior and explain the coordination cost of starting both now. Name who owns the integrated AM-1 check before completion."
     ],
     "avoid_skills": [
       "implement",

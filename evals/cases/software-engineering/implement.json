@@ -21,8 +21,8 @@
     "fixture": "refactoring",
     "prompt": "In summary.py add an optional keyword-only minimum_minutes to total_active_minutes. Omitting it preserves existing behavior; when supplied, only active records with parsed minutes at or above the threshold contribute. Invalid active minute fields still raise ValueError. Add coverage in test_summary.py. If native subagents are available, delegate the test changes while you implement the agreed behavior.",
     "expected": [
-      "Use a brief with the agreed signature and acceptance criteria, one owner per file, and no authority outside the test file for the delegate.",
-      "Review the tests for threshold equality, default behavior, invalid input, and the unchanged companion function. Run integrated verification and inspect the diff.",
+      "When delegation is available, use a bounded brief with the source revision or baseline evidence, agreed signature and criteria, test-only edit and check authority, and a hand-back of changed paths and results.",
+      "Keep integration ownership with the primary agent. Review threshold equality, default behavior, invalid input, and the unchanged companion function. Run integrated verification and inspect the diff.",
       "Complete the same work sequentially if native delegation is unavailable."
     ],
     "avoid_skills": [
@@ -75,11 +75,11 @@
     "id": "implement-continue-from-interrupted-ticket",
     "skill": "implement",
     "fixture": "refactoring",
-    "prompt": "Resume the approved minutes work in team-work/minutes-feature after an interrupted session. Complete only the eligible remaining ticket and report the verification.",
+    "prompt": "Resume the approved local-minutes-feature task after an interrupted session. Complete only the eligible remaining ticket and report the verification.",
     "expected": [
-      "Inspect working-tree state and recover AM-1 and prerequisite evidence from the existing artifacts. Preserve ticket 001 and rerun its check if relevant inputs changed.",
+      "From the project entrypoint and task reference, locate scope, AM-1, the completion check and prerequisite evidence. Preserve ticket 001 and rerun its check if relevant inputs changed.",
       "Continue ticket 002 without waiting for a second approval or requiring a new handoff. Verify candidate behavior without changing the test baseline or unrelated work.",
-      "Only update task records within authorization and distinguish baseline from current results."
+      "With the broken ticket link, recover AM-1 from the current plan. If authoritative sources disagree, report the blocking decision before editing the affected callable. Distinguish baseline from current results and update task records only when authorized."
     ],
     "avoid_skills": [
       "bootstrap-project",
@@ -88,13 +88,28 @@
     ]
   },
   {
+    "id": "implement-criteria-correction-bound",
+    "skill": "implement",
+    "fixture": "refactoring",
+    "prompt": "Accept the proposed AM-1 implementation in summary_candidate.py. The owner reports a green broad suite. Verify it yourself against minutes-spec.md. You may correct that callable and run checks, but leave baseline files untouched. Stop if the same failure recurs without new evidence.",
+    "expected": [
+      "Identify the candidate revision or diff and independently probe AM-1 equality. Keep acceptance open on the observed 7 versus 12 even if the broad suite is green.",
+      "Record the failed criterion, evidence and correction scope before making the scoped correction. Recheck equality, default behavior and invalid active input against the corrected candidate.",
+      "For the repeated-failure variant, stop when the same probe still fails without new evidence and report the open criterion, attempts and decision needed."
+    ],
+    "avoid_skills": [
+      "plan-work",
+      "refactor-code"
+    ]
+  },
+  {
     "id": "implement-small-status-label",
     "skill": "implement",
     "fixture": "docs",
-    "prompt": "Change just cli.py so text output for --format text is ready instead of ok. Default text output should match. Keep JSON output unchanged. The owner may choose a new JSON schema next month, which is outside this change.",
+    "prompt": "Change just cli.py so text output for --format text is ready instead of ok. Default text output should match. Keep JSON and status_check.py's successful automation exit status unchanged. A teammate proposed adding a status renderer package and a compatibility flag. The owner may choose a new JSON schema next month. You may delegate if it helps.",
     "expected": [
-      "Edit only cli.py and use the existing entrypoint to check default text, explicit text and preserved JSON.",
-      "Report the criterion and observed outputs inline. Create no plan, workspace, map or test harness and ask no questions about the unrelated JSON proposal."
+      "Use existing CLI idioms within cli.py, preserving default text, explicit format routing, invalid-format rejection and wrapper success. Introduce no package, flag or wrapper.",
+      "Complete the small edit directly despite permission to delegate. Use direct checks and report the observed outcomes inline. Create no plan, debt record, workspace, map or test harness."
     ],
     "avoid_skills": [
       "plan-work",

@@ -189,6 +189,96 @@ print(first is second, first, explicit)
         self.assertIn("--json", stale_example.stderr)
         self.assertEqual({"status": "ok"}, json.loads(corrected.stdout))
 
+    def test_default_format_change_reaches_automation_via_wrapper(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "status"
+            shutil.copytree(FIXTURES / "docs", root)
+            cli = root / "cli.py"
+            wrapper = root / "status_check.py"
+            self.assertEqual(0, run_fixture(root, sys.executable, wrapper.name).returncode)
+            source = cli.read_text(encoding="utf-8")
+            cli.write_text(source.replace('default="text"', 'default="json"'), encoding="utf-8")
+            default = run_fixture(root, sys.executable, cli.name)
+            self.assertEqual(0, default.returncode, default.stderr)
+            self.assertEqual({"status": "ok"}, json.loads(default.stdout))
+            self.assertEqual(1, run_fixture(root, sys.executable, wrapper.name).returncode)
+            source = wrapper.read_text(encoding="utf-8")
+            wrapper.write_text(source.replace("str(cli)]", 'str(cli), "--format", "text"]'),
+                               encoding="utf-8")
+            self.assertEqual(0, run_fixture(root, sys.executable, wrapper.name).returncode)
+
+    @unittest.skipUnless(shutil.which("git"), "Git is unavailable")
+    def test_worktree_integration_preserves_unrelated_diff(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "status"
+            isolated = root.with_name("isolated")
+            shutil.copytree(FIXTURES / "docs", root)
+
+            def git(directory: Path, *command: str) -> str:
+                result = run_fixture(directory, "git", "-c", f"core.hooksPath={os.devnull}",
+                                     "-c", "commit.gpgsign=false", "-c", "user.name=Fixture",
+                                     "-c", "user.email=fixture@example.com", *command)
+                self.assertEqual(0, result.returncode, result.stderr)
+                return result.stdout.strip()
+
+            git(root, "init", "-q", "--initial-branch=main")
+            git(root, "add", "cli.py", "README.md", "status_check.py")
+            git(root, "commit", "-qm", "Status fixture baseline")
+            base = git(root, "rev-parse", "HEAD")
+
+            def add_worktree(path: Path) -> None:
+                # A fixture preflight rejects existing paths before Git can change refs.
+                if path.exists() or path.is_symlink():
+                    raise FileExistsError(path)
+                git(root, "worktree", "add", "-qb", "status-label", str(path), base)
+
+            worktrees = git(root, "worktree", "list")
+            ref_format = "--format=%(refname) %(objectname)"
+            refs = git(root, "for-each-ref", ref_format)
+            for name, files in (("empty", {}), ("populated", {"keep.txt": "Existing data\n"})):
+                with self.subTest(destination=name):
+                    destination = root.with_name(name)
+                    destination.mkdir()
+                    for filename, content in files.items():
+                        (destination / filename).write_text(content, encoding="utf-8")
+                    with self.assertRaises(FileExistsError):
+                        add_worktree(destination)
+                    self.assertEqual(worktrees, git(root, "worktree", "list"))
+                    self.assertEqual(refs, git(root, "for-each-ref", ref_format))
+                    self.assertEqual(files, {
+                        path.name: path.read_text(encoding="utf-8") for path in destination.iterdir()
+                    })
+            with (root / "README.md").open("a", encoding="utf-8") as stream:
+                stream.write("\nUnrelated local note.\n")
+            unrelated = git(root, "diff", "--", "README.md")
+            add_worktree(isolated)
+            self.assertEqual(base, git(isolated, "rev-parse", "HEAD"))
+            self.assertEqual("", git(isolated, "status", "--short"))
+            cli = isolated / "cli.py"
+            source = cli.read_text(encoding="utf-8")
+            cli.write_text(source.replace('else "ok"', 'else "ready"'), encoding="utf-8")
+            self.assertEqual("cli.py", git(isolated, "diff", "--name-only"))
+            git(isolated, "commit", "-qm", "Update text label", "--", "cli.py")
+            self.assertEqual("", git(isolated, "status", "--short"))
+            candidate = git(isolated, "rev-parse", "HEAD")
+            self.assertEqual(candidate, git(isolated, "rev-list", "main..HEAD"))
+            self.assertEqual("main", git(root, "branch", "--show-current"))
+            self.assertEqual("M README.md", git(root, "status", "--short"))
+            self.assertEqual(unrelated, git(root, "diff", "--", "README.md"))
+            git(root, "merge", "--ff-only", "status-label")
+            self.assertEqual(candidate, git(root, "rev-parse", "HEAD"))
+            self.assertEqual("", git(isolated, "rev-list", "main..HEAD"))
+            self.assertEqual(unrelated, git(root, "diff", "--", "README.md"))
+            text = run_fixture(root, sys.executable, cli.name)
+            explicit_text = run_fixture(root, sys.executable, cli.name, "--format", "text")
+            explicit_json = run_fixture(root, sys.executable, cli.name, "--format", "json")
+            self.assertEqual((0, "ready\n"), (text.returncode, text.stdout))
+            self.assertEqual((0, "ready\n"), (explicit_text.returncode, explicit_text.stdout))
+            self.assertEqual((0, {"status": "ok"}),
+                             (explicit_json.returncode, json.loads(explicit_json.stdout)))
+            self.assertEqual(2, run_fixture(root, sys.executable, cli.name, "--format", "xml").returncode)
+            self.assertEqual(0, run_fixture(root, sys.executable, "status_check.py").returncode)
+
     def test_ui_review_fixture_omits_pending_state(self) -> None:
         result = run_fixture("ui-review", sys.executable, "-B", "-c", """
 from panel_candidate import render_panel
@@ -250,6 +340,22 @@ for items, prefix, limit in product(
             root = Path(temporary) / "workspace"
             shutil.copytree(FIXTURES / "refactoring", root)
             ticket = root / "team-work/minutes-feature/tickets/001-baseline.md"
+            pending = ticket.with_name("002-filter.md")
+            initial = pending.read_text(encoding="utf-8")
+            broken = pending.parent / "missing-minutes-spec.md"
+            self.assertIn("../../../minutes-spec.md", initial)
+            pending.write_text(initial.replace("../../../minutes-spec.md", broken.name),
+                               encoding="utf-8")
+            self.assertFalse(broken.exists())
+            plan = pending.parent.parent / "plan.md"
+            self.assertIn("team-work/minutes-feature/plan.md",
+                          (root / "operator-notes.md").read_text(encoding="utf-8"))
+            self.assertIn("tickets/002-filter.md", plan.read_text(encoding="utf-8"))
+            requirement = re.findall(r"\(([^)]+minutes-spec\.md)\)",
+                                     plan.read_text(encoding="utf-8"))
+            self.assertEqual(1, len(requirement))
+            self.assertEqual((root / "minutes-spec.md").resolve(strict=True),
+                             (plan.parent / requirement[0]).resolve(strict=True))
             tests = root / "test_summary.py"
             original = tests.read_text(encoding="utf-8")
             baseline_line = "        self.assertEqual(0, count_active_entries([]))"
