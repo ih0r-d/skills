@@ -87,7 +87,7 @@ Use a request like one of these in your project. Name a skill when you want to s
 
 <!-- BEGIN GENERATED SKILL CATALOG -->
 
-**Development version:** `0.2.0`
+**Development version:** `0.3.0`
 
 **Inventory:** 23 skills · 6 categories · 79 references · 8 assets · 1 script · 172 evaluation cases.
 
