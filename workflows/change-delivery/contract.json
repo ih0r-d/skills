@@ -1,0 +1,37 @@
+{
+  "id": "change-delivery",
+  "schema_version": 1,
+  "entry_state": "intake",
+  "states": {
+    "intake": "lead",
+    "plan": "lead",
+    "execute": "implementer",
+    "verify": "verifier",
+    "blocked": "lead",
+    "complete": "lead"
+  },
+  "roles": {
+    "lead": ["clarify-requirements", "write-spec", "plan-work", "handoff"],
+    "implementer": ["implement"],
+    "verifier": ["review-code", "test-code"]
+  },
+  "gate_kinds": ["decision", "project-approval", "client-approval"],
+  "correction_limit": 2,
+  "transitions": [
+    { "from": "intake", "to": "execute", "kind": "advance" },
+    { "from": "intake", "to": "plan", "kind": "advance" },
+    { "from": "plan", "to": "execute", "kind": "advance" },
+    { "from": "execute", "to": "verify", "kind": "advance" },
+    { "from": "verify", "to": "complete", "kind": "advance" },
+    { "from": "execute", "to": "plan", "kind": "replan" },
+    { "from": "verify", "to": "execute", "kind": "correction" },
+    { "from": "intake", "to": "blocked", "kind": "block" },
+    { "from": "plan", "to": "blocked", "kind": "block" },
+    { "from": "execute", "to": "blocked", "kind": "block" },
+    { "from": "verify", "to": "blocked", "kind": "block" },
+    { "from": "blocked", "to": "intake", "kind": "resume" },
+    { "from": "blocked", "to": "plan", "kind": "resume" },
+    { "from": "blocked", "to": "execute", "kind": "resume" },
+    { "from": "blocked", "to": "verify", "kind": "resume" }
+  ]
+}

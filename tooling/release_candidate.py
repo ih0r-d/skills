@@ -116,7 +116,7 @@ def proposed_snapshot(snapshot: versioning.Snapshot, versions: dict[str, str]) -
             raise SkillError(f"{name}: target {version} downgrades {entry['version']}")
         entry["version"] = version
         packages = {key: replace(package, version=version) for key, package in packages.items()}
-    return versioning.Snapshot(catalog, packages)
+    return versioning.Snapshot(catalog, packages, workflow_files=snapshot.workflow_files)
 
 
 def release_metadata_files(candidate: Candidate, snapshot: versioning.Snapshot) -> dict[str, str]:

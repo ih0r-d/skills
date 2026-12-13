@@ -10,6 +10,7 @@ references, scripts, and assets. [Toolkit scope](../SCOPE.md) ·
 | Path                         | Responsibility                                                                   |
 | ---------------------------- | -------------------------------------------------------------------------------- |
 | `catalog.json` and `skills/` | Unified release version, category membership, and portable packages              |
+| `agents/` and `workflows/`   | Portable role briefs and opt-in workflow contracts                                |
 | `tooling/`                   | Repository installer and maintainer utilities                                    |
 | `scripts/` and `.scripts/`   | Compatibility entrypoints for existing installer callers                         |
 | `tests/`                     | Offline regression and specification tests                                       |
@@ -40,6 +41,9 @@ together with their relative layout intact.
 Keep consumer instructions, project policy, and verification commands with the consuming project.
 The installer manages skill directories. The project instruction templates are opt-in examples.
 [Context engineering architecture](context-architecture.md)
+
+Select the portable change delivery workflow by providing its contract path in the prompt.
+[Change delivery contract](../workflows/change-delivery/README.md)
 
 Task is the local developer interface. GitHub Actions provisions the pinned tools and calls the
 shared scripts and offline tests directly. Release preparation reuses the validation workflow;

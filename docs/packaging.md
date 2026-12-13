@@ -25,7 +25,7 @@ and `--all-skills` options. `package:all` supplies `--all-skills` for standalone
 
 | Archive                              | Contents                                                                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `engineering-agent-skills-0.1.0.zip` | The committed `catalog.json` at the ZIP root and the packages under `skills/<category-id>/<skill-id>/`. |
+| `engineering-agent-skills-0.1.0.zip` | The committed catalog and skill packages, plus any tracked `agents/` and `workflows/` trees at that revision. |
 | `review-code-0.1.0.zip`              | `review-code/SKILL.md` and the complete standalone package under `review-code/`.                        |
 
 These paths preserve nested references, scripts, assets, and any other tracked files in the skill
@@ -76,6 +76,18 @@ manual review.
 SHA-256 detects changes when checked against a trusted digest. To verify correspondence to source,
 use a trusted Git revision. Publisher authenticity requires trusted provenance beyond these
 checksums.
+
+## Use a bundled workflow
+
+Keep the extracted toolkit together and pass the path to its workflow contract when opting in.
+Start in a single session and load the relevant role and skill on demand. To try native
+delegation, follow the workflow's optional adapter instructions. The skill installer continues
+to manage skill directories only. Standalone skill ZIPs keep their existing layout.
+[Portable change delivery workflow](../workflows/change-delivery/README.md)
+
+The selected source commit determines the toolkit payload. Historical revisions without
+`agents/` or `workflows/`, including published v0.3.0, keep the catalog-and-skills payload.
+Existing archive records and digests cover all toolkit entries, including the optional adapters.
 
 ## Check release readiness separately
 

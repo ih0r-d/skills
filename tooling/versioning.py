@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import json
 import os
@@ -18,6 +18,7 @@ from typing import Any
 import skills
 
 INCREMENTS = ("major", "minor", "patch")
+WORKFLOW_ROOTS = ("agents", "workflows")
 
 
 def increment(version: str, kind: str) -> str:
@@ -87,6 +88,7 @@ class Snapshot:
     catalog: dict[str, Any]
     packages: dict[str, Package]
     catalog_file: tuple[str, bytes] | None = None
+    workflow_files: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
 def baseline_snapshot(revision: str) -> tuple[str, Snapshot]:
@@ -98,7 +100,7 @@ def baseline_snapshot(revision: str) -> tuple[str, Snapshot]:
         catalog_bytes = git("show", f"{commit}:catalog.json")
         catalog = skills.parse_catalog(catalog_bytes, allow_legacy=True)
         tree = {}
-        for record in git("ls-tree", "-rz", commit, "--", "catalog.json", "skills").split(b"\0"):
+        for record in git("ls-tree", "-rz", commit, "--", "catalog.json", "skills", *WORKFLOW_ROOTS).split(b"\0"):
             if record:
                 metadata, path = record.split(b"\t", 1)
                 mode, _, oid = metadata.decode().split()
@@ -120,7 +122,8 @@ def baseline_snapshot(revision: str) -> tuple[str, Snapshot]:
             packages[name] = Package(path, entry.get("version", catalog["version"]), files)
     except skills.SkillError as error:
         raise skills.SkillError(f"Cannot read baseline {revision!r}: {error}") from error
-    return commit, Snapshot(catalog, packages, (catalog_mode, catalog_bytes))
+    workflows = {path: entry for path, entry in tree.items() if path.split("/", 1)[0] in WORKFLOW_ROOTS}
+    return commit, Snapshot(catalog, packages, (catalog_mode, catalog_bytes), workflows)
 
 
 def validate_layout(catalog: dict[str, Any]) -> None:
@@ -132,23 +135,32 @@ def validate_layout(catalog: dict[str, Any]) -> None:
         raise skills.SkillError("\n".join(issues))
 
 
+def working_files(directory: Path, algorithm: str) -> dict[str, tuple[str, str]]:
+    files = {}
+    for file in skills.tree_entries(directory):
+        if file.is_file():
+            data = file.read_bytes()
+            mode = "100755" if file.stat().st_mode & stat.S_IXUSR else "100644"
+            digest = hashlib.new(algorithm, usedforsecurity=False)
+            digest.update(f"blob {len(data)}\0".encode())
+            digest.update(data)
+            files[file.relative_to(directory).as_posix()] = (mode, digest.hexdigest())
+    return files
+
+
 def working_snapshot(catalog: dict[str, Any]) -> Snapshot:
     algorithm = git("rev-parse", "--show-object-format").decode().strip()
     packages = {}
     for category, entry in skills.catalog_entries(catalog):
         path = f"skills/{category}/{entry['id']}"
-        directory = skills.REPOSITORY / path
-        files = {}
-        for file in skills.tree_entries(directory):
-            if file.is_file():
-                data = file.read_bytes()
-                mode = "100755" if file.stat().st_mode & stat.S_IXUSR else "100644"
-                digest = hashlib.new(algorithm, usedforsecurity=False)
-                digest.update(f"blob {len(data)}\0".encode())
-                digest.update(data)
-                files[file.relative_to(directory).as_posix()] = (mode, digest.hexdigest())
+        files = working_files(skills.REPOSITORY / path, algorithm)
         packages[entry["id"]] = Package(path, catalog["version"], files)
-    return Snapshot(catalog, packages)
+    workflows = {}
+    for name in WORKFLOW_ROOTS:
+        directory = skills.REPOSITORY / name
+        if directory.exists() or skills.is_redirect(directory):
+            workflows.update({f"{name}/{path}": data for path, data in working_files(directory, algorithm).items()})
+    return Snapshot(catalog, packages, workflow_files=workflows)
 
 
 def version_change(before: str | None, after: str | None) -> dict[str, Any]:
@@ -197,7 +209,8 @@ def released_toolkit_issues(baseline: Snapshot, current: Snapshot) -> list[str]:
     if skills.version_parts(after) < skills.version_parts(before):
         issues.append(f"Toolkit version regressed from {before} to {after}")
     snapshot_changed = (baseline.catalog["categories"] != current.catalog["categories"]
-                        or baseline.packages != current.packages)
+                        or baseline.packages != current.packages
+                        or baseline.workflow_files != current.workflow_files)
     if before == after and snapshot_changed:
         issues.append(f"Toolkit catalog or package snapshot changed at already released version {after}")
     for name in sorted(baseline.packages.keys() & current.packages.keys()):

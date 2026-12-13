@@ -34,8 +34,10 @@ independent skill version management into new releases.
 
 `version:diff` compares committed package blobs with the current working tree. `version:check`
 checks catalog layout and, when passed `--toolkit-base REV`, checks the candidate against a
-committed toolkit release baseline. No GitHub token or GitHub CLI is required for local version
-inspection. [Packaging and artifact verification](packaging.md) · [Release workflow](releases.md)
+committed toolkit release baseline. Changes to distributed roles, workflows or adapters also
+require a new toolkit version after publication. Local version inspection requires neither a
+GitHub token nor the GitHub CLI.
+[Packaging and artifact verification](packaging.md) · [Release workflow](releases.md)
 
 The package manifest records the unified `toolkit_version`, the same version for each included
 skill, and the full `source_revision`. Marketplace metadata can therefore be synchronized to a

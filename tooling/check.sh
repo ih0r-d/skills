@@ -28,7 +28,8 @@ case "${1:-}" in
   docs)
     "${runner[@]}" python -B tooling/generate_readme.py --check
     lychee --offline --include-fragments --no-progress \
-      './*.md' './docs/**/*.md' './skills/**/*.md' './evals/**/*.md' './templates/**/*.md'
+      './*.md' './docs/**/*.md' './skills/**/*.md' './evals/**/*.md' './templates/**/*.md' \
+      './agents/**/*.md' './workflows/**/*.md'
     ;;
   *)
     printf 'Usage: bash tooling/check.sh {platform|syntax|spec|quality|docs}\n' >&2

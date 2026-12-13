@@ -109,11 +109,12 @@ class PackagingTests(unittest.TestCase):
         manifest["artifacts"][0].update(size=len(data), sha256=hashlib.sha256(data).hexdigest())
         self.rewrite_manifest_and_sums(manifest)
 
-    def rewrite_manifest_and_sums(self, manifest: dict) -> None:
-        (self.output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    def rewrite_manifest_and_sums(self, manifest: dict, *, output: Path | None = None) -> None:
+        directory = output or self.output
+        (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         sums = [f"{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}\n"
-                for file in sorted(self.output.iterdir()) if file.name != "SHA256SUMS"]
-        (self.output / "SHA256SUMS").write_text("".join(sums), encoding="utf-8")
+                for file in sorted(directory.iterdir()) if file.name != "SHA256SUMS"]
+        (directory / "SHA256SUMS").write_text("".join(sums), encoding="utf-8")
 
     def test_toolkit_preserves_catalog_layout_and_git_file_modes(self) -> None:
         self.catalog.chmod(0o755)
@@ -195,6 +196,63 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("source revision", self.run_cli("verify", "--rev", newer, status=2).stderr)
         self.run_cli("verify", "--rev", self.baseline)
         self.run_cli("verify", "--rev", newer, output=second)
+
+    def test_workflow_files_are_additive_and_bound_to_the_toolkit_revision(self) -> None:
+        self.run_cli("build", "combined", "--rev", self.baseline, "--all-skills")
+        historical = {file.name: file.read_bytes() for file in self.output.iterdir()}
+        payload = {
+            "workflows/fixture/contract.json": b'{"id":"fixture"}\n',
+            "workflows/fixture/README.md": b"[Verifier](../../agents/verifier/ROLE.md)\n",
+            "agents/verifier/ROLE.md": b"# Verifier\n",
+            "agents/verifier/adapters/codex.toml": b'name = "fixture"\n',
+            "agents/verifier/adapters/claude.md": b"# Claude fixture\n",
+        }
+        for name, data in payload.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        candidate = self.commit()
+        (self.root / "agents/verifier/ROLE.md").write_bytes(b"Staged version\n")
+        self.git("add", "agents/verifier/ROLE.md")
+        (self.root / "agents/verifier/ROLE.md").write_bytes(b"Working version\n")
+        (self.root / "workflows/fixture/private.md").write_bytes(b"Untracked notes\n")
+        packaged = self.workspace / "with workflow"
+        self.run_cli("build", "combined", "--rev", candidate, "--all-skills", output=packaged)
+        self.run_cli("verify", "--rev", candidate, output=packaged)
+        self.run_cli("verify", "--rev", self.baseline)
+        self.assertEqual(historical, {file.name: file.read_bytes() for file in self.output.iterdir()})
+        for name in ("alpha-0.1.0.zip", "beta-0.1.0.zip"):
+            self.assertEqual(historical[name], (packaged / name).read_bytes())
+
+        filename = "engineering-agent-skills-0.1.0.zip"
+        with ZipFile(io.BytesIO(historical[filename])) as before, ZipFile(packaged / filename) as after:
+            self.assertEqual(set(before.namelist()) | set(payload), set(after.namelist()))
+            entries = {member.filename: (member.external_attr >> 16, after.read(member))
+                       for member in after.infolist()}
+            self.assertEqual(payload, {name: entries[name][1] for name in payload})
+
+        # Even fresh checksums cannot replace verification against the selected Git revision.
+        role = "agents/verifier/ROLE.md"
+        entries[role] = (entries[role][0], b"# Mutated!\n")
+        mutated = package_skills.archive_bytes(entries)
+        (packaged / filename).write_bytes(mutated)
+        manifest = json.loads((packaged / "manifest.json").read_bytes())
+        artifact = next(item for item in manifest["artifacts"] if item["filename"] == filename)
+        artifact.update(size=len(mutated), sha256=hashlib.sha256(mutated).hexdigest())
+        self.rewrite_manifest_and_sums(manifest, output=packaged)
+        error = self.run_cli("verify", "--rev", candidate, status=2, output=packaged).stderr
+        self.assertIn(f"Contents differ from Git for '{role}'", error)
+
+    def test_toolkit_rejects_linked_workflow_entries_without_affecting_standalone(self) -> None:
+        directory = self.root / "workflows"
+        directory.mkdir()
+        (directory / "linked.md").symlink_to("../README.md")
+        revision = self.commit()
+        error = self.run_cli("build", "toolkit", "--rev", revision, status=2).stderr
+        self.assertIn("Unsupported Git mode 120000 for workflows/linked.md", error)
+        self.assertFalse(self.output.exists())
+        self.run_cli("build", "skills", "--rev", revision, "--skill", "alpha")
+        self.run_cli("verify", "--rev", revision)
 
     def test_historical_versioned_revision_excludes_staged_unstaged_and_untracked_content(self) -> None:
         guide = self.alpha / self.guide
