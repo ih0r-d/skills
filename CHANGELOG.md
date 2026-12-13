@@ -4,6 +4,18 @@
 
 This file records concise, user-facing toolkit changes by release.
 
+## Unreleased
+
+- Add a portable change-delivery workflow with lead, implementer, and verifier roles. Run approved
+  small edits in one session and use explicit approval, verification, and correction limits for
+  consequential changes.
+- Resume interrupted work from project records, preserving pending approvals and completed side
+  effects while rechecking evidence for changed candidates.
+- Offer optional native verifier delegation in Codex CLI. The Claude Code adapter is experimental.
+  Claude Code users can use the portable workflow.
+- Bundle workflows, roles, and optional adapters in the toolkit ZIP while preserving standalone
+  installation and packaging for all 23 skills.
+
 ## v0.3.0
 
 - Trace consequential changes to downstream consumers and verify their public contracts.

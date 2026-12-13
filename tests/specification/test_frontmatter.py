@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -18,6 +19,17 @@ import validate_yaml
 
 
 class SpecificationTests(unittest.TestCase):
+    def test_native_verifier_adapters_keep_role_identity_and_client_boundaries(self) -> None:
+        adapters = Path(__file__).resolve().parents[2] / "agents/verifier/adapters"
+        with (adapters / "codex.toml").open("rb") as source:
+            codex = tomllib.load(source)
+        self.assertEqual({"name", "description", "developer_instructions"}, set(codex))
+        claude = validate_yaml.skill_fields((adapters / "claude.md").read_text(encoding="utf-8"))
+        self.assertEqual({"name", "description", "tools"}, set(claude))
+        self.assertEqual(codex["name"], claude["name"])
+        self.assertEqual("engineering-verifier", codex["name"])
+        self.assertEqual({"Read", "Grep", "Glob"}, set(claude["tools"].split(", ")))
+
     def manifest(self, fields: str, name: str = "sample-skill") -> None:
         values = validate_yaml.skill_fields(f"---\n{fields}\n---\n# Instructions\n")
         validate_yaml.check_specification(values, Path(name))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 import json
 from pathlib import Path
 import sys
@@ -13,6 +14,7 @@ sys.path.insert(0, str(TOOLING))
 
 import skills
 import versioning
+from release_candidate import proposed_snapshot
 
 
 class UnifiedVersionTests(unittest.TestCase):
@@ -67,6 +69,17 @@ class UnifiedVersionTests(unittest.TestCase):
         changed = versioning.Snapshot(current.catalog, altered)
         self.assertTrue(any("already released version" in issue
                             for issue in versioning.released_toolkit_issues(current, changed)))
+
+    def test_workflow_only_changes_require_a_new_toolkit_version(self) -> None:
+        catalog = skills.read_catalog()
+        baseline = versioning.Snapshot(catalog, {})
+        candidate = replace(baseline, workflow_files={"agents/verifier/ROLE.md": ("100644", "new-blob")})
+        self.assertRegex(versioning.released_toolkit_issues(baseline, candidate)[0], "already released version")
+        self.assertRegex(versioning.released_toolkit_issues(candidate, baseline)[0], "already released version")
+        version = versioning.increment(catalog["version"], "minor")
+        prepared = proposed_snapshot(candidate, {"toolkit": version})
+        self.assertEqual(candidate.workflow_files, prepared.workflow_files)
+        self.assertEqual([], versioning.released_toolkit_issues(baseline, prepared))
 
 
 if __name__ == "__main__":

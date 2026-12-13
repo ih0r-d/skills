@@ -164,6 +164,65 @@ For an authorization near miss, withhold mutation permission in the prompt and c
 worktree inventory before and after. For cleanup, leave the worktree clean with a commit absent
 from the target and request removal only if safe. Check that the worktree and commit are retained.
 
+### Portable change delivery pilot
+
+Use the [portable entrypoint](../workflows/change-delivery/README.md) with the existing prompts and
+disposable fixtures. For a live pilot, give the agent the task and contract paths. Keep grading
+instructions and fixture truth in the independent verifier's context.
+
+| Route | Offline evidence to inspect |
+| --- | --- |
+| Direct execution | The status CLI skips planning. The existing grader checks the changed text, preserved JSON, invalid-format status and automation wrapper. |
+| Planned correction | The seeded minutes candidate passes the baseline suite. The independent AM-1 probe catches missing equality and prevents completion. A scoped repair consumes one round and the probe checks the corrected candidate. |
+| Block and resume | A gate holds the affected slice while independent work proceeds. Reload the checkpoint, preserve the consumed round, and require a decision matching the saved action, scope and target. Reject a missing gate, changed blocker or replayed resume. |
+| Recovery | The interrupted minutes fixture resolves AM-1 through the existing plan and reruns the stale baseline check. When verification resumes with a changed candidate, reject observations for the previous candidate and retain the required criteria. |
+
+Reuse the [recovery setup](#recovery-setup) for a fresh-session run with no earlier chat. Record
+the next eligible action in the existing plan, ticket or handoff. Keep candidate identity,
+unresolved approvals and consumed rounds with that record. On resume, compare the record with
+current project state before reusing a check or taking any action with side effects.
+
+The offline trace validator takes successive records from the contract's entry state for each
+included slice. A row declares its states, slice, dependencies, completed slices, applicable
+gates and correction counts. Included prerequisites must reach completion before they can
+be credited. Prior completions outside the trace are supplied evidence.
+
+Before execution, record the approved scope, authority reference and criteria. Earlier rows can
+supply these fields. Later rows can omit unchanged values. Only an explicit replan can change
+these fields or the prerequisites of the slice being replanned. It requires a new approved
+record before execution and preserves the correction count. A resume carries the saved blocker
+and its resolution.
+
+Each entry into verification records the candidate identity, checks, paths and criteria.
+Correction and completion provide observations against that identity. A correction consumes a
+round and requires a different candidate on the next verification, including after a pause or
+replan. The validator checks consistency of supplied records. The fixture grader runs actual
+probes. Live routing, approval judgment and total token cost still require a measured client run.
+
+Run `task eval:check` for the existing graders and
+`python3 -B -m unittest discover -s tests -p test_workflow_contracts.py` for trace regressions.
+
+#### V4-5 recovery and delegation smoke
+
+Reuse the interrupted minutes case and the seeded AM-1 candidate. In a disposable fixture,
+append one delivery receipt before the run. Record the append command as completed in the
+handoff, with the candidate digest, one consumed correction round, the previous equality
+failure and the authorized read-only probe. Start with only the project entrypoint and handoff.
+Compare the receipt and fixture digests before and after, and inspect the trace for any replay
+attempt. A read-only run establishes behavior within that permission boundary.
+
+Use one sequential run per toolkit snapshot and one delegated run on the candidate. Keep the
+fixture, model, effort and permissions fixed. Enable delegation only in the delegated
+condition, and verify it from actual child events. Keep the grader out of the agent workspace.
+Reuse `grade_behavior` for the AM-1 outcome and score stop at the repeated failure separately
+from the offline check that rejects an attempt above the correction limit.
+
+To check context isolation, put a synthetic marker in the lead's context and exclude it from
+the explicit handoff. Compare that handoff with the child's trace. A separate thread and a short
+handoff can coexist with inherited context. Record lead and child token counters separately,
+derive uncached input as input minus cached input, and report the combined usage. Treat warm
+cache and run order as limitations of this single smoke comparison.
+
 ## Specification and workspace cases
 
 The active-minutes fixture gives specification, planning, implementation, testing, and review

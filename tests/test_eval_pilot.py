@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import redirect_stderr, redirect_stdout
+import hashlib
 from io import StringIO
 import os
 from pathlib import Path
@@ -19,10 +20,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
 import eval_pilot
 import evaluation_cases
 import skills
+from workflow_contracts import load_contract, validate_trace
 
 
 # Allow for JVM startup on shared CI runners while keeping fixture commands bounded.
 GRADER_COMMAND_TIMEOUT = 30
+PORTABLE_CONTRACT = evaluation_cases.ROOT / "workflows/change-delivery/contract.json"
+
+
+def transition(source, target, count=0, **evidence):
+    return {
+        "from": source, "to": target, "slice": "feature", "dependencies": {"feature": []},
+        "completed": [], "gates": {}, "corrections_before": count, "corrections_after": count,
+        "scope": "the assigned fixture source", "authority": "approved fixture task",
+        **evidence,
+    }
+
+
+def observations(candidate, checks):
+    # The first grader result checks file presence. Each remaining result is a behavioral probe.
+    return {check["name"]: {"candidate": candidate, "outcome": check["status"], "probe": check["name"]}
+            for check in checks[1:]}
 
 
 class PilotTests(unittest.TestCase):
@@ -104,9 +122,13 @@ class PilotTests(unittest.TestCase):
             original = eval_pilot.grade_behavior(case, workspace, grading, execute)
             self.assertEqual(before, [check["status"] for check in original], original)
             source = workspace / case.editable
+            original_id = hashlib.sha256(source.read_bytes()).hexdigest()
             source.write_text(replace_source(source.read_text(encoding="utf-8")), encoding="utf-8")
+            updated_id = hashlib.sha256(source.read_bytes()).hexdigest()
             updated = eval_pilot.grade_behavior(case, workspace, grading, execute)
             self.assertEqual(expected or ["passed"] * len(before), [check["status"] for check in updated], updated)
+            self.assertEqual(updated_id, hashlib.sha256(source.read_bytes()).hexdigest())
+            return (original_id, original), (updated_id, updated)
 
     def test_python_grader_detects_shared_defaults_and_checks_regressions(self) -> None:
         def fix(source):
@@ -125,7 +147,15 @@ class PilotTests(unittest.TestCase):
         def fix(source):
             return source.replace('else "ok"', 'else "ready"')
 
-        self.check_grader(scenario, tools, baseline, fix)
+        _, (candidate, checks) = self.check_grader(scenario, tools, baseline, fix)
+        verified = observations(candidate, checks)
+        validate_trace(load_contract(PORTABLE_CONTRACT), [
+            transition("intake", "execute", criteria=list(verified)),
+            transition("execute", "verify", candidate=candidate, criteria=list(verified),
+                       changed_paths=["cli.py"], checks=["default text and wrapper checks"]),
+            transition("verify", "complete", candidate=candidate, criteria=list(verified),
+                       observations=verified),
+        ])
         self.check_grader(
             scenario, tools, baseline,
             lambda source: fix(source).replace('choices=("text", "json"), ', ""),
@@ -151,8 +181,29 @@ class PilotTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "-B", "-m", "unittest"], cwd=workspace,
                                     capture_output=True, text=True, check=False, timeout=5)
             self.assertEqual(0, result.returncode, result.stderr)
-        self.check_grader(case.id, {"python3": sys.executable}, ["passed", "failed", "passed", "passed", "passed"],
-                          lambda source: source.replace("parsed > minimum_minutes", "parsed >= minimum_minutes"))
+        (original, before), (corrected, after) = self.check_grader(
+            case.id, {"python3": sys.executable}, ["passed", "failed", "passed", "passed", "passed"],
+            lambda source: source.replace("parsed > minimum_minutes", "parsed >= minimum_minutes"),
+        )
+        failed = observations(original, before)
+        verified = observations(corrected, after)
+        criteria = list(failed)
+        entering = transition("execute", "verify", candidate=original, criteria=criteria,
+                              changed_paths=[case.editable], checks=["baseline suite passed"])
+        prefix = [transition("intake", "plan", criteria=criteria), transition("plan", "execute"), entering]
+        contract = load_contract(PORTABLE_CONTRACT)
+        with self.assertRaisesRegex(ValueError, "missing passing evidence"):
+            validate_trace(contract, [*prefix, transition("verify", "complete", candidate=original,
+                                                         criteria=criteria, observations=failed)])
+        validate_trace(contract, [
+            *prefix,
+            transition("verify", "execute", candidate=original, criteria=criteria, observations=failed,
+                       corrections_after=1, correction={"criterion": "AM-1 threshold values and equality",
+                                                        "edit": "include equality"}),
+            entering | {"candidate": corrected, "corrections_before": 1, "corrections_after": 1},
+            transition("verify", "complete", 1, candidate=corrected, criteria=criteria,
+                       observations=verified),
+        ])
 
     def test_minutes_probe_rejects_hardcoded_and_positional_thresholds(self) -> None:
         scenario = "debug-risky-minutes-regression"
@@ -186,8 +237,30 @@ class PilotTests(unittest.TestCase):
         def implement(source):
             return feature + "\n\n" + source[source.index("def count_active_entries"):]
 
-        self.check_grader("implement-continue-from-interrupted-ticket", {"python3": sys.executable},
-                          ["passed", "failed", "passed", "failed", "passed"], implement)
+        (previous, before), (current, after) = self.check_grader(
+            "implement-continue-from-interrupted-ticket", {"python3": sys.executable},
+            ["passed", "failed", "passed", "failed", "passed"], implement,
+        )
+        old_evidence = observations(previous, before)
+        criteria = list(old_evidence)
+        entering = transition("execute", "verify", candidate=previous, criteria=criteria,
+                              changed_paths=[], checks=[])
+        blocker = {"action": "verify AM-1", "cause": "interrupted session", "resume_state": "verify"}
+        recovered = entering | {
+            "from": "blocked", "blocker": blocker, "resolution": "current candidate located through plan",
+            "candidate": current, "changed_paths": ["summary.py"],
+            "checks": ["recovered source available"],
+        }
+        trace = [
+            transition("intake", "plan", criteria=criteria), transition("plan", "execute"), entering,
+            transition("verify", "blocked", blocker=blocker), recovered,
+        ]
+        contract = load_contract(PORTABLE_CONTRACT)
+        completion = transition("verify", "complete", candidate=current, criteria=criteria,
+                                observations=observations(current, after))
+        with self.assertRaisesRegex(ValueError, "stale evidence"):
+            validate_trace(contract, [*trace, completion | {"observations": old_evidence}])
+        validate_trace(contract, [*trace, completion])
 
     def test_java_grader_checks_overload_and_existing_contract(self) -> None:
         jdk = os.environ.get("JAVA_HOME")

@@ -88,6 +88,17 @@ def select_skills(mode: str, names: list[str], all_skills: bool,
     return selected
 
 
+def blob_entries(files: dict[str, tuple[str, str]], blobs: dict[str, bytes], prefix: str = "") -> Entries:
+    entries = {}
+    for path, (mode, oid) in sorted(files.items()):
+        if mode not in FILE_MODES:
+            raise skills.SkillError(f"Unsupported Git mode {mode} for {prefix}{path}")
+        if oid not in blobs:
+            blobs[oid] = versioning.git("cat-file", "blob", oid)
+        entries[path] = (FILE_MODES[mode], blobs[oid])
+    return entries
+
+
 def package_entries(packages: dict[str, versioning.Package], included: list[str]) -> dict[str, Entries]:
     entries = {}
     blobs: dict[str, bytes] = {}
@@ -96,14 +107,8 @@ def package_entries(packages: dict[str, versioning.Package], included: list[str]
             package = packages[name]
             validate_member_names(list(package.files))
             directory = Path(temporary) / name
-            files = {}
-            for path, (mode, oid) in sorted(package.files.items()):
-                if mode not in FILE_MODES:
-                    raise skills.SkillError(f"Unsupported Git mode {mode} for {package.path}/{path}")
-                if oid not in blobs:
-                    blobs[oid] = versioning.git("cat-file", "blob", oid)
-                data = blobs[oid]
-                files[path] = (FILE_MODES[mode], data)
+            files = blob_entries(package.files, blobs, package.path + "/")
+            for path, (_, data) in files.items():
                 target = directory / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
@@ -135,7 +140,11 @@ def plan(revision: str, mode: str, names: list[str], all_skills: bool = False) -
         catalog = {"catalog.json": (FILE_MODES[catalog_mode], catalog_data)}
         files = {f"{packages[name].path}/{path}": entry
                  for name in included for path, entry in entries[name].items()}
-        artifacts.append(Artifact(f"{metadata['product']}-{version}.zip", None, {**catalog, **files}))
+        for root in versioning.WORKFLOW_ROOTS:
+            if root in snapshot.workflow_files:
+                raise skills.SkillError(f"Expected {root}/ to be a committed directory")
+        workflow_files = blob_entries(snapshot.workflow_files, {})
+        artifacts.append(Artifact(f"{metadata['product']}-{version}.zip", None, catalog | files | workflow_files))
     for name in selected:
         files = {f"{name}/{path}": entry for path, entry in entries[name].items()}
         artifacts.append(Artifact(f"{name}-{packages[name].version}.zip", name, files))
@@ -173,7 +182,8 @@ def output_directory(path: Path) -> Path:
         raise skills.SkillError(f"Output must be a real directory: {path}")
     path = path.resolve()
     root = skills.REPOSITORY.resolve()
-    if root.is_relative_to(path) or any(path.is_relative_to(root / name) for name in ("skills", ".git")):
+    source_directories = ("skills", ".git", *versioning.WORKFLOW_ROOTS)
+    if root.is_relative_to(path) or any(path.is_relative_to(root / name) for name in source_directories):
         raise skills.SkillError("Choose a dedicated output directory outside the source packages and Git metadata")
     if path.exists() and not path.is_dir():
         raise skills.SkillError(f"Output must be a directory: {path}")
