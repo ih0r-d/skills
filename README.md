@@ -41,6 +41,20 @@ local checkout. Use `--scope user` without `--target` to install for your user a
 surfaces, use their own manual installation instructions.
 [Installation and client compatibility](docs/compatibility.md)
 
+### Try Change Delivery
+
+Open a session in your project. Use the path to a local toolkit checkout or an extracted toolkit ZIP
+in this prompt.
+
+> Use `/path/to/toolkit/workflows/change-delivery/contract.json` to change the CLI's text status
+> from `ok` to `ready`. Keep JSON output unchanged and verify both formats.
+
+The portable workflow runs in one session by default and uses the relevant roles and skills as
+needed. In Codex, you can opt into a separate verifier when independent review warrants it. The
+Claude Code adapter is experimental. Use the portable workflow in Claude Code.
+[Workflow contract](workflows/change-delivery/contract.json) ·
+[Native verifier setup](workflows/change-delivery/native-verifier.md)
+
 ## How it works
 
 A read-only review, a small approved change, and a change to a public API call for different levels
