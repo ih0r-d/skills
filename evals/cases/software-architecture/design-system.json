@@ -1,5 +1,17 @@
 [
   {
+    "id": "infrastructure-near-miss-topology",
+    "skill": "design-system",
+    "fixture": null,
+    "prompt": "Choose a storage topology for a future Azure service. Compare regional isolation with shared infrastructure for outage containment and cost. No resources exist yet. Return a design recommendation only.",
+    "expected": [
+      "Compare failure domains, cost drivers and assumptions. Leave provisioning and resource transitions outside the decision."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure"
+    ]
+  },
+  {
     "id": "api-design-order-contract",
     "skill": "design-system",
     "fixture": null,

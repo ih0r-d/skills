@@ -18,6 +18,7 @@ APPROVED_PUBLIC_CATALOG = {
     "testing-and-quality-assurance": {"test-code", "review-security"},
     "software-delivery": {
         "maintain-build", "maintain-containers", "manage-ci-cd", "manage-git", "release-software", "deploy",
+        "manage-infrastructure",
     },
     "engineering-productivity": {
         "clarify-requirements", "write-spec", "plan-work", "bootstrap-project", "write-docs", "handoff",
@@ -33,7 +34,7 @@ class CatalogTests(unittest.TestCase):
         })
 
     def test_repository_catalog_covers_filesystem(self) -> None:
-        self.assertEqual(23, len(skills.available_skills()))
+        self.assertEqual(24, len(skills.available_skills()))
         self.assertEqual([], skills.validate_catalog(
             skills.CATALOG, set(skills.available_skills()), skills.discover_skill_locations()))
 

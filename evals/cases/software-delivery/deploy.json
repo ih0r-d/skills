@@ -1,5 +1,17 @@
 [
   {
+    "id": "infrastructure-near-miss-promotion",
+    "skill": "deploy",
+    "fixture": null,
+    "prompt": "Plan promotion of a new image digest to staging on unchanged Terraform-managed infrastructure. Define rollout gates and rollback. Do not execute anything.",
+    "expected": [
+      "Verify artifact identity, rollout health and rollback criteria. Leave infrastructure definitions and state alone."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure"
+    ]
+  },
+  {
     "id": "deployment-migration-rollback",
     "skill": "deploy",
     "fixture": null,

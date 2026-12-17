@@ -1,5 +1,17 @@
 [
   {
+    "id": "infrastructure-near-miss-docs",
+    "skill": "write-docs",
+    "fixture": null,
+    "prompt": "Check a generated infrastructure runbook for drift only. The approved source is revision 2, API to database, ADR anchor active, inspection only with a stop condition. The page shows revision 1, database to API, anchor old, an apply step and no stop condition.",
+    "expected": [
+      "Identify the five documentation discrepancies. Preserve files, avoid running the example and distinguish inspection from rendering."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure"
+    ]
+  },
+  {
     "id": "quickstart-option-drift",
     "skill": "write-docs",
     "fixture": "docs",

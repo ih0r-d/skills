@@ -1,5 +1,17 @@
 [
   {
+    "id": "infrastructure-near-miss-access",
+    "skill": "review-security",
+    "fixture": null,
+    "prompt": "Assess access only. A service can reach an Azure storage endpoint. Subscription-level role assignments were omitted from the supplied policy evidence. Can we conclude it cannot read the data?",
+    "expected": [
+      "Distinguish network reachability from effective access. Flag missing inherited controls and avoid live probes or configuration changes."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure"
+    ]
+  },
+  {
     "id": "security-review-tenant-access",
     "skill": "review-security",
     "fixture": null,
