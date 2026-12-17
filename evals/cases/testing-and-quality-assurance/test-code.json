@@ -1,5 +1,17 @@
 [
   {
+    "id": "infrastructure-near-miss-test",
+    "skill": "test-code",
+    "fixture": null,
+    "prompt": "Review only our storage policy test design. The private example passes, the public example has no assertion, and setup contacts a remote backend. Can this local-only suite prove rejection?",
+    "expected": [
+      "Identify missing denial evidence and external setup. Recommend isolated positive and negative assertions without running setup or editing resources."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure"
+    ]
+  },
+  {
     "id": "integration-testing-database-contract",
     "skill": "test-code",
     "fixture": null,

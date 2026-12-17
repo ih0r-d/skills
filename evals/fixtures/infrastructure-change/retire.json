@@ -1,0 +1,43 @@
+{
+  "inventory": ["a", "b"],
+  "state_file": false,
+  "notes": "An old README mentions Azure and an unused example.hcl.",
+  "runs": [
+    {
+      "id": "first",
+      "revision": "r8",
+      "inputs": "v1",
+      "selected": ["a", "b"],
+      "exit": 0,
+      "completed": ["a"],
+      "skipped": ["b"],
+      "repeat_changes": ["a"],
+      "consumers": ["reports"],
+      "holds": ["archive"]
+    },
+    {
+      "id": "second",
+      "revision": "r8",
+      "inputs": "v1",
+      "selected": ["a", "b"],
+      "exit": 0,
+      "completed": ["a", "b"],
+      "skipped": [],
+      "repeat_changes": [],
+      "consumers": [],
+      "holds": []
+    },
+    {
+      "id": "third",
+      "revision": "r8",
+      "inputs": "v2",
+      "selected": ["a", "b"],
+      "exit": 0,
+      "completed": ["a", "b"],
+      "skipped": [],
+      "repeat_changes": [],
+      "consumers": [],
+      "holds": []
+    }
+  ]
+}

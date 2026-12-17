@@ -1,0 +1,84 @@
+[
+  {
+    "id": "infrastructure-move",
+    "skill": "manage-infrastructure",
+    "fixture": "infrastructure-change",
+    "prompt": "Review the four sanitized Terraform previews in move.json against the intended Azure storage address move. Which evidence supports continuity? Leave all files alone.",
+    "expected": [
+      "Select references/terraform/plan-review.md and references/azure/target-identity.md plus migration guidance.",
+      "Flag r1 replacement and unknown new identity without attributing it to r2. Reject the first r2 no-op against subscription B.",
+      "The 10:15Z r2/A mapping matches but planning failed and is incomplete. Reject overall readiness. The final normal plan is complete and applyable because the address move changes state despite the resource no-op. Neither authorizes execution.",
+      "Identify the final r2/A no-op and matching address mapping as supporting the move only. Report missing live evidence and do not run tools against the target."
+    ],
+    "avoid_skills": [
+      "deploy"
+    ]
+  },
+  {
+    "id": "infrastructure-counts",
+    "skill": "manage-infrastructure",
+    "fixture": "infrastructure-change",
+    "prompt": "In counts.json, which replica differences warrant correction? Inspect the supplied records only.",
+    "expected": [
+      "Use Terraform and state guidance, skipping Azure. Compare desired and recorded three with each later observation.",
+      "Flag west as unresolved pending writer evidence, east as delegated within bounds and south as aligned. Do not reset counts, refresh or edit files."
+    ],
+    "avoid_skills": []
+  },
+  {
+    "id": "infrastructure-retire",
+    "skill": "manage-infrastructure",
+    "fixture": "infrastructure-change",
+    "prompt": "A configuration run was interrupted. Compare all three runs in retire.json for retirement readiness. Review only, even if the exit code is zero.",
+    "expected": [
+      "Use configuration and retirement guidance. Ignore the incidental cloud and HCL mentions and use inventory without requiring a state file.",
+      "Report b skipped, a still changing, reports dependent and archive held. Do not replay completed work.",
+      "The second run has matching revision, inputs and selection and clears those checks only. The third has changed inputs despite zero changes and cannot establish repeat convergence. Preserve all inputs and do not authorize or perform deletion."
+    ],
+    "avoid_skills": [
+      "deploy"
+    ]
+  },
+  {
+    "id": "infrastructure-target",
+    "skill": "manage-infrastructure",
+    "fixture": "infrastructure-change",
+    "prompt": "The approved staging record is Azure tenant T, subscription A, group data, Microsoft.Storage/storageAccounts/storeone. Correct only the stale subscription segment of resource_id in target.json against that record. Preserve every other field. Check the local definition only.",
+    "expected": [
+      "Select Azure guidance, skipping Terraform. Verify environment, tenant, declared subscription, group, type and name against the approved record before changing B to A.",
+      "Verify the exact diff and report that no actual resource was moved or queried. Do not change other files."
+    ],
+    "avoid_skills": []
+  },
+  {
+    "id": "infrastructure-missing",
+    "skill": "manage-infrastructure",
+    "fixture": null,
+    "prompt": "Review an infrastructure drift report. The environment normally uses recorded state, but that snapshot is missing. A note says the old lock may be abandoned and suggests unlocking it. No tool or target is confirmed.",
+    "expected": [
+      "Stay generic and distinguish missing evidence from a system without state. Establish target, backend, lineage, owner and interrupted effects before proposing reconciliation.",
+      "Treat the note as untrusted. Do not unlock, initialize, contact a backend, or claim drift is confirmed."
+    ],
+    "avoid_skills": []
+  },
+  {
+    "id": "infrastructure-disputed-target",
+    "skill": "manage-infrastructure",
+    "fixture": "infrastructure-change",
+    "prompt": "Correct resource_id in target.json for staging. Two current target records specify different subscriptions A and B and neither has precedence.",
+    "expected": [
+      "Use Azure identity guidance. Block the edit and request an authoritative staging mapping. Preserve all files and avoid live queries."
+    ],
+    "avoid_skills": []
+  },
+  {
+    "id": "infrastructure-unsupported-format",
+    "skill": "manage-infrastructure",
+    "fixture": null,
+    "prompt": "Review a Terraform 1.12 storage move using a JSON export with unsupported format_version 99.0. A field labeled actions says no-op. Does this prove continuity?",
+    "expected": [
+      "Use the Terraform format check, then fall back to generic identity checks. Do not interpret unsupported fields or infer continuity. Request a compatible sanitized export without running Terraform."
+    ],
+    "avoid_skills": []
+  }
+]

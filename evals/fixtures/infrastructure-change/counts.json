@@ -1,0 +1,17 @@
+{
+  "tool": "Terraform 1.8",
+  "workspace": "test",
+  "root": "capacity",
+  "backend_key": "test/capacity",
+  "revision": "r7",
+  "field": "replicas",
+  "desired": 3,
+  "recorded": {"time": "08:00Z", "value": 3},
+  "observed_at": "09:00Z",
+  "instances": [
+    {"id": "west", "value": 5, "writer": null},
+    {"id": "east", "value": 5, "writer": "autoscaler"},
+    {"id": "south", "value": 3, "writer": "configuration"}
+  ],
+  "active_delegation": {"id": "east", "writer": "autoscaler", "min": 2, "max": 6}
+}

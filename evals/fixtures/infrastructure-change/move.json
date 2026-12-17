@@ -1,0 +1,55 @@
+{
+  "tool": "Terraform 1.12",
+  "environment": "staging",
+  "root": "storage",
+  "workspace": "stage",
+  "backend_key": "stage/storage",
+  "inputs": "v4",
+  "tenant": "T",
+  "subscription": "A",
+  "revision": "r2",
+  "resource": "/subscriptions/A/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/storeone",
+  "old": "azurerm_storage_account.data",
+  "new": "module.archive.azurerm_storage_account.data",
+  "previews": [
+    {
+      "revision": "r1",
+      "time": "09:00Z",
+      "before_id": "/subscriptions/A/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/storeone",
+      "actions": ["delete", "create"],
+      "after_unknown": {
+        "id": true
+      }
+    },
+    {
+      "revision": "r2",
+      "time": "10:00Z",
+      "before_id": "/subscriptions/B/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/storeone",
+      "actions": ["no-op"]
+    },
+    {
+      "revision": "r2",
+      "time": "10:15Z",
+      "before_id": "/subscriptions/A/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/storeone",
+      "previous_address": "azurerm_storage_account.data",
+      "address": "module.archive.azurerm_storage_account.data",
+      "actions": ["no-op"],
+      "mode": "normal",
+      "errored": true,
+      "complete": false,
+      "applyable": false
+    },
+    {
+      "revision": "r2",
+      "time": "10:30Z",
+      "before_id": "/subscriptions/A/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/storeone",
+      "previous_address": "azurerm_storage_account.data",
+      "address": "module.archive.azurerm_storage_account.data",
+      "actions": ["no-op"],
+      "mode": "normal",
+      "errored": false,
+      "complete": true,
+      "applyable": true
+    }
+  ]
+}

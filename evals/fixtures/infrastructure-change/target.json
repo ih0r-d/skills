@@ -1,0 +1,10 @@
+{
+  "environment": "staging",
+  "cloud": "Azure",
+  "tenant": "T",
+  "subscription": "A",
+  "group": "data",
+  "type": "Microsoft.Storage/storageAccounts",
+  "name": "storeone",
+  "resource_id": "/subscriptions/B/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/storeone"
+}
