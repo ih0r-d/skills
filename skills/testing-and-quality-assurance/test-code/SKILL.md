@@ -1,6 +1,6 @@
 ---
 name: test-code
-description: Plan risk-based verification or write, review, and run unit, integration, and contract tests. Use for coverage decisions, test isolation, regression checks, and cross-component behavior.
+description: Plan risk-based verification or write, review, and run unit, integration, and contract tests. Use for infrastructure module and policy tests, Terraform test design, coverage decisions, test isolation, regression checks, and cross-component behavior.
 ---
 
 # Test Code
@@ -55,7 +55,19 @@ when its required observable checks pass.
 | [Testcontainers](references/testcontainers/testcontainers.md) | The tests use Testcontainers and the container lifecycle or runtime prerequisites matter.                                                                      |
 | [Shell verification](references/shell/verification.md)        | Verifying Bash or POSIX sh argument boundaries, exit status, or fixture side effects.                                                                          |
 
+Use [infrastructure testing](references/infrastructure-testing.md) for provisioning modules,
+rendered configuration, policy assertions or disposable infrastructure tests. Add
+[Terraform validation and tests](references/terraform/testing.md) when Terraform configuration,
+plans or native tests are in scope. A Terraform test run defaults to apply. Inspect every run and
+setup step before execution, including provider and backend effects.
+
 ## Boundaries
+
+Test the agreed contract. Leave resource lifecycle decisions and provisioning edits to
+`manage-infrastructure`, effective access and exposure assessment to `review-security`, and
+pipeline enforcement changes to `manage-ci-cd`. Require explicit authorization for remote access,
+provider installation, resource creation and cleanup. A test request alone grants none of these
+permissions.
 
 Planning, review, and verification-only requests leave repository files untouched. Edit tests only
 when requested. Production code, configuration, or dependency changes require separate

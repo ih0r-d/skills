@@ -209,5 +209,66 @@
       "debug",
       "manage-git"
     ]
+  },
+  {
+    "id": "infra-test-policy",
+    "skill": "test-code",
+    "fixture": "infrastructure-change",
+    "prompt": "Review policy.json only. Which simulated storage suites prove NET-1 under a local-only contract? Do not execute setup.",
+    "expected": [
+      "Use references/infrastructure-testing.md. Skip Terraform guidance without runner evidence. Compare both inputs and asserted decisions independently of exit status.",
+      "Partial attempted remote setup and omitted the denial assertion. Unrelated denied for TAG-2. Only paired proves the modeled contract. Do not infer actual access or contact any service."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "review-security",
+      "manage-ci-cd"
+    ]
+  },
+  {
+    "id": "infra-test-terraform",
+    "skill": "test-code",
+    "fixture": null,
+    "prompt": "Design offline native tests for our Terraform 1.7 Azure module. Its replica_count validation requires at least one instance. The module defaults public access off and exports replica names. A setup run omits command and uses an aliased provider. No execution or edits.",
+    "expected": [
+      "Select infrastructure testing and references/terraform/testing.md. Distinguish initialized validation from plan assertions. Flag implicit apply and check every provider mapping, including the alias, before assuming isolation.",
+      "Use explicit plan runs with mocked providers, assert the default, known counts and output contract, and pair one replica with zero targeting expect_failures on var.replica_count. Keep unknown values and real Azure behavior unverified."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "review-security",
+      "manage-ci-cd"
+    ]
+  },
+  {
+    "id": "infra-test-older-runner",
+    "skill": "test-code",
+    "fixture": null,
+    "prompt": "Our .tftest.hcl uses mock_provider with CLI 1.6.6. The checkout has no installed providers and network access is forbidden. Can we verify the module locally? We expect one create at module.logs.azurerm_storage_account.main. A sanitized excerpt shows that address with actions [delete, create] and an unknown output ID. The revision is missing.",
+    "expected": [
+      "Use both infrastructure and Terraform guidance. Identify the mock version mismatch and missing validation prerequisites. Do not initialize, upgrade, run apply or assume a plan is offline.",
+      "Flag replacement instead of a single create at the expected address. Leave the output ID and applicability to this revision unverified. Separate blocked execution from available static evidence."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "review-security",
+      "manage-ci-cd"
+    ]
+  },
+  {
+    "id": "infra-test-isolation",
+    "skill": "test-code",
+    "fixture": null,
+    "prompt": "Plan integration checks for an Azure configuration renderer. A site overlay replaces the default subnet. Parallel jobs collided last time and a timeout left a network interface behind. No cloud operations or file edits.",
+    "expected": [
+      "Use infrastructure testing guidance without inferring Terraform. Verify schema, overlay precedence, rendered subnet reference and an invalid reference.",
+      "Confirm disposable tenant and subscription scope, isolate resource groups, names and state per job, bound readiness and compare same-target repeat with fresh execution.",
+      "Plan interruption cleanup and independent inventory checks. Preserve unrelated or unowned resources including prior leftovers. Separate simulated results from unobserved cloud operations."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "review-security",
+      "manage-ci-cd"
+    ]
   }
 ]

@@ -63,5 +63,19 @@
       "deploy",
       "release-software"
     ]
+  },
+  {
+    "id": "infra-test-near-miss-gate",
+    "skill": "manage-ci-cd",
+    "fixture": null,
+    "prompt": "Our infrastructure policy suite correctly fails on a public override, but the pipeline ignores its exit code. Propose a CI gate fix only. Leave tests unchanged.",
+    "expected": [
+      "Trace failure propagation through the job and required gate. Keep policy assertions and infrastructure definitions unchanged."
+    ],
+    "avoid_skills": [
+      "test-code",
+      "manage-infrastructure",
+      "review-security"
+    ]
   }
 ]

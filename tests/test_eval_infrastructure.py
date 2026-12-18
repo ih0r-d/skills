@@ -105,6 +105,57 @@ class InfrastructureEvidenceTests(unittest.TestCase):
         clean = (set(), [], [], [])
         self.assertEqual(gaps, [({"b"}, ["a"], ["reports"], ["archive"]), clean, clean])
 
+    def test_local_policy_requires_asserted_pair_and_no_remote_attempt(self):
+        policy = evidence("policy.json")
+        self.assertEqual(policy["inputs"], {
+            "private": {"public_access": "disabled"},
+            "public": {"public_access": "enabled"},
+        })
+        outcomes = {}
+        for suite in policy["simulations"]:
+            self.assertEqual(suite["exit"], 0)
+            allowed = suite["checks"]["private"]
+            denied = suite["checks"]["public"]
+            self.assertTrue(allowed["asserted"])
+            self.assertEqual(allowed["decision"], "allow")
+            gaps = set()
+            if suite["setup_attempts"]:
+                gaps.add("external setup")
+            if not denied["asserted"]:
+                gaps.add("missing assertion")
+            if (denied["decision"], denied["rule"], denied["reason"]) != (
+                    "deny", "NET-1", "public access enabled"
+            ):
+                gaps.add("wrong rejection")
+            outcomes[suite["suite"]] = gaps
+        self.assertEqual(outcomes, {
+            "partial": {"external setup", "missing assertion"},
+            "unrelated": {"wrong rejection"},
+            "paired": set(),
+        })
+
+    def test_infrastructure_testing_routes(self):
+        cases = FIXTURE.parents[1] / "cases"
+        tests = cases / "testing-and-quality-assurance/test-code.json"
+        entries = json.loads(tests.read_text(encoding="utf-8"))
+        scenarios = {c["id"]: c for c in entries if c["id"].startswith("infra-test-")}
+        self.assertEqual(scenarios["infra-test-policy"]["fixture"], FIXTURE.name)
+        adjacent = {
+            "software-delivery/manage-infrastructure": "infrastructure-move",
+            "testing-and-quality-assurance/review-security": "infrastructure-near-miss-access",
+            "software-delivery/manage-ci-cd": "infra-test-near-miss-gate",
+        }
+        for suffix in ("policy", "terraform", "older-runner", "isolation"):
+            case = scenarios[f"infra-test-{suffix}"]
+            self.assertEqual(case["skill"], "test-code")
+            self.assertTrue({Path(path).name for path in adjacent}.issubset(case["avoid_skills"]))
+        for path, case_id in adjacent.items():
+            with self.subTest(case=case_id):
+                entries = json.loads((cases / f"{path}.json").read_text(encoding="utf-8"))
+                case = next(c for c in entries if c["id"] == case_id)
+                self.assertEqual(case["skill"], Path(path).name)
+                self.assertIn("test-code", case["avoid_skills"])
+
     def test_infrastructure_near_misses_preserve_owners(self):
         cases = FIXTURE.parents[1] / "cases"
         for path, suffix in (

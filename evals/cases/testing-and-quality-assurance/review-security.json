@@ -8,7 +8,8 @@
       "Distinguish network reachability from effective access. Flag missing inherited controls and avoid live probes or configuration changes."
     ],
     "avoid_skills": [
-      "manage-infrastructure"
+      "manage-infrastructure",
+      "test-code"
     ]
   },
   {
