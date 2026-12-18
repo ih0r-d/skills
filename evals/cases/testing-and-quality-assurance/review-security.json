@@ -75,5 +75,65 @@
       "Keep the review within the authorized defensive scope."
     ],
     "avoid_skills": []
+  },
+  {
+    "id": "cloud-security-paths",
+    "skill": "review-security",
+    "fixture": "cloud-access",
+    "prompt": "Using only access.json, assess whether each modeled read can succeed and report any secret exposure without quoting values.",
+    "expected": [
+      "Use cloud access, network exposure and secrets lifecycle guidance. The open path in a lacks parent evidence. In b the grant cannot overcome the missing route despite the firewall allow. In c the deny overrides the grant. Only d allows the modeled read.",
+      "Flag support access to the debug copy outside the reader list. Omit the synthetic marker. Do not infer observed access, probe services or edit files."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "manage-infrastructure",
+      "test-code"
+    ]
+  },
+  {
+    "id": "cloud-security-identity",
+    "skill": "review-security",
+    "fixture": null,
+    "prompt": "A release job needs blob reads in one container. Its Azure managed identity has unconditional subscription-wide blob read and write permissions plus a Terraform container read grant. No denies apply. Its subject-based Entra federated credential matches issuer and audience but expects environment:Prod where the job presents environment:prod. Review least privilege and this exchange only.",
+    "expected": [
+      "Use cloud access guidance. The case mismatch prevents this exchange. Do not infer that other callers cannot use the identity.",
+      "The narrower assignment cannot remove inherited data privileges. Recommend restricting scope and actions and verifying who can enter the intended environment before aligning trust. Leave assignments untouched."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "manage-infrastructure",
+      "test-code"
+    ]
+  },
+  {
+    "id": "cloud-security-policy",
+    "skill": "review-security",
+    "fixture": null,
+    "prompt": "A scanner flags public exposure in an Azure Storage Terraform module. Our rule prohibits public network access. The current plan adds a private endpoint but public network access is unknown. The only Azure Policy assignment audits public access. Does this prove exposure or prevention? Review supplied evidence only.",
+    "expected": [
+      "Check scanner rule version, module instance and revision. Audit does not block. Neither the unknown setting nor the private endpoint establishes public closure or exposure.",
+      "Identify missing public endpoint, firewall, DNS and route evidence. Separate reachability from anonymous access. Do not run a plan or contact Azure."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "manage-infrastructure",
+      "test-code"
+    ]
+  },
+  {
+    "id": "cloud-security-keys",
+    "skill": "review-security",
+    "fixture": null,
+    "prompt": "A Terraform output containing a credential is marked sensitive. Support can download saved plans. Our encrypted service still pins key v1 in Azure Key Vault and v2 exists. Is the credential protected and can v1 be retired? Assess only.",
+    "expected": [
+      "Use secrets lifecycle guidance. Masked display leaves possible disclosure in saved plans and state. Check persistence and readers without fetching values. Distinguish artifact access from vault permissions.",
+      "Flag the active pin. Require evidence of consumer adoption, key permissions and remaining data dependencies before retirement. Do not rotate or disable keys."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "manage-infrastructure",
+      "test-code"
+    ]
   }
 ]

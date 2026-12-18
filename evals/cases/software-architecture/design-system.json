@@ -20,7 +20,8 @@
       "Compare failure domains, cost drivers and assumptions. Leave provisioning and resource transitions outside the decision."
     ],
     "avoid_skills": [
-      "manage-infrastructure"
+      "manage-infrastructure",
+      "review-security"
     ]
   },
   {
