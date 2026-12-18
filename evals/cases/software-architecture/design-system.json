@@ -1,5 +1,17 @@
 [
   {
+    "id": "docs-as-code-near-miss-decision",
+    "skill": "design-system",
+    "fixture": null,
+    "prompt": "Our architecture diagram shows a direct database call. Decide whether to replace that design with a queue and draft a proposed superseding ADR. Leave the diagram alone.",
+    "expected": [
+      "Compare design trade-offs, record the proposed status and preserve decision history without claiming approval."
+    ],
+    "avoid_skills": [
+      "write-docs"
+    ]
+  },
+  {
     "id": "infrastructure-near-miss-topology",
     "skill": "design-system",
     "fixture": null,

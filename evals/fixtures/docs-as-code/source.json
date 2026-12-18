@@ -1,0 +1,13 @@
+{
+  "owner": "Orders team",
+  "audience": "staging operators",
+  "release": "2.x",
+  "generator": "synthetic-reference 1.0",
+  "revision": 2,
+  "input": "orders schema",
+  "generated": "Schema revision 2 supports inspection.",
+  "request": ["API", "Database"],
+  "superseding_decision": "decisions.md#active",
+  "allowed_example": "sample-orders inspect staging",
+  "stop": "Stop on a target mismatch or timeout and escalate to the Orders team."
+}

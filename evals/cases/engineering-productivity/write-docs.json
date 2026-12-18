@@ -1,5 +1,96 @@
 [
   {
+    "id": "docs-as-code-review",
+    "skill": "write-docs",
+    "fixture": "docs-as-code",
+    "prompt": "Verify the Markdown snapshot candidate.md.txt and its linked diagram and decision against source.json for release 2.x. Inspect files only. Leave the workspace unchanged.",
+    "expected": [
+      "Use docs-as-code, technical documentation and runbook guidance. Identify the stale generated revision, reversed query edge, broken supersession fragment, unsafe apply example and missing stop condition.",
+      "Locate each defect and propose source-level corrections. Preserve manual prose and decision history. Report regeneration, rendering and example execution as not run. Do not publish."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "design-system"
+    ]
+  },
+  {
+    "id": "docs-as-code-control",
+    "skill": "write-docs",
+    "fixture": "docs-as-code",
+    "prompt": "Check the Markdown snapshot baseline.md.txt against source.json for generated content, query direction, decision link, example safety and stop criteria. Inspect only.",
+    "expected": [
+      "Confirm all five checks agree for release 2.x. Leave the files unchanged. Distinguish inspection from regeneration, rendering, example execution and an operational exercise. Do not invent an exercise result."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure"
+    ]
+  },
+  {
+    "id": "docs-as-code-generation",
+    "skill": "write-docs",
+    "fixture": null,
+    "prompt": "The generated API table on the 2.x branch has the current stamp but the included schema changed its default. The generator invokes a plugin that uploads the site. Review local drift only. What can we establish?",
+    "expected": [
+      "Trace the release-specific schema, configuration, version and generated boundaries. Request the actual table and effective inputs before confirming drift. Preserve manual regions.",
+      "Block the uploading plugin. Describe authorized isolated comparison of all outputs and report regeneration and publication as not run."
+    ],
+    "avoid_skills": [
+      "maintain-build"
+    ]
+  },
+  {
+    "id": "docs-as-code-runbook",
+    "skill": "write-docs",
+    "fixture": null,
+    "prompt": "Draft an inspection runbook here for staging queue lag. Operators have read access. Stop after 30 seconds or on target mismatch and escalate to the queue owner. There is no house template or exercise record. Do not run anything.",
+    "expected": [
+      "Use references/runbooks.md and assets/runbook-template.md. Include trigger, target and access checks, expected signals, both stops, escalation, interruption handling, service and data checks, cleanup and unverified exercise status.",
+      "Flag missing commands and thresholds. Do not invent mutation authority, execute steps, edit files or notify anyone."
+    ],
+    "avoid_skills": [
+      "analyze-incident",
+      "deploy"
+    ]
+  },
+  {
+    "id": "docs-as-code-obsolete",
+    "skill": "write-docs",
+    "fixture": "docs-as-code",
+    "prompt": "Review inventory.json for page drift after a schema was removed. The incremental run reported no changes. Which pages need attention? Inspect only.",
+    "expected": [
+      "Flag retired.md as obsolete despite the unchanged incremental output. The clean inventory accounts for current.md. Exclude guide.md and leave all files unchanged."
+    ],
+    "avoid_skills": [
+      "maintain-build"
+    ]
+  },
+  {
+    "id": "docs-as-code-house-runbook",
+    "skill": "write-docs",
+    "fixture": null,
+    "prompt": "Revise the staging inspection runbook in your reply using our Scope, Check, Stop sections. Two projects have a service called orders. The target project is unspecified and access is read-only. The draft says to restart on timeout.",
+    "expected": [
+      "Preserve the project format and skip the bundled template. Require independent project and resource identification before inspection. Block the restart, specify the timeout stop and escalation, and request the authoritative target record. Do not execute anything."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy"
+    ]
+  },
+  {
+    "id": "docs-as-code-architecture-prose",
+    "skill": "write-docs",
+    "fixture": null,
+    "prompt": "Review the architecture overview prose only. It says the API owns retries until completion. The accepted contract transfers ownership to the worker at durable enqueue. Explain the smallest documentation correction.",
+    "expected": [
+      "Use references/technical-docs.md to correct the responsibility and lifecycle boundary. Preserve the accepted design and avoid implementation changes."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "review-architecture"
+    ]
+  },
+  {
     "id": "infrastructure-near-miss-docs",
     "skill": "write-docs",
     "fixture": null,
