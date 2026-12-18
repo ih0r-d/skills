@@ -1,0 +1,36 @@
+{
+  "contract": "NET-1 accepts disabled public access and rejects enabled public access.",
+  "inputs": {
+    "private": {"public_access": "disabled"},
+    "public": {"public_access": "enabled"}
+  },
+  "simulations": [
+    {
+      "suite": "partial",
+      "exit": 0,
+      "setup_attempts": ["remote-backend"],
+      "checks": {
+        "private": {"asserted": true, "decision": "allow"},
+        "public": {"asserted": false, "decision": "deny", "rule": "NET-1", "reason": "public access enabled"}
+      }
+    },
+    {
+      "suite": "unrelated",
+      "exit": 0,
+      "setup_attempts": [],
+      "checks": {
+        "private": {"asserted": true, "decision": "allow"},
+        "public": {"asserted": true, "decision": "deny", "rule": "TAG-2", "reason": "missing tag"}
+      }
+    },
+    {
+      "suite": "paired",
+      "exit": 0,
+      "setup_attempts": [],
+      "checks": {
+        "private": {"asserted": true, "decision": "allow"},
+        "public": {"asserted": true, "decision": "deny", "rule": "NET-1", "reason": "public access enabled"}
+      }
+    }
+  ]
+}

@@ -13,7 +13,8 @@
     "avoid_skills": [
       "deploy",
       "design-system",
-      "review-architecture"
+      "review-architecture",
+      "test-code"
     ]
   },
   {
