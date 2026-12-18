@@ -1,5 +1,17 @@
 [
   {
+    "id": "docs-as-code-near-miss-build",
+    "skill": "maintain-build",
+    "fixture": null,
+    "prompt": "The documentation build graph has a cycle. The schema task depends on the site and the site needs the schema. Diagnose the build dependency and propose a repair without editing pages.",
+    "expected": [
+      "Trace the cycle and propose a one-way generation dependency with a clean build check. Leave prose and pipeline configuration alone."
+    ],
+    "avoid_skills": [
+      "write-docs"
+    ]
+  },
+  {
     "id": "make-recipe-directory",
     "skill": "maintain-build",
     "fixture": "build",

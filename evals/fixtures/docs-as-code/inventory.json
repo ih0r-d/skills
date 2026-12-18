@@ -1,0 +1,8 @@
+{
+  "release": "2.x",
+  "removed_input": "retired schema",
+  "manual": ["guide.md"],
+  "checked_in": ["guide.md", "current.md", "retired.md"],
+  "incremental": {"inputs": "v2", "generated": ["current.md", "retired.md"]},
+  "empty_directory": {"inputs": "v2", "generated": ["current.md"]}
+}

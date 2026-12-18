@@ -16,3 +16,20 @@
 - Link to stable contracts and useful source locations. Prefer a focused ownership, lifecycle or
   data-flow diagram to diagrams that mirror each class. Use existing docs infrastructure and update
   the canonical source of a contract first.
+
+## Validate architecture diagrams and decision links
+
+1. Choose the view for the question. Use context for external actors, deployment for runtime
+   placement, components for responsibilities, data flow for trust crossings and sequence for
+   ordering or failure paths. Follow the project's notation.
+2. Trace each material edge from caller to receiver against routes, configuration, code and
+   applicable decisions. Check direction, payload or protocol labels, ownership, trust boundaries,
+   retries and failure behavior. A diagram can render while reversing who initiates a request.
+3. Inspect diagram source, includes and renderer settings before using an approved local renderer.
+   Match the project's version and compare the result with the embedded artifact. Check clipped
+   labels, arrowheads, contrast and a readable text equivalent. If unavailable, report which
+   relationships were inspected and leave rendering unverified.
+4. Follow relative ADR links through supersession to the actual heading or explicit anchor for that
+   release. Check rendered IDs when possible. Preserve historical links, status and decision dates.
+   A newer proposal cannot replace an accepted decision without approval evidence. Escalate an
+   unresolved design conflict instead of choosing a winner in documentation.

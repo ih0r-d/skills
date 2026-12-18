@@ -1,0 +1,25 @@
+# Orders staging inspection
+
+Orders team · staging operators · release 2.x
+
+When staging reports delayed orders, confirm the staging target and read permission.
+Use the supplied inspection procedure only. No writes or retries are approved.
+
+<!-- generated: orders schema -->
+Schema revision 2 supports inspection.
+<!-- end generated -->
+
+![The API sends queries to the database.](baseline.svg)
+
+[Decision superseding the original](decisions.md#active)
+
+Example from the operator guide (inert sample)
+
+```text
+sample-orders inspect staging
+```
+
+Expect a staging status within 30 seconds.
+Stop on a target mismatch or timeout and escalate to the Orders team.
+
+Record the sanitized result. Last exercise unverified.
