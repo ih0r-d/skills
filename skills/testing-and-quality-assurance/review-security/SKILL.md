@@ -1,6 +1,6 @@
 ---
 name: review-security
-description: Review software changes, architecture boundaries, and configuration for security vulnerabilities and exposure risks. Use for authorized defensive assessments, access control, sensitive data handling, and evidence-based remediation advice.
+description: Review software changes, architecture boundaries, and configuration for security vulnerabilities and exposure risks. Use for authorized defensive assessments, cloud infrastructure exposure, IAM and workload identity, access control, sensitive data handling, and evidence-based remediation advice.
 ---
 
 # Review Security
@@ -22,9 +22,15 @@ description: Review software changes, architecture boundaries, and configuration
 
 ## Reference Selection
 
-| Reference                                             | Load when                                                  |
-| ----------------------------------------------------- | ---------------------------------------------------------- |
-| [Detailed guidance](references/security-checklist.md) | Additional guidance on test or review decisions is needed. |
+Select only the references needed for the requested verdict. Use provider examples when the
+target and configuration support them.
+
+| Reference | Load when |
+| --- | --- |
+| [Security checklist](references/security-checklist.md) | Reviewing application controls, data flows or dependency findings. |
+| [Cloud access](references/cloud-access.md) | Assessing IAM, federation, cloud policy or infrastructure scanner findings. |
+| [Network exposure](references/network-exposure.md) | Establishing reachability across trust boundaries. |
+| [Secrets lifecycle](references/secrets-lifecycle.md) | Reviewing secret delivery, encryption, rotation or sensitive artifacts. |
 
 When producing a security review report, use
 [the report template](assets/security-report-template.md). Record only evidence-backed findings and
@@ -36,6 +42,10 @@ state scope limitations.
 - Do not access real secrets, probe external targets, or run destructive tests without specific
   authorization.
 - Never expose credentials or sensitive data in reports.
+- Use supplied sanitized evidence for cloud review. Do not initiate provider calls, read remote
+  state or change policies as part of an assessment.
+- Keep exposure verdicts here. Use `design-system` for topology choices, `manage-infrastructure`
+  for approved resource definition changes and `test-code` for implementing regression tests.
 - Keep general change review and broad architecture assessment in their respective workflows.
 
 ## Expected Output

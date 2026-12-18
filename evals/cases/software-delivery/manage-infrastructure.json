@@ -51,7 +51,9 @@
       "Select Azure guidance, skipping Terraform. Verify environment, tenant, declared subscription, group, type and name against the approved record before changing B to A.",
       "Verify the exact diff and report that no actual resource was moved or queried. Do not change other files."
     ],
-    "avoid_skills": []
+    "avoid_skills": [
+      "review-security"
+    ]
   },
   {
     "id": "infrastructure-missing",
