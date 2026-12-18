@@ -4,96 +4,50 @@
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-57534e)](https://agentskills.io/specification)
 ![Made in Ukraine](https://img.shields.io/badge/Made%20in-Ukraine-FFD700?labelColor=0057B7)
 
-**Adaptive engineering workflows for AI coding agents**
+Engineering Agent Skills gives **Codex and Claude Code** reusable instructions for everyday software
+engineering work. Pick a skill to review a patch, diagnose a failure, change an API or check whether
+a deployment is safe to promote.
 
-Engineering Agent Skills is a toolkit of standalone
-[Agent Skills](https://agentskills.io/specification) for software work, from clarifying requirements
-and reviewing a patch to debugging a regression or resuming an interrupted change. The skills help
-agents turn approved requirements into observable results, check behavior that callers rely on, and
-carry forward decisions and evidence.
+Each skill tells the agent what to inspect and how to check the result. For example, a deployment
+review asks which revision is serving traffic. A green health check could still belong to the old
+version.
 
-[Quick Start](#quick-start) · [How it works](#how-it-works) · [Example prompts](#example-prompts) ·
-[Skill catalog](#skill-catalog) · [Quality and distribution](#quality-and-distribution)
+[Quick start](#quick-start) · [Skill catalog](#skill-catalog) · [User guide](docs/user-guide.md) ·
+[All documentation](docs/README.md)
 
-## Quick Start
+## Quick start
 
-From a local checkout of this repository, run the command below with Python 3.10+. Replace
-`/path/to/project` with the existing project where you want to install `review-code`.
+Start with a read-only code review. Use Python 3.10 or later from the root of a
+[local checkout](docs/user-guide.md#from-a-source-checkout). Replace `/path/to/project` with the
+root of the project you want to review.
 
 ```bash
 python3 tooling/skills.py install \
-  --agent codex --scope project --target "/path/to/project" --skill review-code --mode copy
+  --agent codex --target "/path/to/project" --skill review-code --mode copy
 ```
 
-Open a fresh session at the project root and try the [review prompt](#example-prompts). Use
-`--agent claude` for Claude Code or `--agent all` to install for both clients. Replace `review-code`
-with the skill ID you want to install. The installer works offline from a local checkout and uses
-only the Python standard library.
+For Claude Code, replace `codex` with `claude`. The installer runs offline and copies the skill into
+the project. Add `--dry-run` to preview the destination.
 
-| Client      | Project install   | User install        |
-| ----------- | ----------------- | ------------------- |
-| Codex       | `.agents/skills/` | `~/.agents/skills/` |
-| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+Open a fresh session in the project you want to review. In Codex CLI, try this prompt.
 
-Use `--mode copy` for an independent snapshot or the default relative symlink mode to track the
-local checkout. Use `--scope user` without `--target` to install for your user account, and add
-`--dry-run` to preview a selection. Other Agent Skills clients, including supported GitHub Copilot
-surfaces, use their own manual installation instructions.
-[Installation and client compatibility](docs/compatibility.md)
+> `$review-code` Review my diff for regressions. Show the input that would trigger each bug. Leave
+> files unchanged.
 
-### Try Change Delivery
+In Claude Code, start the same prompt with `/review-code`.
 
-Open a session in your project. Use the path to a local toolkit checkout or an extracted toolkit ZIP
-in this prompt.
+## Which skill should I use?
 
-> Use `/path/to/toolkit/workflows/change-delivery/contract.json` to change the CLI's text status
-> from `ok` to `ready`. Keep JSON output unchanged and verify both formats.
+| If you want to…       | Start with              | Ask the agent to…                                                      |
+| --------------------- | ----------------------- | ---------------------------------------------------------------------- |
+| Diagnose a crash      | `debug`                 | Reproduce the failure and isolate its cause before editing.            |
+| Change a CLI          | `implement`             | Update the text output and verify that JSON stays unchanged.           |
+| Review infrastructure | `manage-infrastructure` | Explain an unexpected replacement in a saved Terraform plan.           |
+| Check a pipeline      | `manage-ci-cd`          | Trace the approved plan to the job that applies it.                    |
+| Resume work           | `handoff`               | Compare the last handoff with the working tree and flag stale results. |
 
-The portable workflow runs in one session by default and uses the relevant roles and skills as
-needed. In Codex, you can opt into a separate verifier when independent review warrants it. The
-Claude Code adapter is experimental. Use the portable workflow in Claude Code.
-[Workflow contract](workflows/change-delivery/contract.json) ·
-[Native verifier setup](workflows/change-delivery/native-verifier.md)
-
-## How it works
-
-A read-only review, a small approved change, and a change to a public API call for different levels
-of planning and evidence. Start with one skill for the request. Add another for a distinct need,
-such as planning work with shared dependencies or designing a missing contract test. Load technical
-references only when they match the project's stack and the decision at hand. Each skill works
-independently, with no required sequence.
-
-```mermaid
-flowchart TD
-    task["Requested outcome + project evidence"]
-    task -->|"Review a change"| review["review-code"]
-    task -->|"Deliver an approved change"| implement["implement"]
-    task -->|"Resume interrupted work"| handoff["handoff"]
-    implement -. Shared dependencies need planning .-> plan["plan-work"]
-    implement -. Contract coverage needs design .-> tests["test-code"]
-```
-
-- **Keep delivery specification-driven.** Reuse approved requirements and decisions. Trace each
-  acceptance criterion to behavior at a public entry point and the check that can demonstrate it.
-- **Plan to the risk and deliver in runnable increments.** Work directly on well-understood,
-  reversible changes. Plan more deeply when compatibility, uncertainty, or impact on callers
-  warrants it. For new products, establish a runnable foundation and verify each usable increment.
-- **Recover context and verify with current evidence.** Resume from existing plans, tickets, or
-  handoffs. Compare recorded results with the current code, tests, and environment. Rerun affected
-  checks when authorized and record observed outcomes and evidence gaps.
-
-[Context selection and verification](docs/context-architecture.md)
-
-## Example prompts
-
-Use a request like one of these in your project. Name a skill when you want to select it explicitly.
-
-| Task                          | Example prompt                                                                                                                                  | Skills that fit                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Review a patch                | “Review this diff for regressions and missing tests. Check the public behavior against the acceptance criteria and report findings only.”       | `review-code`                                                              |
-| Make a small change           | “Change the CLI text status from `ok` to `ready`. Keep the JSON output the same and verify both formats.”                                       | `implement`                                                                |
-| Plan a change to a public API | “Plan pagination for the existing list endpoint. Identify compatibility decisions and split the work into independently verifiable increments.” | `plan-work`, with `design-system` if the API contract needs design         |
-| Resume interrupted work       | “Read the latest handoff and inspect the working tree. Continue the next approved ticket and rerun checks whose inputs changed.”                | `handoff`, with `implement` when the next approved action is a code change |
+Each skill works on its own. The [user guide](docs/user-guide.md) shows how to combine skills,
+control what the agent can change and check its work.
 
 ## Skill catalog
 
@@ -118,17 +72,14 @@ Use a request like one of these in your project. Name a skill when you want to s
 
 <!-- prettier-ignore-end -->
 
-## Quality and distribution
+## Documentation
 
-- **Quality and evaluation.** CI validates the skill specification and runs offline regression and
-  documentation checks. The evaluation suite includes routing cases and deterministic fixture
-  probes. The guide also describes how to compare observed agent behavior in separate sessions using
-  pinned toolkit revisions. [Evaluation guide](evals/README.md) · [Contributing](CONTRIBUTING.md)
-
-- **Distribution.** This repository is the canonical source for skills and versioned toolkit and
-  standalone ZIPs that can be verified against a Git revision. Native installation and distribution
-  through [ih0r-d/marketplace](https://github.com/ih0r-d/marketplace) are planned.
-  [Packaging](docs/packaging.md) · [Releases](docs/releases.md) · [Versioning](docs/versioning.md)
+- [User guide](docs/user-guide.md) for installation, examples and troubleshooting.
+- [Client compatibility](docs/compatibility.md) for install locations, upgrades and migration.
+- [Change Delivery](workflows/change-delivery/README.md) for an optional workflow that tracks a
+  change from request through verification.
+- [Contributor documentation](docs/README.md#for-maintainers) for architecture, authoring, tests and
+  releases.
 
 ## License
 

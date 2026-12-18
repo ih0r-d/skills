@@ -25,8 +25,8 @@ and `--all-skills` options. `package:all` supplies `--all-skills` for standalone
 
 | Archive                              | Contents                                                                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `engineering-agent-skills-0.1.0.zip` | The committed catalog and skill packages, plus any tracked `agents/` and `workflows/` trees at that revision. |
-| `review-code-0.1.0.zip`              | `review-code/SKILL.md` and the complete standalone package under `review-code/`.                        |
+| `engineering-agent-skills-<version>.zip` | The committed catalog and skill packages, plus any tracked `agents/` and `workflows/` trees at that revision. |
+| `review-code-<version>.zip`              | `review-code/SKILL.md` and the complete standalone package under `review-code/`.                        |
 
 These paths preserve nested references, scripts, assets, and any other tracked files in the skill
 package. The toolkit omits checkout files such as repository tooling, tests, fixtures, and Git
@@ -79,11 +79,9 @@ checksums.
 
 ## Use a bundled workflow
 
-Keep the extracted toolkit together and pass the path to its workflow contract when opting in.
-Start in a single session and load the relevant role and skill on demand. To try native
-delegation, follow the workflow's optional adapter instructions. The skill installer continues
-to manage skill directories only. Standalone skill ZIPs keep their existing layout.
-[Portable change delivery workflow](../workflows/change-delivery/README.md)
+Keep the extracted toolkit together. Follow the
+[Change Delivery guide](../workflows/change-delivery/README.md) to select the contract and
+optional verifier. For individual packages, see [manual installation](user-guide.md#install-from-a-skill-zip).
 
 The selected source commit determines the toolkit payload. Historical revisions without
 `agents/` or `workflows/`, including published v0.3.0, keep the catalog-and-skills payload.
@@ -100,7 +98,4 @@ baselines exist, pass `--toolkit-base REV`. Packaging can start from the first v
 before any tags exist. Historical v0.1.0 catalogs with skill version fields remain readable as
 release baselines. [Versioning policy](versioning.md)
 
-The release workflow verifies the chosen commit and toolkit batch before approved publication.
-Native installation and distribution are planned for
-[ih0r-d/marketplace](https://github.com/ih0r-d/marketplace). [Release workflow](releases.md) ·
-[Repository architecture](architecture.md)
+See the [release workflow](releases.md) for publication and marketplace checks.

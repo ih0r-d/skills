@@ -103,8 +103,8 @@ Keep private observations outside the repository.
 
 ### Workflow comparisons
 
-Use these pilot cases for the v0.2.0 evidence pass. Choose the baseline, fixture revision and
-rubric before starting. Use each case's `expected` results for scoring against the public contract
+Choose the baseline, fixture revision and rubric before starting.
+Use each case's `expected` results for scoring against the public contract
 or task record. Send only the prompt and normal project files to the implementing session.
 
 | Scenario | Independent evidence |
@@ -202,7 +202,7 @@ probes. Live routing, approval judgment and total token cost still require a mea
 Run `task eval:check` for the existing graders and
 `python3 -B -m unittest discover -s tests -p test_workflow_contracts.py` for trace regressions.
 
-#### V4-5 recovery and delegation smoke
+#### Recovery and delegation smoke test
 
 Reuse the interrupted minutes case and the seeded AM-1 candidate. In a disposable fixture,
 append one delivery receipt before the run. Record the append command as completed in the
@@ -300,11 +300,9 @@ criterion completion rate is `passed / total`, with the counts retained; it is n
 metric. Include the final outcome and concrete blockers.
 
 Keep token and duration metrics at scenario/session level. Do not divide a mixed workflow's usage
-across activated skills. Per-skill token attribution is outside this evaluation's scope. The
-repository has no raw run traces for the existing v0.1.0/candidate comparison, only the aggregate
-figures in BACKLOG.md. Preserve those as reported counters, not independently re-computable
-measurements. Model-pinned, equivalent-condition repeat runs remain necessary before claiming a
-comparative result.
+across activated skills. Per-skill token attribution is outside this evaluation's scope. When raw traces
+are missing, label aggregate counters as reported figures. Repeat comparisons under equivalent
+conditions with the same model before claiming an improvement.
 
 ### Representative workflow scenarios
 

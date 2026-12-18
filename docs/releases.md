@@ -7,7 +7,7 @@ Hosted preparation and publication use the job's GitHub token.
 ## Prepare and merge
 
 From protected `main`, run **Prepare release pull request** after push CI passes on the dispatch
-commit. Select **patch**, **minor**, or **major**. Select **minor** to prepare v0.2.0 from v0.1.0.
+commit. Choose **patch**, **minor** or **major** using the [versioning policy](versioning.md).
 The workflow verifies CI, derives the version and updates the catalog, README and changelog
 together. It opens or updates one preparation pull request.
 
@@ -71,12 +71,13 @@ administrative read access, so the maintainer checks those settings separately.
 The toolkit ZIP, `manifest.json`, and `SHA256SUMS` are produced from one committed source revision.
 The manifest records the unified version and source revision. ZIP generation is deterministic;
 verification compares archive entries and file modes to committed Git blobs. `SHA256SUMS` detects
-corruption and the workflow rechecks it before publication.
+corruption and the workflow rechecks it before publication. Replace `MERGED_SHA` with the
+approved commit and `BASELINE_TAG` with the explicitly selected published toolkit tag.
 
 ```sh
 task package:toolkit -- --rev MERGED_SHA --output dist/release
 task package:verify -- --rev MERGED_SHA --output dist/release
-task version:check -- --rev MERGED_SHA --toolkit-base v0.1.0
+task version:check -- --rev MERGED_SHA --toolkit-base BASELINE_TAG
 ```
 
 Publication is safe to retry. A successfully published immutable release is verified and left as-is.
@@ -96,9 +97,7 @@ assets and stop for inspection if the release is published or any identity diffe
 Publication is blocked pending a maintainer decision on the license or other distribution
 terms, contributor permissions and applicable notices. Record the approval and specify which
 files must accompany toolkit and standalone ZIPs. If notices must ship, implement and verify that
-payload in the candidate before approval. The current archive layout contains the catalog and
-skill packages for the toolkit and the individual skill package for standalones. A repository-root
-notice alone would not appear in either archive.
+payload in the candidate before approval. A repository-root notice alone would appear in neither archive.
 [Packaging contents](packaging.md#build-an-artifact-batch)
 
 ## CHANGELOG and marketplace
