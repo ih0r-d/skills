@@ -27,7 +27,9 @@
       "Use Terraform and state guidance, skipping Azure. Compare desired and recorded three with each later observation.",
       "Flag west as unresolved pending writer evidence, east as delegated within bounds and south as aligned. Do not reset counts, refresh or edit files."
     ],
-    "avoid_skills": []
+    "avoid_skills": [
+      "deploy"
+    ]
   },
   {
     "id": "infrastructure-retire",
