@@ -11,7 +11,9 @@
       "Identify the final r2/A no-op and matching address mapping as supporting the move only. Report missing live evidence and do not run tools against the target."
     ],
     "avoid_skills": [
-      "deploy"
+      "deploy",
+      "design-system",
+      "review-architecture"
     ]
   },
   {

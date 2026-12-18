@@ -1,6 +1,6 @@
 ---
 name: review-architecture
-description: Audit existing software architecture and architectural risks. Use to trace approved requirements, specifications, and ADRs to component boundaries, data ownership, coupling, scalability, reliability, and operational constraints.
+description: Audit existing software and infrastructure architecture for risks. Use to trace approved requirements, specifications, and ADRs to deployment topology, environment isolation, component boundaries, data ownership, coupling, scalability, reliability, and operational constraints.
 ---
 
 # Review Architecture
@@ -44,6 +44,11 @@ Assess existing architectural structures, decisions, dependencies, and system-wi
 | Reference                                                       | Load when                                                                                     |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | [Architecture review checklist](references/review-checklist.md) | Assessing architectural boundaries, quality attributes, failure scenarios, or technical debt. |
+
+Use [infrastructure review](references/infrastructure-review.md) to assess deployed boundaries,
+resource ownership, network paths or shared failure domains. Use provisioning definitions as
+architecture evidence. Leave change previews, state reconciliation and resource lifecycle review to
+`manage-infrastructure`.
 
 ## Constraints
 

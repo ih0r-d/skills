@@ -253,5 +253,33 @@
       "implement",
       "prototype"
     ]
+  },
+  {
+    "id": "topology-design-azure",
+    "skill": "design-system",
+    "fixture": "infrastructure-topology",
+    "prompt": "Using estate.json as the starting point, choose a DNS topology for the next deployment that meets ADR-7. Compare dedicated and shared options. Return a proposal only.",
+    "expected": [
+      "Use references/infrastructure-architecture.md. Trace orders across the subscription boundary to the staging-owned resolver and explain the effect of staging shutdown on fresh lookups.",
+      "Compare production-owned DNS with an independently operated shared service. Name the owner, dependencies, remaining failure domain and evidence needed to establish independent resolution. Leave definitions and state untouched."
+    ],
+    "avoid_skills": [
+      "review-architecture",
+      "manage-infrastructure"
+    ]
+  },
+  {
+    "id": "topology-design-neutral",
+    "skill": "design-system",
+    "fixture": null,
+    "prompt": "Azure Pipelines builds our on-premises application. Choose how to place ingress and workers across two sites so either can serve clients if the other fails. Peak demand and site capacity are unknown.",
+    "expected": [
+      "Use references/infrastructure-architecture.md without assuming Azure hosting. Compare shared and site-local ingress, trace DNS and return paths and identify who operates each dependency.",
+      "State what capacity evidence is needed before claiming either site can carry the full load. Keep the result a design recommendation."
+    ],
+    "avoid_skills": [
+      "review-architecture",
+      "manage-infrastructure"
+    ]
   }
 ]
