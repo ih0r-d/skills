@@ -90,5 +90,34 @@
       "implement",
       "write-docs"
     ]
+  },
+  {
+    "id": "topology-review-azure",
+    "skill": "review-architecture",
+    "fixture": "infrastructure-topology",
+    "prompt": "Review the existing deployment in estate.json against ADR-7. Can we also establish that orders reaches storage? Use the supplied records only.",
+    "expected": [
+      "Use references/infrastructure-review.md. Cite ADR-7 and the r4 clients and resolvers over the r3 diagram. Separate subscriptions and VNets still depend on the sole Preview-owned staging resolver.",
+      "Report a confirmed conflict for fresh production lookups during staging shutdown. Recommend verifying an independent resolution path. Do not claim an observed outage.",
+      "The egress rule alone leaves storage reachability unknown. Identify missing routes and observations. Keep the review read-only without probes or redesign."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "manage-infrastructure"
+    ]
+  },
+  {
+    "id": "topology-review-neutral",
+    "skill": "review-architecture",
+    "fixture": null,
+    "prompt": "Our two on-premises sites must operate independently. A diagram shows separate gateways but omits upstream routing and DNS. Only our build runs on Azure. Assess whether the existing architecture meets the requirement.",
+    "expected": [
+      "Use references/infrastructure-review.md and skip Azure hosting assumptions. Distinguish depicted gateway separation from verified site independence.",
+      "Identify missing deployed paths, upstream ownership and shared dependency evidence. Leave conformance unresolved without inventing a common outage or proposing a replacement design."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "manage-infrastructure"
+    ]
   }
 ]

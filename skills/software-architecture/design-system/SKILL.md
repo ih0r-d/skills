@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Design software architecture, product interfaces, or developer-facing contracts. Use for component boundaries, data ownership, UI and interaction design, API, CLI and SDK ergonomics, and architecture decisions and ADRs.
+description: Design software architecture, product interfaces, or developer-facing contracts. Use for infrastructure topology, environment isolation, component boundaries, data ownership, UI and interaction design, API, CLI and SDK ergonomics, and architecture decisions and ADRs.
 ---
 
 # Design System
@@ -46,6 +46,10 @@ trade-offs, and verification requirements there or link the project’s existing
 | User interface        | Use [UI and interaction design](references/ui-and-interaction.md) for desktop, web or mobile user flows, visual references, interaction states and accessibility. Use only the platform guidance that applies.                                                                                                                                 |
 | Developer experience  | Use [Developer experience](references/developer-experience.md) for CLI and SDK/library design, API integration ergonomics, or development and onboarding workflows. Read API contracts as well only when contract semantics are in scope.                                                                                                      |
 | Architecture decision | Use the [ADR guide](references/adr-guide.md) for comparison, decision status or supersession, and the [ADR template](assets/adr-template.md) if an ADR is requested. Record drivers, alternatives, rationale, consequences and revisit criteria. Preserve historical decisions and follow the project's ADR convention.                        |
+
+Use [infrastructure architecture](references/infrastructure-architecture.md) when choosing resource
+placement, ownership, network paths or failure domains. Leave provisioning definitions, state and
+resource lifecycle plans to `manage-infrastructure`.
 
 Use [Java design trade-offs](references/java/design-tradeoffs.md) only when a design decision
 depends on Java subtype contracts, patterns, or Stream semantics. For products with multiple

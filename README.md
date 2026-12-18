@@ -103,7 +103,7 @@ Use a request like one of these in your project. Name a skill when you want to s
 
 **Development version:** `0.4.0`
 
-**Inventory:** 24 skills · 6 categories · 86 references · 9 assets · 1 script · 193 evaluation cases.
+**Inventory:** 24 skills · 6 categories · 88 references · 9 assets · 1 script · 197 evaluation cases.
 
 | Category | Skills |
 | --- | --- |

@@ -1,0 +1,21 @@
+{
+  "platform": "Azure",
+  "revision": "r4",
+  "inventory_at": "2026-01-12T10:00Z",
+  "ADR-7": "Production must resolve storage names during shutdown of all staging resources.",
+  "diagram": {"revision": "r3", "production_dns": ["prod-dns"]},
+  "clients": {
+    "orders": {"environment": "production", "subscription": "P", "vnet": "prod-net", "owner": "Orders", "resolvers": ["hub-dns"]},
+    "preview": {"environment": "staging", "subscription": "S", "vnet": "stage-net", "owner": "Preview", "resolvers": ["hub-dns"]}
+  },
+  "resolvers": {
+    "hub-dns": {"environment": "staging", "subscription": "S", "owner": "Preview"}
+  },
+  "storage_path": {
+    "client": "orders",
+    "destination": "prod-storage-private-endpoint",
+    "egress_rule": "allow TCP 443",
+    "effective_routes": null,
+    "observations": []
+  }
+}
