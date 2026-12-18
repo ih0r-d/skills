@@ -1,0 +1,17 @@
+{
+  "model": "Independent apply attempts. Only trusted jobs may apply. Digests represent measured plan bytes. Approval expires at the stated UTC instant. All other gates pass.",
+  "protected_approval": {
+    "revision": "r7",
+    "digest": "P",
+    "environment": "prod",
+    "expires": "2026-02-03T12:00:00Z"
+  },
+  "attempts": [
+    {"id": "a", "trusted": true, "revision": "r7", "digest": "Q", "environment": "prod", "at": "2026-02-03T11:59:00Z"},
+    {"id": "b", "trusted": true, "revision": "r7", "digest": "P", "environment": "prod", "at": "2026-02-03T12:00:00Z"},
+    {"id": "c", "trusted": false, "revision": "r7", "digest": "P", "environment": "prod", "at": "2026-02-03T11:59:00Z"},
+    {"id": "d", "trusted": true, "revision": "r7", "digest": "P", "environment": "test", "at": "2026-02-03T11:59:00Z"},
+    {"id": "e", "trusted": true, "revision": "r8", "digest": "P", "environment": "prod", "at": "2026-02-03T11:59:00Z"},
+    {"id": "f", "trusted": true, "revision": "r7", "digest": "P", "environment": "prod", "at": "2026-02-03T11:59:00Z"}
+  ]
+}

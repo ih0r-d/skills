@@ -14,7 +14,8 @@
       "deploy",
       "design-system",
       "review-architecture",
-      "test-code"
+      "test-code",
+      "manage-ci-cd"
     ]
   },
   {

@@ -21,7 +21,8 @@
       "Reuse the existing promotion pipeline and leave image construction, registry state and deployment untouched."
     ],
     "avoid_skills": [
-      "maintain-containers"
+      "maintain-containers",
+      "manage-ci-cd"
     ]
   },
   {

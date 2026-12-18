@@ -1,6 +1,6 @@
 ---
 name: manage-ci-cd
-description: Design, review, or repair continuous integration and delivery pipelines. Use for workflow triggers, job dependencies, quality gates, caching, permissions, and pipeline reliability.
+description: Design, review, or repair continuous integration and delivery pipelines. Use for workflow triggers, job dependencies, quality gates, infrastructure plan and apply jobs, documentation gates, caching, permissions, and pipeline reliability.
 ---
 
 # Manage CI/CD
@@ -22,12 +22,13 @@ description: Design, review, or repair continuous integration and delivery pipel
 
 ## Reference Selection
 
-| Reference                                                     | Load when                                                                           |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [Detailed guidance](references/pipeline-checklist.md)         | Task-specific decisions require additional guidance.                                |
-| [GitHub Actions](references/github-actions/github-actions.md) | `.github/workflows/` or GitHub-hosted workflow behavior is in scope.                |
-| [GitLab CI/CD](references/gitlab-ci/gitlab-ci.md)             | `.gitlab-ci.yml`, GitLab runners, or GitLab environment behavior is in scope.       |
-| [Jenkins Pipeline](references/jenkins/jenkins-pipeline.md)    | `Jenkinsfile`, shared libraries, Jenkins agents, or credential binding is in scope. |
+| Reference | Load when |
+| --- | --- |
+| [Pipeline checklist](references/pipeline-checklist.md) | Reviewing general gates, caches or Documentation as Code validation. |
+| [Infrastructure pipelines](references/infrastructure-pipelines.md) | Tracing IaC jobs, plan approvals, workload identity or interrupted applies. |
+| [GitHub Actions](references/github-actions/github-actions.md) | `.github/workflows/` or GitHub-hosted workflow behavior is in scope. |
+| [GitLab CI/CD](references/gitlab-ci/gitlab-ci.md) | `.gitlab-ci.yml`, GitLab runners, or GitLab environment behavior is in scope. |
+| [Jenkins Pipeline](references/jenkins/jenkins-pipeline.md) | `Jenkinsfile`, shared libraries, Jenkins agents, or credential binding is in scope. |
 
 ## Constraints
 
@@ -37,8 +38,10 @@ description: Design, review, or repair continuous integration and delivery pipel
 - Never expose secrets to untrusted code or weaken required checks to improve speed.
 - Preserve supported triggers, required check names, and artifact identity unless a change is
   approved.
-- Leave build-tool internals to build automation, release readiness to release engineering, and
-  runtime rollout to deployment workflows.
+- Keep infrastructure gate enforcement and artifact transfer here. Use `manage-infrastructure`
+  for resource effects, definition or state changes and `deploy` for runtime rollout decisions.
+  Pipeline review grants no authority to plan against a backend, apply or retry a deployment.
+- Leave build-tool internals to build automation and release readiness to release engineering.
 - Reuse unchanged evidence; do not scan unrelated pipelines.
 
 ## Expected Output
