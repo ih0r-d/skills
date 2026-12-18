@@ -14,7 +14,12 @@ This file records concise, user-facing toolkit changes by release.
 - Offer optional native verifier delegation in Codex CLI. The Claude Code adapter is experimental.
   Claude Code users can use the portable workflow.
 - Bundle workflows, roles, and optional adapters in the toolkit ZIP while preserving standalone
-  installation and packaging for all 23 skills.
+  installation and packaging for individual skills.
+- Review infrastructure changes and drift with `manage-infrastructure`, including Terraform plans
+  and Azure resource identity. Local definition edits require an explicit request.
+- Check infrastructure design, security, tests, CI approvals and GitOps reconciliation with the
+  existing architecture, testing and delivery skills.
+- Check generated documentation, diagrams and runbooks with `write-docs`.
 
 ## v0.3.0
 

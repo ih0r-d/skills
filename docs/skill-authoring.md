@@ -80,28 +80,15 @@ fallback.
 
 ## Workflow and resources
 
-1. Identify the requested outcome and whether the user asked for review, planning, or
-   implementation. Inspect only relevant skills, project conventions, and source material; expand
-   scope when findings require it.
-2. Confirm the capability is recurring and distinct. Review adjacent descriptions for overlap,
-   define what belongs here, and preserve IDs and contracts when revising. Extend an existing
-   workflow's references when the objective and outcome already fit.
-3. Draft activation conditions and an operational workflow with concrete defaults, risks, gotchas,
-   authorization, and observable success criteria.
-4. Add references only for specialized detail with a clear loading trigger. Keep any gotcha that
-   protects the common path in the entrypoint. Add scripts only for reusable deterministic work;
-   ensure predictable exit codes, useful errors, non-interactive use, documented dependencies and
-   side effects, and dry-run support when appropriate. Document the working directory and test
-   scripts from a disposable consumer checkout. Add assets only when a reusable template or data
-   file has practical value.
-5. Review for correctness, portability, clarity, duplication, and context cost. Inspect only
-   task-relevant files; preserve unrelated changes; reuse tooling; do not install dependencies
-   without justification. Stop when evidence is sufficient and report uncertainty rather than
-   inventing results.
-6. Validate format and resource paths, then verify that the package works by itself, respects edit
-   and external side-effect boundaries, and preserves consumer policy. Check generated catalog and
-   evaluation consistency. Evaluate activation and output behavior separately from structural
-   validation.
+1. Identify the requested outcome, scope and permission to edit. Inspect the relevant skill,
+   neighboring descriptions and project conventions. Preserve stable IDs and existing contracts.
+2. Draft the smallest change that addresses the observed gap. Check that users can tell when to
+   select the skill, what it may change and how to verify the result.
+3. Review the package for duplication and unnecessary context. Test scripts from a disposable
+   consumer checkout. Document the working directory and prerequisites.
+4. Run the [contribution checks](../CONTRIBUTING.md#verify-changes). Verify standalone use,
+   resource paths, the generated catalog and evaluation coverage. Confirm that local edits and
+   external effects stay within the consuming project's permissions.
 
 ## Evaluation
 

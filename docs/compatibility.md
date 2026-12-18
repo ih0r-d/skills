@@ -1,19 +1,21 @@
 # Agent and installer compatibility
 
-The repository's deterministic tests verify installer behavior against the two supported destination
-layouts. The agent discovery and invocation details below come from client documentation. Routing
-and invocation depend on the client version, settings, and session.
-[Manual skill verification](../evals/README.md#manual-skill-verification)
+[Documentation](README.md) · [User guide](user-guide.md) · [Python installer](#python-installer) ·
+[Migration](#migrating-to-v2) · [Partial operations](#recovering-from-a-partial-operation)
 
-| Agent          | Installer support                                        | Documented locations                                                                                                                                                           | Verification boundary                                                                                                                                                                                                                                                              |
-| -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex          | Yes; project and user scope.                             | `.agents/skills/`, `~/.agents/skills/`                                                                                                                                         | Installer destination behavior is tested. The client documents discovery and `$skill-name`; live routing is version/configuration dependent. [Codex skills](https://developers.openai.com/codex/skills)                                                                            |
-| Claude Code    | Yes; project and user scope.                             | `.claude/skills/`, `~/.claude/skills/`                                                                                                                                         | Installer destination behavior is tested. The client documents discovery and `/skill-name`; live routing is version/configuration dependent. [Claude Code skills](https://code.claude.com/docs/en/skills)                                                                          |
-| GitHub Copilot | No. The built-in CLI accepts only Codex and Claude Code. | Surface-specific project locations include `.github/skills/`, `.claude/skills/`, or `.agents/skills/`; personal locations include `~/.copilot/skills/` or `~/.agents/skills/`. | Copilot documents Agent Skills support and locations. Use its current surface instructions for manual installation; this repository does not test Copilot discovery or invocation. [Copilot Agent Skills](https://docs.github.com/en/copilot/concepts/customizations/agent-skills) |
+Start with the [user guide](user-guide.md) for your first installation. This reference covers
+client differences, installer options and older packages. The repository tests where files go.
+Discovery and invocation depend on the client version, settings and session.
 
-Agent Skills is an open format, not a guarantee that every client implements the same discovery,
-resource-loading, or invocation behavior. Specification-compatible clients may use packages through
-their own documented paths, but they are not managed by this installer unless listed above.
+| Client | Installer flag | Project directory | User directory |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills) | `--agent codex` | `.agents/skills/` | `~/.agents/skills/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `--agent claude` | `.claude/skills/` | `~/.claude/skills/` |
+
+For other clients, follow their own installation instructions. For example,
+[GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills)
+supports different skill locations depending on where you use it. This installer handles only
+Codex and Claude Code. The repository does not test Copilot discovery or invocation.
 
 Check discovery, interactive completion, and successful invocation separately. For Codex, open a
 fresh session from the installed project's root and compare its `$` selector with the skills
@@ -24,9 +26,11 @@ signals differ. [Manual verification](../evals/README.md#manual-skill-verificati
 
 ## Python installer
 
-The bundled installer requires Python 3.10+ and uses only the standard library. Run it from the
-consuming project with an existing toolkit checkout or extracted archive. For offline use, skip the
-clone step and substitute the path to your local copy.
+The bundled installer requires Python 3.10+ and uses only the standard library. Run these examples
+from the project where you want to use the skills. For offline use, skip the clone step and
+replace `/tmp/skills` with the path to your existing source checkout. The
+[packaged toolkit ZIP](packaging.md#build-an-artifact-batch) omits the installer.
+See [manual installation](user-guide.md#install-from-a-skill-zip) for packaged skills.
 
 ```bash
 git clone https://github.com/ih0r-d/skills.git /tmp/skills
@@ -83,6 +87,9 @@ repository require the current repository name.
 [GitHub repository rename guidance](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)
 
 ## Migrating to v2
+
+Here, “v2” means the historical reorganization of skill names. For a routine update to a
+current skill, follow [Update or remove a skill](user-guide.md#update-or-remove-a-skill).
 
 1. With the installed revision still at the original toolkit path, identify the IDs you are
    replacing. Use the migration map and the approved catalog to choose their successors.
@@ -151,13 +158,7 @@ python3 /tmp/skills/tooling/skills.py uninstall \
 The current installer accepts a matching relative link to the original packaged path, even when the
 link is dangling, or a copy with a valid digest-based ownership marker. Preserve local edits and
 unmanaged copies. For a legacy copy whose marker needs its source, use the original installer and
-source revision at the original checkout path. The previously tagged 24-skill candidate remains
-packageable from commit `81b7c5b72d93f9fc8c0b1875266228eaafb98aa1`.
-
-Toolkit maintenance guidance remains available in [Skill Authoring](skill-authoring.md) and the
-[evaluation guide](../evals/README.md). Use the public
-[handoff skill](../skills/engineering-productivity/handoff/SKILL.md) to transfer engineering
-context.
+source revision at the original checkout path.
 
 ## Recovering from a partial operation
 
@@ -169,4 +170,4 @@ an uninstall skips absent destinations.
 
 A process interruption can leave a copy without a complete ownership marker. A copied skill with
 local changes or unverifiable ownership requires manual inspection. Preserve any local changes
-before deciding how to recover that path. [Updating and uninstalling](#python-installer)
+before deciding how to recover that path. [Updating and uninstalling](user-guide.md#update-or-remove-a-skill)
