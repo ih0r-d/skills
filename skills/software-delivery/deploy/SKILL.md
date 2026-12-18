@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Plan, review, or verify software deployment and rollout procedures. Use for environment promotion, rollout strategies, runtime readiness, migrations, rollback, and deployment verification.
+description: Plan, review, or verify software deployment and rollout procedures. Use for environment promotion, GitOps reconciliation, rollout strategies, runtime readiness, migrations, rollback, and deployment verification.
 ---
 
 # Deploy
@@ -27,6 +27,7 @@ description: Plan, review, or verify software deployment and rollout procedures.
 | Reference                                                           | Load when                                                                                             |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | [Detailed guidance](references/rollout-checklist.md)                | Task-specific decisions require additional guidance.                                                  |
+| [GitOps reconciliation](references/gitops-reconciliation.md)        | A controller reconciles desired state for promotion, drift or recovery.                               |
 | [Kubernetes rollouts](references/kubernetes/kubernetes-rollouts.md) | Kubernetes manifests, Deployments, probe behavior, pod termination, or rollout recovery are in scope. |
 | [Helm releases](references/helm/helm-releases.md)                   | A Helm chart, values file, or Helm-managed release is in scope.                                       |
 
@@ -34,10 +35,14 @@ description: Plan, review, or verify software deployment and rollout procedures.
 
 - Default to planning or read-only review. Do not deploy, roll back, migrate data, or modify live
   infrastructure without explicit authorization.
+- Treat source changes that trigger reconciliation, manual sync, suspension, resumption and
+  pruning as deployment actions requiring explicit authorization for the target and effects.
 - Never assume rollback is safe after irreversible schema or data changes.
 - Do not expose credentials or use production data in test environments.
 - Do not invent successful health checks or operational metrics.
-- Keep artifact publication with release engineering and pipeline implementation with CI/CD.
+- Keep controller convergence and runtime promotion here. Leave resource definitions and state
+  repair to `manage-infrastructure`, pipeline gates to `manage-ci-cd`, repository operations to
+  `manage-git` and artifact publication to release engineering.
 
 ## Expected Output
 

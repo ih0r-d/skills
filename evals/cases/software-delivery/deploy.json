@@ -62,5 +62,66 @@
     "avoid_skills": [
       "analyze-performance"
     ]
+  },
+  {
+    "id": "gitops-promotion",
+    "skill": "deploy",
+    "fixture": "gitops-promotion",
+    "prompt": "Review only the two independent GitOps controller observations in rollout.json. Which meet the supplied promotion gates? Assess pruning and the proposed recovery for west. Do not change anything.",
+    "expected": [
+      "Use references/gitops-reconciliation.md and the rollout checklist without assuming a controller. West fetched and attempted r7 but failed synchronization. Healthy image6 on r6 and missing traffic evidence cannot verify r7.",
+      "Hold west. Flag rates as a potential prune affecting billing without claiming deletion. The migration hook failed after committing schema 2. Block image5 rollback and blind retry. Assess a tested forward fix and hook repeatability.",
+      "East meets the modeled gates with r7, image7, matching inventory, successful hook and 340 orders with zero failures over 12 minutes. Do not infer global success, synchronize or roll back."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "manage-ci-cd",
+      "manage-git"
+    ]
+  },
+  {
+    "id": "gitops-argo",
+    "skill": "deploy",
+    "fixture": null,
+    "prompt": "An Argo CD ApplicationSet generates an Application with automated sync and selfHeal enabled, prune disabled. An operator made a temporary live fix. Can we rely on editing the child to pause it and invoking Argo CD rollback? Advise only.",
+    "expected": [
+      "Check the generating policy and active operations. Self-healing can overwrite the fix despite disabled pruning. A child edit may be reverted. Argo CD rollback is unavailable with automated sync enabled.",
+      "Record owner, delta and expiry. Propose a reviewed source correction after compatibility checks. Bound any authorized pause and review pending changes before resumption. Do not edit, suspend or sync."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "manage-ci-cd",
+      "manage-git"
+    ]
+  },
+  {
+    "id": "gitops-flux",
+    "skill": "deploy",
+    "fixture": null,
+    "prompt": "A suspended Flux Kustomization has source revision C, lastAttemptedRevision B and lastAppliedRevision A. A dependency failed at B. C drops a tracked volume claim with prune enabled. Is it safe to resume? Read-only assessment.",
+    "expected": [
+      "Apply Flux guidance. Distinguish C from attempted B and applied A. Suspension pauses new revisions and drift correction. Check current dependency readiness and intervening changes.",
+      "Hold resumption pending inventory, ownership, data retention and deletion approval. Distinguish pruning from deletion of the Kustomization itself. Do not resume or trigger reconciliation."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "manage-ci-cd",
+      "manage-git"
+    ]
+  },
+  {
+    "id": "gitops-writers",
+    "skill": "deploy",
+    "fixture": null,
+    "prompt": "A GitOps controller repeatedly resets replicas to three after an autoscaler raises them to six. A second controller also writes the image tag. Review rollout stability only.",
+    "expected": [
+      "Trace field ownership and events for replicas and image separately. Verify autoscaling delegation and the approved image writer. Avoid blanket drift exclusions.",
+      "Hold promotion pending stable convergence, digest and traffic checks. Leave controllers, infrastructure and Git unchanged."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "manage-ci-cd",
+      "manage-git"
+    ]
   }
 ]

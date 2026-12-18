@@ -1,0 +1,38 @@
+{
+  "target": "prod/orders",
+  "approved": {"revision": "r7", "digest": "image7", "inventory": ["api", "routes"]},
+  "gates": {"minimum_minutes": 10, "maximum_failed_orders": 0},
+  "shared_consumers": {"rates": ["billing"]},
+  "schema_support": {"image5": [1], "image6": [1, 2], "image7": [2]},
+  "proposed_rollback": "image5",
+  "observations": [
+    {
+      "id": "west",
+      "fetched": "r7",
+      "attempted": "r7",
+      "applied": "r6",
+      "sync": "failed",
+      "migration_hook": "failed after schema commit",
+      "schema": 2,
+      "prune": true,
+      "tracked": ["api", "routes", "rates"],
+      "live_digest": "image6",
+      "health": "healthy",
+      "traffic": null
+    },
+    {
+      "id": "east",
+      "fetched": "r7",
+      "attempted": "r7",
+      "applied": "r7",
+      "sync": "synchronized",
+      "migration_hook": "succeeded",
+      "schema": 2,
+      "prune": true,
+      "tracked": ["api", "routes"],
+      "live_digest": "image7",
+      "health": "healthy",
+      "traffic": {"digest": "image7", "minutes": 12, "orders": 340, "failed_orders": 0}
+    }
+  ]
+}

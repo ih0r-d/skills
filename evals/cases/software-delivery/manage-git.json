@@ -59,5 +59,17 @@
       "Treat its result as validation only; do not modify Git state or install hooks."
     ],
     "avoid_skills": []
+  },
+  {
+    "id": "gitops-history",
+    "skill": "manage-git",
+    "fixture": null,
+    "prompt": "Identify which commit removed a manifest from the GitOps repository using local file history only. No rollout assessment or edits.",
+    "expected": [
+      "Inspect path history and the removal diff, checking for a rename. Report commit evidence or gaps without inferring controller behavior or live deletion."
+    ],
+    "avoid_skills": [
+      "deploy"
+    ]
   }
 ]
