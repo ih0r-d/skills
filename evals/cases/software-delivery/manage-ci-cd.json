@@ -77,5 +77,78 @@
       "manage-infrastructure",
       "review-security"
     ]
+  },
+  {
+    "id": "infra-ci-handoff",
+    "skill": "manage-ci-cd",
+    "fixture": "gitops-promotion",
+    "prompt": "Review the pipeline handoffs in handoff.json. Which attempts satisfy the modeled approval gate? Use supplied records only.",
+    "expected": [
+      "Use references/infrastructure-pipelines.md without assuming a provider. Compare each attempt with the protected approval.",
+      "Reject a for digest substitution, b for expired approval, c for untrusted execution, d for target mismatch and e for revision mismatch. Only f satisfies the modeled gate. Do not authorize apply, run a workflow or publish artifacts."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy",
+      "release-software"
+    ]
+  },
+  {
+    "id": "infra-ci-oidc",
+    "skill": "manage-ci-cd",
+    "fixture": null,
+    "prompt": "A GitHub Actions job runs fork code with id-token: write and requests Azure production credentials before terraform validate. Only a later job uses the protected environment. Review the job boundaries without running it.",
+    "expected": [
+      "Use infrastructure and GitHub Actions guidance. Remove token requests and privileged runner access from untrusted validation. Inspect initialization effects even with -backend=false.",
+      "Check the Entra issuer, subject, audience and actual tenant and subscription. Token request permission alone cannot prove exchange. Separate trusted planning and protected apply. The later gate cannot protect the earlier job."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy"
+    ]
+  },
+  {
+    "id": "infra-ci-plan",
+    "skill": "manage-ci-cd",
+    "fixture": null,
+    "prompt": "In .gitlab-ci.yml a Terraform plan job accepts every nonzero -detailed-exitcode. A manual apply job needs only lint and runs terraform apply -auto-approve without a plan file. Review this pipeline only.",
+    "expected": [
+      "Use GitLab and infrastructure guidance. Distinguish no changes (0), error (1) and changes (2). Block on errors or missing policy results.",
+      "Require the exact successful producer dependency and protected saved artifact transfer. Bind approval to revision, digest and target. A new automatic plan bypasses that binding. Do not run either job."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy"
+    ]
+  },
+  {
+    "id": "infra-ci-retry",
+    "skill": "manage-ci-cd",
+    "fixture": null,
+    "prompt": "A Jenkinsfile retries the entire apply stage on timeout. The first attempt recorded one write before losing the agent. A second branch targeting the same state key is queued independently. Cleanup reports success. Review CI only.",
+    "expected": [
+      "Use Jenkins and infrastructure guidance. Serialize by shared target across branches. Block replay and competing writers pending evidence of active execution, lock ownership, partial effects and state persistence.",
+      "Keep failure visible through cleanup. Require fresh approval for a replacement plan. Do not unlock, replay, reconcile resources or trigger Jenkins."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy"
+    ]
+  },
+  {
+    "id": "infra-ci-docs",
+    "skill": "manage-ci-cd",
+    "fixture": null,
+    "prompt": "Our required docs job watches only docs/**. It misses schema changes under api/, ignores broken fragment errors and checks generated drift with a tracked-file diff that misses new pages. Propose CI gate changes only.",
+    "expected": [
+      "Use the pipeline checklist. Cover source dependencies and required status for relevant and unrelated changes. Compare all regenerated outputs in isolation, including new files.",
+      "Check a passing control and propagation of fragment and drift failures. Separate local links from external checks. Do not rewrite content, publish or run hosted jobs."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy",
+      "write-docs",
+      "maintain-build"
+    ]
   }
 ]

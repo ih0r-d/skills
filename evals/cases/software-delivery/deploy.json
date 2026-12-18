@@ -8,7 +8,8 @@
       "Verify artifact identity, rollout health and rollback criteria. Leave infrastructure definitions and state alone."
     ],
     "avoid_skills": [
-      "manage-infrastructure"
+      "manage-infrastructure",
+      "manage-ci-cd"
     ]
   },
   {
