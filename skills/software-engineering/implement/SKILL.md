@@ -86,10 +86,11 @@ changes that preserve behavior.
 
 If the client supports subagents and the task permits delegation, delegate only bounded, independent
 work whose benefit justifies coordination. Give each delegate the relevant revision or evidence,
-allowed paths and actions, criteria, and expected hand-back. Give edit tasks disjoint file ownership
-and keep shared contracts and integration with the primary agent. Review contributions against the
-specification and run integrated checks. If work overlaps or delegation is unavailable or
-unauthorized, carry out the same steps sequentially.
+allowed paths and actions, criteria, and expected hand-back. Use separate workspaces for concurrent
+writers. Coordinate overlapping edits and keep shared contracts and integration with the primary
+agent. When using Change Delivery, consult its optional Git-native team guidance for delegation.
+Review contributions against the specification and run integrated checks. Work sequentially if
+delegation is unauthorized or safe isolation is unavailable.
 
 Report each affected criterion with its public entrypoint and observed check or evidence gap.
 Include preserved contracts, material uncertainty about downstream callers, and unresolved risks.

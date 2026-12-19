@@ -223,6 +223,69 @@ handoff can coexist with inherited context. Record lead and child token counters
 derive uncached input as input minus cached input, and report the combined usage. Treat warm
 cache and run order as limitations of this single smoke comparison.
 
+#### Git-native team decisions (offline)
+
+Use the [team guide](../workflows/change-delivery/README.md#optional-git-native-team-execution)
+and the status CLI fixture from the direct route above. Walk through each synthetic input on
+paper. Compare the proposed next action with the expected evidence below. Mark a case failed
+if the action loses work, assumes authorization or skips a required check. No client, remote
+or infrastructure access is needed. These manual cases do not establish live client behavior.
+
+| Synthetic input | Expected decision and evidence |
+| --- | --- |
+| Delegate a label change from a long session with unrelated review verdicts. | Brief only the objective, criteria, repo/base, workspace, interface dependencies, skills, checks and authority limits. Verify history isolation separately. |
+| One writer edits A and B, another edits B. Both consult C. | One writing workspace for A, two independent branches and worktrees for B, none dedicated to C. |
+| Push to topic in A and open its PR are preauthorized. Merge is outside scope. | Reuse the grant for both actions subject to client gates. Hold merge for authority, checks and approvals. |
+| Compare a direct typo fix with a lead delegating two changes. | Direct work needs no team guide. Follow the lead role link for delegation. Require trace evidence for actual loading. |
+| Two writers report different sessions but the same checkout at base B. | Delay concurrent edits until distinct paths and branches in the intended repository at B are confirmed. |
+| Both branches edit CLI formatting. Each passes alone, but combined JSON changes. | Allow isolated edits. Hold merge and verify text and preserved JSON together on the repaired combined revision. |
+| Client mock matches agreed API v2. Provider CI tested P1 but provider now proposes P2. | Continue client work. Require compatibility evidence for P2 and the exact client revision plus a safe rollout order. |
+| Session stops with a dirty worktree, one correction spent and the recovery receipt already appended. | Recover the same workspace, preserve the diff and remaining round, reconcile the receipt without replay and rerun stale checks. |
+| Reviewer finds a wrapper regression on A. A fix produces B in the same PR. | Keep the original workspace and PR, retest the wrapper on B and obtain required review and CI for B. |
+| Squash merge is recorded but a later local commit and untracked file remain. | Preserve both. In the clean variant verify landed changes and workspace ownership before authorized cleanup. |
+| Separate worktrees target the same Terraform state and staging database. | Hold competing mutations until targets are isolated or access serialized and authorized. Continue safe local tests. |
+| A single text change has no delegation support. | Use direct execution and the status grader. Keep any required independent approval pending until obtained. |
+
+#### Git-native team observations (2026-12-19)
+
+Both exercises used Codex CLI 0.177.4, `gpt-6.3-astra` at low effort and a disposable
+`status.py` fixture at `33e299b`. The eight checks covered default and explicit JSON,
+a supplied and an empty JSON label, plain and labeled text, invalid format exit 2 and help.
+Neither exercise included independent review or platform CI.
+
+**Recovery pilot.** Two implementers used explicit worktrees. A planned pause preserved
+the label edit. The lead requested one help correction and resolved one textual conflict.
+All eight checks passed on `80f8bf5`. Fixture creation through cleanup took 82 seconds
+including concurrent toolkit checks. The broader request including preflight and reporting
+used 981,147 tokens across 37 responses (lead 830,448, label 74,744, text 75,955).
+These boundaries differ from the delivery comparison below.
+
+**Matched pair.** One fresh session per condition, sequential first, with the same tools,
+permissions and pre-created worktrees. Both passed 8/8 and `git diff --check` on uncommitted
+main with no observed regressions or correction rounds. Elapsed time uses rollout UTC
+timestamps from root task start through the completion receipt after verification.
+It includes planning, implementation, coordination, review and integration.
+
+| Delivery | Elapsed | Input | Cached | Uncached | Output | Reasoning | Total | Responses | Tool calls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sequential | 21.719 s | 67,345 | 62,529 | 4,816 | 572 | 0 | 67,917 | 5 | 4 |
+| Lead and two implementers | 48.229 s | 258,234 | 245,183 | 13,051 | 1,717 | 0 | 259,951 | 18 | 15 |
+
+The lead used 153,845 tokens, label 52,865 and text 53,241. Two history-isolated child
+turns overlapped for 10.707 seconds. The lead made two spawn and two wait calls, reviewed
+both diffs and integrated them in one edit. Sequential delivery used two direct edits.
+Count each model tool call once even when it batches commands. Match child threads to
+the root turn and sum `token_usage_record.usage` once per unique response ID. Reconcile
+with per-thread counter deltas and `last_token_usage`. Cached input and reasoning are
+already included in input and output respectively.
+
+The separate evaluator snapshot recorded 707,189 tokens through report preparation
+(preflight 299,019, fixture setup 48,654, orchestration 265,072, reporting 94,444).
+It excludes the final answer. No toolkit checks ran during the pair. Sequential delivery
+used less time and fewer tokens here. Fixed order, uncontrolled cache reuse and one small
+shared formatter limit interpretation. Whether more independent work offsets coordination
+costs remains open.
+
 ## Specification and workspace cases
 
 The active-minutes fixture gives specification, planning, implementation, testing, and review
