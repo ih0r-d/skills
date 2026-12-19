@@ -31,7 +31,7 @@ consumer contract can proceed alongside an isolated edit. When authorized and su
 client, give the delegate the objective, input revision or evidence, allowed paths and actions,
 criteria, and the result to hand back in the existing plan or brief. The primary owner resolves
 shared decisions and verifies integrated behavior. Use a single sequential path for small changes,
-overlapping contracts, unavailable tooling or missing permission.
+unresolved contract conflicts, unavailable tooling or missing permission.
 
 ## Local ticket files
 

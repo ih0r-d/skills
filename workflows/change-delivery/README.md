@@ -38,3 +38,74 @@ and its isolation cannot be confirmed, use an authorized fresh read-only session
 missing review. [Existing handoff guidance](../../skills/engineering-productivity/handoff/SKILL.md)
 
 [Optional native verifier](native-verifier.md)
+
+## Optional Git-native team execution
+
+Stay in one session by default. With authorization, consider a native implementer for an
+independent deliverable or a verifier for consequential review. Weigh the expected benefit
+against coordination, duplicated context and integration costs. Reassess as
+dependencies change. If delegation or isolation is unavailable, work sequentially and retain
+any required independent review.
+
+### Brief a delegate
+
+Send only the objective and acceptance criteria, relevant repositories and base revisions,
+assigned workspace, interface decisions and dependencies, required skills and checks,
+authorized actions and constraints. Request the resulting revision or findings and evidence.
+Prefer verified native history isolation to forwarding the conversation. A short brief cannot
+prevent inherited history. Separate histories do not separate files or restrict permissions.
+
+### Before concurrent edits
+
+- Agree on one accountable owner per deliverable. Reference the existing issue or plan for
+  scope, acceptance criteria, dependencies and open decisions. Identify each repository,
+  target branch and exact base commit. Use Git for revisions, the PR/MR for review and
+  approvals, and CI for check results. Link to those records instead of maintaining a team log.
+- Distinguish **ready to implement** from **ready to merge**. An agreed interface can let a
+  consumer start against a fixture before the provider lands. Hold dependent decisions until
+  resolved and continue independent work.
+- Provision authorized worktrees per repository being changed. Read-only context needs no
+  dedicated worktree. One owner may edit several repositories. Count workspaces by concurrent
+  writers in each repository, independently of team size. Give each concurrent writer there
+  a separate branch and worktree from the agreed base. Verify repository, path, branch,
+  revision and permissions before edits, including for client-provisioned worktrees.
+- Worktrees are not security sandboxes. Check for shared credentials, Terraform state,
+  databases and environments. Use isolated disposable targets or coordinate exclusive access
+  through existing project controls. Block unsafe side effects until authorized and safe.
+
+### Deliver and integrate
+
+Use the existing implement, test-code and review-code skills as applicable. Run local checks
+and inspect the diff. Check each remote action against explicit authorization for the action,
+repository and target. Reuse valid grants without asking again. Pause for authorization
+outside that scope. Client permission gates and project approvals still apply. Request
+independent human or agent review under project policy. Address findings in the original
+worktree and PR/MR, observe the correction limit and refresh checks and applicable approvals
+after changes.
+
+The lead checks mergeability and verifies the combined behavior against the approved criteria.
+
+- **Monorepo.** Overlapping edits raise integration risk but may proceed in separate worktrees.
+  Reconcile conflicts and test the combined revision against the current target, using a merge
+  queue or train where configured. Review semantic interactions even across disjoint files.
+- **Polyrepo.** Link the provider and consumer PRs/MRs. Verify the actual combination of
+  repository commits or immutable artifacts in the integration job. Check compatibility of
+  intermediate versions and agree on merge and rollout order.
+
+If the candidate changes, refresh affected evidence. Merge only with authority and all required
+reviews, approvals and CI checks satisfied. Never bypass them. Confirm the landed result.
+
+### Resume and clean up
+
+On interruption, locate the original worktree and reconcile its status, commits and diff with
+the ticket, handoff, review and CI. Inspect staged, unstaged and untracked changes separately.
+Confirm ownership before resuming. Preserve local work, pending decisions and spent
+correction rounds. Check external effects before retrying.
+
+Before authorized cleanup, verify the intended changes landed in the correct target. For squash
+or rebase merges, compare the reviewed changes with the landed diff and PR/MR record because
+commit IDs may differ. Inspect staged, unstaged, untracked and valuable ignored files and any
+extra commits. Confirm no other session needs the workspace. Remove only the clean, accounted-for
+worktree and its disposable branch. Preserve uncertain or unmerged work and stop on refusal
+instead of forcing removal. After a squash merge, Git may refuse ordinary branch deletion
+even when the trees match. Keep the branch in that case.
