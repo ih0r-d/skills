@@ -1,0 +1,98 @@
+"""Prepare one portable Change Delivery delegation from supplied transition evidence."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+import skills
+from workflow_contracts import PLAN_FIELDS, ROOT, load_contract, nonempty, text_set, validate_trace
+
+CONTRACT = ROOT / "workflows/change-delivery/contract.json"
+
+
+def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
+                  reasoning_effort=None, remaining_tokens=None):
+    """Use the last transition's slice. Never forward the raw trace to the delegate."""
+    contract = load_contract(CONTRACT)
+    if not isinstance(trace, list) or not trace:
+        raise ValueError("expected a nonempty transition array")
+    validate_trace(contract, trace)
+    current = trace[-1]
+    state = current["to"]
+    if state not in {"execute", "verify"}:
+        raise ValueError(f"{state}: retain with lead")
+    role = contract["states"][state]
+    if skill not in contract["roles"][role]:
+        raise ValueError(f"{role}: select one of {contract['roles'][role]}")
+    if not text_set(probes, "probes"):
+        raise ValueError("specify an authorized check or probe")
+    if remaining_tokens is not None and (type(remaining_tokens) is not int or remaining_tokens <= 0):
+        raise ValueError("remaining_tokens must be a positive integer")
+    settings = {key: nonempty(value, key) for key, value in (
+        ("model", model), ("reasoning_effort", reasoning_effort)
+    ) if value is not None}
+
+    # Plan fields may have been supplied earlier, including before a pause.
+    name = current["slice"]
+    plan = {}
+    correction = None
+    for row in trace:
+        if row["slice"] != name:
+            continue
+        if row["to"] == "plan" and row["from"] == "execute":
+            plan.clear()
+            correction = None
+        for field in sorted(PLAN_FIELDS):
+            if field in row:
+                plan[field] = row[field]
+        if row["to"] == "verify":
+            correction = None
+        if row["from"] == "verify" and row["to"] == "execute":
+            fix = row["correction"]
+            correction = {**fix, "failure": row["observations"][fix["criterion"]]}
+
+    brief = {
+        "workflow": contract["id"], "slice": name, "state": state, "role": role,
+        "role_brief": f"agents/{role}/ROLE.md",
+        "skill": skill, "skill_path": str(skills.skill_path(skill).relative_to(ROOT) / "SKILL.md"),
+        "task": nonempty(task, "task"), "workspace": nonempty(workspace, "workspace"),
+        "base": nonempty(base, "base"), "dependencies": current["dependencies"][name],
+        **plan, "probes": probes, "settings": settings,
+        "remaining_tokens": remaining_tokens,
+        "corrections_left": contract["correction_limit"] - current["corrections_after"],
+    }
+    if state == "verify":
+        brief.pop("authority")  # Implementation grants do not transfer to the reviewer.
+        brief.update(candidate=current["candidate"], changed_paths=current["changed_paths"],
+                     boundary="Fresh read-only review. Report missing isolation. Do not delegate.",
+                     handoff="Return candidate, context isolation and per-criterion outcome, probe and result.")
+    else:
+        brief.update(boundary="Edit only within scope and authority. Do not delegate.",
+                     handoff="Return candidate, changed paths, observed checks and open issues.")
+        if correction:
+            brief["correction"] = correction
+    return brief
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__ + " Read a JSON transition array from stdin.")
+    for key in ("skill", "task", "workspace", "base"):
+        parser.add_argument(f"--{key}", required=True)
+    parser.add_argument("--probe", dest="probes", action="append", required=True)
+    parser.add_argument("--model")
+    parser.add_argument("--reasoning-effort")
+    parser.add_argument("--remaining-tokens", type=int)
+    args = parser.parse_args()
+    try:
+        trace = json.load(sys.stdin, object_pairs_hook=skills.unique_catalog_keys)
+        brief = prepare_brief(trace, **vars(args))
+    except (ValueError, OSError, skills.SkillError) as error:
+        parser.error(str(error))
+    json.dump(brief, sys.stdout, indent=2)
+    print()
+
+
+if __name__ == "__main__":
+    main()

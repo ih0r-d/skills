@@ -55,6 +55,42 @@ authorized actions and constraints. Request the resulting revision or findings a
 Prefer verified native history isolation to forwarding the conversation. A short brief cannot
 prevent inherited history. Separate histories do not separate files or restrict permissions.
 
+### Prepare one brief offline
+
+From the toolkit source checkout, the lead can supply existing transition evidence on stdin.
+The last transition selects the slice and role. For example, prepare an implementation brief
+for a local ticket with an agreed base and workspace.
+
+```sh
+python3 -B tooling/team_brief.py --skill implement --task 'T1 add status label' \
+  --workspace /tmp/app --base 33e299b --probe 'python3 -m unittest tests.test_status' \
+  --reasoning-effort low --remaining-tokens 12000 <<'JSON'
+[{"slice":"label","from":"intake","to":"execute","dependencies":{"label":[]},
+  "completed":[],"gates":{},"corrections_before":0,"corrections_after":0,
+  "scope":"status.py","authority":"T1 local edits only","criteria":["preserve JSON"]}]
+JSON
+```
+
+Use the actual ticket, workspace, checks and applicable gates. Include the trace from intake
+through the current handoff. For verification append the execute-to-verify transition with
+candidate, criteria, changed paths and checks, then select `review-code` or `test-code`.
+The helper validates supplied evidence and prints JSON only for execute or verify. It cannot
+confirm Git state, authorization or independence. Inspect free-text inputs for prior verdicts
+and sensitive information before sharing the brief.
+
+For Codex, confirm the workspace, permissions and requested settings. Supply the toolkit root
+and generated JSON to the authorized session. Ask it to read `role_brief`, invoke the selected
+skill explicitly (for example, `$implement`), follow `boundary` and return `handoff` to the lead.
+Use a fresh read-only session for independent verification and confirm isolation as described
+in the [native verifier guide](native-verifier.md). Keep the trace with the lead.
+
+Optional `--model` and `--reasoning-effort` describe requested client settings. Omit either to
+inherit it. Supply a positive remaining token allowance when known, accounting for previous
+attempts and delegates. An omitted allowance is unknown. The lead monitors actual usage and
+stops at the limit. The helper neither starts a client nor enforces runtime settings.
+Only a validated correction consumes a correction round. Zero rounds left still allows
+verification of the last fix.
+
 ### Before concurrent edits
 
 - Agree on one accountable owner per deliverable. Reference the existing issue or plan for
