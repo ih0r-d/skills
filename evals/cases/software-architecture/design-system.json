@@ -21,7 +21,8 @@
     ],
     "avoid_skills": [
       "manage-infrastructure",
-      "review-security"
+      "review-security",
+      "review-architecture"
     ]
   },
   {

@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Design software architecture, product interfaces, or developer-facing contracts. Use for infrastructure topology, environment isolation, component boundaries, data ownership, UI and interaction design, API, CLI and SDK ergonomics, and architecture decisions and ADRs.
+description: Choose software architecture and infrastructure topology by comparing design alternatives. Design product interfaces or developer-facing contracts. Use for environment isolation, component boundaries, data ownership, UI and interaction design, API, CLI and SDK ergonomics, and architecture decisions and ADRs.
 ---
 
 # Design System
