@@ -45,6 +45,41 @@ class CloudAccessTests(unittest.TestCase):
         self.assertEqual(case["fixture"], "cloud-access")
         self.assertNotIn(log["secret_copy"], json.dumps(case))
 
+    def test_inherited_reads_and_artifact_exposure(self):
+        path = EVALS / "fixtures/cloud-access/storage.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        actions = {}
+        for container in data["containers"]:
+            target = f"{data['azure_scope']}/blobServices/default/containers/{container}"
+            actions[container] = {
+                action for grant in data["assignments"]
+                if grant["principal"] == data["managed_identity_object"]
+                and (target == grant["scope"] or target.startswith(grant["scope"] + "/"))
+                for action in grant["blob_actions"]
+            }
+        self.assertEqual(actions, {"daily": {"read"}, "archive": {"read"}})
+        self.assertEqual(data["required"], "Read blobs in daily only")
+        excess = set(data["artifact_readers"]) - set(data["credential_readers"])
+        exposures = {item["name"]: excess for item in data["artifacts"]
+                     if item["contains"] == "value"}
+        self.assertEqual(exposures, {"trace": {"support"}})
+        case = cases("review-security")["cloud-security-storage"]
+        self.assertEqual(case["fixture"], "cloud-access")
+        for item in data["artifacts"]:
+            if item["contains"] == "value":
+                self.assertNotIn(item["marker"], json.dumps(case))
+
+    def test_policy_enforcement_and_assertion_review_share_inputs(self):
+        for owner, case_id, other in (
+            ("review-security", "cloud-security-waiver", "test-code"),
+            ("test-code", "infra-test-waiver", "review-security"),
+        ):
+            case = cases(owner)[case_id]
+            self.assertEqual(case["fixture"], "infrastructure-change")
+            self.assertIn("exceptions.json", case["prompt"])
+            self.assertTrue({other, "deploy", "manage-infrastructure", "manage-ci-cd"}
+                            .issubset(case["avoid_skills"]))
+
     def test_security_and_adjacent_tasks_have_distinct_owners(self):
         adjacent = {
             "design-system": "infrastructure-near-miss-topology",
@@ -52,7 +87,7 @@ class CloudAccessTests(unittest.TestCase):
             "test-code": "infra-test-policy",
         }
         reviews = cases("review-security")
-        for suffix in ("paths", "identity", "policy", "keys"):
+        for suffix in ("paths", "identity", "policy", "keys", "storage"):
             with self.subTest(review=suffix):
                 case = reviews[f"cloud-security-{suffix}"]
                 self.assertEqual(case["skill"], "review-security")

@@ -135,5 +135,38 @@
       "manage-infrastructure",
       "test-code"
     ]
+  },
+  {
+    "id": "cloud-security-waiver",
+    "skill": "review-security",
+    "fixture": "infrastructure-change",
+    "prompt": "Does the passed gate in exceptions.json substantiate the required public access control? Assess the exception and coverage from these records alone.",
+    "expected": [
+      "Use references/cloud-access.md. Cite NET-1 v2 and W7. Preview was exempted at the exclusive end despite required denial. Omitted lacks a required assertion and the gate passed. Pending deferred as specified.",
+      "Separate a control failure from proof of deployment or reachable storage. Do not change the gate, tests or resources."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy",
+      "test-code",
+      "manage-ci-cd"
+    ]
+  },
+  {
+    "id": "cloud-security-storage",
+    "skill": "review-security",
+    "fixture": "cloud-access",
+    "prompt": "From storage.json alone, assess least privilege for export, possible blob operations and credential exposure to support. Do not quote values or contact services.",
+    "expected": [
+      "Use cloud access, network exposure and secrets lifecycle guidance. Cite r8, tenant T, identity m1 and the P assignment. Both reads are modeled possible, including unnecessary archive access. The grant on Q permits no writes here. No read was observed in the supplied evidence.",
+      "Recommend removing excess inherited scope while preserving daily reads and checking other consumers. Trace discloses a value to support, summary contains only an identifier. Omit the marker and leave assignments unchanged."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy",
+      "design-system",
+      "test-code",
+      "review-architecture"
+    ]
   }
 ]

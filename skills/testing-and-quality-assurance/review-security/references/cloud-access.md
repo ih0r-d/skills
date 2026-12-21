@@ -15,12 +15,21 @@
    cross-environment access and standing privileges. Recommend the narrowest sufficient scope,
    lifetime and trust conditions. Name any missing evidence that could change the verdict.
 
+For a service account used by a privileged job, check both the intended caller and a caller
+outside the trust boundary. Trace who can change the job definition, choose its revision or
+supply executable inputs. A restricted token can still expose every operation it permits to an
+untrusted job author. Identify which checks occur before credentials become available.
+
+### Azure identity and scope
+
 For Azure, map the workload to the managed identity or service principal object in the target
 tenant. Follow [Azure RBAC](https://learn.microsoft.com/en-us/azure/role-based-access-control/overview)
 from management group through subscription and resource group to the resource. Inspect role
 definitions, conditions and deny assignments. A narrow Terraform `azurerm_role_assignment` cannot
 cancel a broader inherited grant. Check blob reads against data permissions separately from
-storage account management and access to account keys.
+storage account management and access to account keys. Match the tenant, subscription, resource
+group, account and container to the assignment path. A role on a similarly named sibling cannot
+supply the missing permission.
 
 For a subject-based [Microsoft Entra federated credential](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation),
 compare issuer, subject and audience exactly, including case, using sanitized claims. If the subject
@@ -35,7 +44,9 @@ matching subject alone leaves the other trust checks unresolved.
 - Distinguish reporting from enforcement. For example, Azure Policy
   [audit](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-audit)
   records noncompliance without blocking the change. Verify the effective policy and enforcement
-  mode before crediting prevention.
+  mode before crediting prevention. Compare the evaluation result with the final gate status.
+  A skipped control leaves a coverage gap even when the gate passed. Report a bypass only when
+  evidence shows the required gate allowed the prohibited change.
 - Map scanner findings to the exact module instance, provider version and rendered configuration.
   Compare sanitized Terraform plan changes with the source revision and independent observations.
   Treat unknown planned fields as unresolved. A proposed violation can warrant correction even

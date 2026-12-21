@@ -38,6 +38,29 @@ class TopologyTests(unittest.TestCase):
         self.assertIsNone(path["effective_routes"])
         self.assertEqual(path["observations"], [])
 
+    def test_recovery_limits_include_reservations_and_sequential_delays(self):
+        path = EVALS / "fixtures" / FIXTURE / "recovery.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        results = {}
+        for site in data["sites"]:
+            available = min(site["capacity"], site["quota"]) - site["reserved"]
+            elapsed = site["detect_min"] + site["switch_min"]
+            results[site["id"]] = (available, elapsed, site["lag_min"], site["region"])
+        self.assertEqual(results, {
+            "a": (70, 11, None, "North"),
+            "b": (80, 10, 2, "North"),
+            "c": (120, 5, 3, "South"),
+        })
+        limits = data["ADR-9"]
+        eligible = {name for name, (rate, minutes, lag, region) in results.items()
+                    if rate >= limits["min_requests_per_second"]
+                    and minutes <= limits["max_interruption_min"]
+                    and lag is not None and lag <= limits["max_loss_min"]
+                    and region == limits["processing_and_copy_region"]}
+        self.assertEqual(eligible, {"b"})
+        self.assertEqual(results["b"][:3], (limits["min_requests_per_second"],
+                                            limits["max_interruption_min"], limits["max_loss_min"]))
+
     def test_design_review_and_resource_move_have_distinct_owners(self):
         owners = {"design-system", "review-architecture", "manage-infrastructure"}
         for skill, prefix in (("design-system", "design"), ("review-architecture", "review"),
@@ -46,10 +69,14 @@ class TopologyTests(unittest.TestCase):
             path = EVALS / "cases" / category / f"{skill}.json"
             cases = {c["id"]: c for c in json.loads(path.read_text(encoding="utf-8"))}
             expected = ({"infrastructure-move": "infrastructure-change"} if prefix == "move"
-                        else {f"topology-{prefix}-azure": FIXTURE, f"topology-{prefix}-neutral": None})
+                        else {f"topology-{prefix}-azure": FIXTURE, f"topology-{prefix}-neutral": None,
+                              f"topology-{prefix}-recovery": FIXTURE})
             for case_id, fixture in expected.items():
                 with self.subTest(case=case_id):
                     case = cases[case_id]
                     self.assertEqual(case["skill"], skill)
                     self.assertEqual(case["fixture"], fixture)
                     self.assertTrue((owners - {skill}).issubset(case["avoid_skills"]))
+                    if case_id.endswith("-recovery"):
+                        self.assertIn("deploy", case["avoid_skills"])
+                        self.assertIn("recovery.json", case["prompt"])

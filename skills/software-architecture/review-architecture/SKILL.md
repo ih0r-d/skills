@@ -46,9 +46,10 @@ Assess existing architectural structures, decisions, dependencies, and system-wi
 | [Architecture review checklist](references/review-checklist.md) | Assessing architectural boundaries, quality attributes, failure scenarios, or technical debt. |
 
 Use [infrastructure review](references/infrastructure-review.md) to assess deployed boundaries,
-resource ownership, network paths or shared failure domains. Use provisioning definitions as
-architecture evidence. Leave change previews, state reconciliation and resource lifecycle review to
-`manage-infrastructure`.
+resource ownership, network paths or shared failure domains. Use sanitized snapshots and local
+definitions as evidence. Skip live queries and probes. Leave change previews, state reconciliation
+and resource lifecycle review to `manage-infrastructure`, rollout verification to `deploy` and
+effective access verdicts to `review-security`.
 
 ## Constraints
 

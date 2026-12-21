@@ -134,6 +134,32 @@ class InfrastructureEvidenceTests(unittest.TestCase):
             "paired": set(),
         })
 
+    def test_waiver_expires_and_unknown_input_still_requires_an_assertion(self):
+        data = evidence("exceptions.json")
+        waiver = data["waiver"]
+        self.assertEqual(data["rule"], "NET-1 v2")
+        self.assertEqual(data["evaluation_utc"], waiver["end_exclusive_utc"])
+        self.assertEqual(data["gate"], "passed")
+
+        def decision(row, at):
+            if (row["target"] == waiver["target"] and row["public_access"] == "enabled"
+                    and waiver["start_utc"] <= at < waiver["end_exclusive_utc"]):
+                return "exempt"
+            return {"disabled": "allow", "enabled": "deny", None: "defer"}[row["public_access"]]
+
+        rows = {row["target"]: row for row in data["checks"]}
+        before = "2026-01-09T23:59Z"
+        self.assertEqual(decision(rows["preview"], before), "exempt")
+        self.assertEqual(decision(rows["public"], before), "deny")
+        self.assertEqual(rows["preview"]["waiver"], waiver["id"])
+        results = {name: (decision(row, data["evaluation_utc"]), row["asserted"])
+                   for name, row in rows.items()}
+        self.assertEqual(results, {
+            "private": ("allow", "allow"), "public": ("deny", "deny"),
+            "preview": ("deny", "exempt"), "pending": ("defer", "defer"),
+            "omitted": ("defer", None),
+        })
+
     def test_infrastructure_testing_routes(self):
         cases = FIXTURE.parents[1] / "cases"
         tests = cases / "testing-and-quality-assurance/test-code.json"
@@ -145,7 +171,7 @@ class InfrastructureEvidenceTests(unittest.TestCase):
             "testing-and-quality-assurance/review-security": "infrastructure-near-miss-access",
             "software-delivery/manage-ci-cd": "infra-test-near-miss-gate",
         }
-        for suffix in ("policy", "terraform", "older-runner", "isolation"):
+        for suffix in ("policy", "terraform", "older-runner", "isolation", "waiver"):
             case = scenarios[f"infra-test-{suffix}"]
             self.assertEqual(case["skill"], "test-code")
             self.assertTrue({Path(path).name for path in adjacent}.issubset(case["avoid_skills"]))

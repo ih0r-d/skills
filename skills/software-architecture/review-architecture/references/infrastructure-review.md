@@ -20,6 +20,18 @@ queries, network probes and provisioning tools out of the review.
   paths share a gateway, resolver, data store or quota. Check evidence for remaining capacity before
   accepting redundancy.
 
+## Test the recovery claim against evidence
+
+For each required loss, compare surviving capacity under effective quotas with the required load.
+Trace recovery dependencies such as identity, key access and replication to the surviving location.
+Check residency constraints on the recovery path. Compare the critical path to the interruption
+limit and the age of recoverable data at failure to the loss limit. Add sequential delays and
+account for overlapping work only where ordering is known.
+
+Cite each input and its units. A known shortfall establishes a conflict even if another measure
+is missing. Keep estimates, configured targets and observed results separate. A model that meets
+all stated limits supports that scenario only. Name the missing observation needed to verify it.
+
 ## Azure example
 
 For a claim of independent regional operation, match the subscription and resource group inventory

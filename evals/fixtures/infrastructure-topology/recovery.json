@@ -1,0 +1,16 @@
+{
+  "revision": "r9",
+  "ADR-9": {
+    "scenario": "Loss of the primary site",
+    "min_requests_per_second": 80,
+    "max_interruption_min": 10,
+    "max_loss_min": 2,
+    "processing_and_copy_region": "North"
+  },
+  "basis": "Independent scenarios for the same workload. Each row describes the sole surviving site. Capacity and quota are total requests/s before reserved traffic. Detection and switch are sequential estimates through service resumption. Lag is the estimated age of recoverable data at failure. Null means missing evidence.",
+  "sites": [
+    {"id": "a", "region": "North", "capacity": 120, "quota": 90, "reserved": 20, "detect_min": 3, "switch_min": 8, "lag_min": null},
+    {"id": "b", "region": "North", "capacity": 100, "quota": 110, "reserved": 20, "detect_min": 3, "switch_min": 7, "lag_min": 2},
+    {"id": "c", "region": "South", "capacity": 140, "quota": 130, "reserved": 10, "detect_min": 1, "switch_min": 4, "lag_min": 3}
+  ]
+}

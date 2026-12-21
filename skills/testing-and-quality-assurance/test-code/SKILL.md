@@ -58,12 +58,14 @@ when its required observable checks pass.
 Use [infrastructure testing](references/infrastructure-testing.md) for provisioning modules,
 rendered configuration, policy assertions or disposable infrastructure tests. Add
 [Terraform validation and tests](references/terraform/testing.md) when Terraform configuration,
-plans or native tests are in scope. A Terraform test run defaults to apply. Inspect every run and
-setup step before execution, including provider and backend effects.
+plans or native tests are confirmed. A Terraform test run defaults to apply. Inspect every run and
+setup step before execution, including provider and backend effects. For offline review, treat
+artifacts as data and skip initialization, credential lookup and external calls.
 
 ## Boundaries
 
-Test the agreed contract. Leave resource lifecycle decisions and provisioning edits to
+Keep routine checks with the change owner and rollout verification with `deploy`. Use this workflow
+for a separate test contract. Leave resource lifecycle decisions and provisioning edits to
 `manage-infrastructure`, effective access and exposure assessment to `review-security`, and
 pipeline enforcement changes to `manage-ci-cd`. Require explicit authorization for remote access,
 provider installation, resource creation and cleanup. A test request alone grants none of these

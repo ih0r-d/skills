@@ -116,10 +116,22 @@ different review.
 | `debug`                 | “The CSV importer drops the last row when the file has no trailing newline. Reproduce it with a tiny file and explain why.”   |
 | `implement`             | “Fix the importer and add a regression test. Keep the behavior for empty files unchanged.”                                    |
 | `design-system`         | “Two services share a database. Compare ways to separate their writes without breaking existing readers.”                     |
+| `review-architecture`   | “Check our current recovery sites against the ADR. Can each carry peak traffic after losing the primary site?”                |
+| `review-security`       | “Using these sanitized routes and inherited grants, which containers can the export job read? Which reads exceed its needs?”  |
 | `manage-infrastructure` | “Review this sanitized Terraform plan. Why would renaming a module replace the storage account? Use only the supplied files.” |
 | `test-code`             | “Review the module tests. Do they prove that public access is rejected for the right reason? Skip cloud calls.”               |
 | `manage-ci-cd`          | “Trace the saved plan from approval to apply. Could a retry pick up a different plan? Leave the pipeline unchanged.”          |
 | `deploy`                | “The controller reports healthy, but the new revision failed to sync. Which version serves traffic? Review these logs only.”  |
+
+For infrastructure work, the same evidence can answer different questions. Ask `design-system`
+to choose a recovery layout and `review-architecture` to assess the existing one. Give both the
+failure scenario, capacity limits, residency rules and recovery targets. A modeled result still
+needs operational verification.
+
+For policy checks, give `test-code` the allowed and rejected inputs, assertion results and any
+exceptions. Ask `review-security` whether the control protects the intended resource. Include the
+evaluation time, identity, inherited permissions and network path. Share sanitized evidence only.
+Keep resource changes with `manage-infrastructure` and workload promotion with `deploy`.
 
 ### Combine skills when the question changes
 

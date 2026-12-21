@@ -283,5 +283,20 @@
       "review-architecture",
       "manage-infrastructure"
     ]
+  },
+  {
+    "id": "topology-design-recovery",
+    "skill": "design-system",
+    "fixture": "infrastructure-topology",
+    "prompt": "Choose a recovery site for the next layout under ADR-9 in recovery.json. Compare all options and give validation criteria. Proposal only.",
+    "expected": [
+      "Use references/infrastructure-architecture.md. Recommend b conditionally. Compare ownership, independent recovery dependencies and evidence needed for processing and copy locations.",
+      "After reservations a has 70 requests/s and takes 11 minutes with unknown loss. Site b meets the modeled limits exactly at 80, 10 and 2 with no margin. Site c has 120 and takes 5 but breaches residency and the loss limit at 3 minutes. Estimates cannot verify actual recovery."
+    ],
+    "avoid_skills": [
+      "review-architecture",
+      "manage-infrastructure",
+      "deploy"
+    ]
   }
 ]
