@@ -229,6 +229,66 @@ to propose `execute` and consume one round. Missing edits or exhausted rounds pr
 for lead escalation. Record the matching resolution and resume with the same count. Generate
 a new brief after resuming verification, even for the same candidate.
 
+### Run one authorized Codex delegation
+
+The optional source helper uses [Codex CLI non-interactive JSONL](https://developers.openai.com/codex/noninteractive/).
+Exercise the whole adapter with a fake client from the toolkit root without launching Codex.
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_team_codex.py' -v
+```
+
+For a real invocation use a trusted local POSIX checkout, trusted Codex executable and client
+configuration, and an absolute workspace. Keep the lead's trace, saved brief and private
+evidence outside that workspace. Ensure the client can read the toolkit. Review project
+instructions, permissions and external tools before authorizing. A fresh session still has
+access to files. Keep prior verdicts out of its readable context.
+
+For example, given a trace ending in verification with recorded implementation identity, prepare
+a brief with the actual remaining allowance. Inspect the brief and supply its `response.review_id`
+as `REVIEW_ID` only after authorizing this invocation. The second command launches a real session.
+
+```sh
+python3 -B tooling/team_brief.py --skill review-code --probe 'inspect status.py' \
+  --remaining-tokens 12000 < trace.json > review.json
+python3 -B tooling/team_codex.py --trace trace.json --brief review.json \
+  --authorize "${REVIEW_ID:?authorize the reviewed brief first}"
+```
+
+Each call starts one fresh ephemeral session with the selected role, skill, workspace and
+requested settings. Verification uses read-only mode. An implementer needs its `execution_id`
+and explicit `--allow-write` for workspace-write mode. This sandbox permits workspace edits
+beyond the listed scope, so inspect actual changes. The adapter requests no permission
+escalation, disables delegation and never resumes or retries a session.
+
+The report includes the session, exit status, usage, remaining allowance, evidence directory
+and a preview for a valid response. The preview stays blocked pending the lead's own evidence.
+Check the actual candidate or isolation and read-only controls. Use the saved `response.json`
+with the original brief and `team_handoff.py` to preview again with `--candidate` or `--confirm`.
+For example, after confirming the verifier session and inspecting the evidence, use
+
+```sh
+python3 -B tooling/team_handoff.py --trace trace.json --brief review.json \
+  --confirm "$SESSION" fresh-session "$ISOLATION_SOURCE" "$READ_ONLY_SOURCE" \
+  < "$EVIDENCE/response.json"
+```
+
+Review the resulting proposal before using `--approve`. Launch authorization never records
+a workflow transition.
+
+Keep the private `trace.json.codex-runs/` directory with the trace. It holds each reservation,
+request, raw events, stderr and available results. These files may contain sensitive data.
+The adapter reserves one invocation per slice and state entry, including across brief changes.
+A timeout (default 900 seconds), missing result or failure requires manual reconciliation of
+side effects and spend. Inspect the evidence before continuing manually. Never remove a
+reservation or rename a trace to retry.
+
+Use a positive remaining allowance shared across the trace. Each later allowance must fit
+the previous balance. Reported input plus output counts once, including cached and reasoning
+subsets. A turn can exceed the allowance. There is no in-flight token cutoff. Exhaustion,
+estimated or unavailable usage, and unresolved runs prevent further launches on the trace.
+The helper does not estimate spend or replenish budgets.
+
 ### Before concurrent edits
 
 - Agree on one accountable owner per deliverable. Reference the existing issue or plan for
