@@ -8,7 +8,7 @@ import uuid
 from unittest.mock import patch
 
 from test_team_codex import DelegationFixture
-from team_brief import prepare_brief
+from team_brief import prepare_brief, response_schema
 from team_execution import execute, main
 from team_handoff import advance
 
@@ -88,6 +88,9 @@ class ExecutionTests(MultiClientFixture):
         self.assertNotIn(b"added label", kwargs["input"])
         schema = json.loads(cmd[cmd.index("--json-schema")+1])
         self.assertEqual(set(schema["required"]), set(self.brief["response"]))
+        self.assertEqual(schema, response_schema(self.brief))
+        observation = schema["properties"]["observations"]["properties"]["label"]
+        self.assertEqual(observation["properties"]["outcome"]["enum"], ["passed", "failed", "blocked"])
         self.assertEqual(review["permission"], "read-only")
         self.assertEqual(review["proposal"]["to"], "blocked")
         response = json.loads((Path(review["evidence"]) / "response.json").read_bytes())
@@ -96,6 +99,30 @@ class ExecutionTests(MultiClientFixture):
         proposal = advance(self.path, brief=self.brief, response=response, confirmation=confirmation)
         self.assertEqual(proposal["to"], "complete")
         self.assertEqual(json.loads(self.path.read_bytes()), self.trace)
+
+    def test_codex_verifier_schema_and_strict_pilot_failure(self):
+        self.record_implementation()
+        response = self.response()
+        response["observations"]["label"]["outcome"] = "pass"
+
+        def invalid_outcome(events):
+            events[2]["item"]["text"] = json.dumps(response)
+            return events
+
+        self.edit = invalid_outcome
+        report = self.launch(client="codex", required=["json-schema"])
+        command = self.run_client.call_args.args[0]
+        path = Path(command[command.index("--output-schema") + 1])
+        self.assertEqual(path.parent, Path(report["evidence"]))
+        self.assertEqual(json.loads(path.read_bytes()), response_schema(self.brief))
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("invalid outcome", report["error"])
+        self.assertNotIn("proposal", report)
+        self.assertEqual((report["remaining_before"], report["remaining_after"]), (60, 20))
+        self.assertEqual(json.loads(self.path.read_bytes()), self.trace)
+        with self.assertRaisesRegex(ValueError, "reserved"):
+            self.launch(client="codex")
+        self.assertEqual(self.run_client.call_count, 2)
 
     def test_shared_budget_and_native_counters(self):
         report = self.record_implementation()

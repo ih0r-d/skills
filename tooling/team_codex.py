@@ -6,8 +6,8 @@ import json
 import sys
 
 from eval_codex import counters
-from team_brief import ROOT
-from team_execution import account, decode, execute as run_delegation, main as run_cli
+from team_brief import ROOT, response_schema
+from team_execution import account, decode, execute as run_delegation, main as run_cli, save
 from workflow_contracts import nonempty, record
 
 CAPABILITIES = frozenset({"fresh-session", "structured-response", "read-only", "workspace-write",
@@ -43,6 +43,13 @@ def invocation(brief, workspace, write):
         "Report missing evidence or authority honestly. Verifiers must report isolation gaps.\n" + json.dumps(brief)
     )
     return command + ["-"], prompt.encode(), {"sandbox": sandbox, "ephemeral": True}
+
+
+def attach_review_schema(command, brief, run):
+    """Codex exec reads its final response schema from a file outside the workspace."""
+    path = run / "response-schema.json"
+    save(path, response_schema(brief))
+    command[-1:-1] = ["--output-schema", str(path)]
 
 
 def read_turn(path, report):

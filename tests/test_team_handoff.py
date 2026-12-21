@@ -12,7 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tooling"))
 
-from team_brief import attempt_id, prepare_brief
+from team_brief import attempt_id, prepare_brief, response_schema
 from team_handoff import advance, check_brief, ingest
 
 
@@ -217,6 +217,52 @@ class HandoffTests(unittest.TestCase):
         response["observations"]["JSON"].update(outcome="passed", probe="inspect status.py",
                                                 result="unchanged")
         return brief, response
+
+    def test_verifier_template_schema_and_exact_outcomes(self):
+        brief, response = self.review_result()
+        schema = response_schema(brief)
+        fields = schema["properties"]
+        self.assertFalse(schema["additionalProperties"])
+        self.assertEqual(set(schema["required"]), set(response))
+        self.assertEqual(fields["context"]["enum"], ["fresh", "inherited", "unknown"])
+        self.assertEqual(fields["session"]["type"], ["string", "null"])
+        for key in ("read_only", "prior_verdict_visible"):
+            self.assertEqual(fields[key]["type"], "boolean")
+        outcomes = ["passed", "failed", "blocked"]
+        self.assertIn(", ".join(outcomes), brief["handoff"])
+        for criterion in brief["criteria"]:
+            item = fields["observations"]["properties"][criterion]
+            self.assertEqual(set(item["required"]), {"candidate", "outcome", "probe", "result"})
+            self.assertFalse(item["additionalProperties"])
+            self.assertEqual(item["properties"]["probe"]["enum"], brief["probes"])
+            self.assertEqual(item["properties"]["outcome"]["enum"], outcomes)
+            placeholder = brief["response"]["observations"][criterion]["outcome"]
+            self.assertEqual(placeholder.split(" | "), outcomes)
+        for outcome, target in (("passed", "complete"), ("failed", "execute"), ("blocked", "blocked")):
+            with self.subTest(outcome=outcome):
+                row = ingest(self.trace, *self.review_result(outcome), confirmation=self.confirm,
+                             correction=self.fix if outcome == "failed" else None)
+                self.assertEqual(row["to"], target)
+        for invalid in ("pass", "Passed", "passed ", placeholder, None):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "invalid outcome"):
+                ingest(self.trace, *self.review_result(invalid), confirmation=self.confirm)
+
+    def test_historical_verifier_replay_preserves_validation_and_identity(self):
+        brief, response = self.review_result()
+        template = brief.pop("response")
+        brief["handoff"] = ("Fill response with actual session, isolation, prior verdict visibility, "
+                            "read-only status and observed results. Use only listed probes.")
+        template["context"] = None
+        for item in template["observations"].values():
+            item["outcome"] = None
+        response["review_id"] = template["review_id"] = attempt_id(self.trace, brief)
+        brief["response"] = template
+        with self.assertRaises(ValueError):
+            check_brief(self.trace, brief)
+        self.assertEqual(ingest(self.trace, brief, response, confirmation=self.confirm)["to"], "complete")
+        response["observations"]["label"]["outcome"] = "pass"
+        with self.assertRaisesRegex(ValueError, "invalid outcome"):
+            ingest(self.trace, brief, response, confirmation=self.confirm)
 
     def test_all_criteria_pass(self):
         brief, response = self.review_result()

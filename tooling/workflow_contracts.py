@@ -10,6 +10,7 @@ import skills
 
 ROOT = Path(__file__).resolve().parents[1]
 KINDS = {"advance", "replan", "correction", "block", "resume"}
+OUTCOMES = ("passed", "failed", "blocked")
 PLAN_FIELDS = {"scope", "authority", "criteria"}
 
 
@@ -186,7 +187,7 @@ def check_observation_records(evidence: dict) -> None:
         item = record(item, f"observation {criterion}", {"candidate", "outcome", "probe"})
         if item["candidate"] != candidate:
             raise ValueError(f"{criterion}: stale evidence")
-        if item["outcome"] not in ("passed", "failed", "blocked"):
+        if item["outcome"] not in OUTCOMES:
             raise ValueError(f"{criterion}: invalid outcome")
         nonempty(item["probe"], f"{criterion} probe")
 

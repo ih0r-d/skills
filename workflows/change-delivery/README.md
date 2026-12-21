@@ -226,6 +226,10 @@ brief to the verifier. Ask it to fill the `response` object, retaining the revie
 identities. Use `fresh`, `inherited` or `unknown` for context, booleans for verdict visibility and
 read-only access, and `passed`, `failed` or `blocked` for each outcome. Name the exact listed
 probe and describe what was observed, including any reason it could not run.
+Replace each template choice with one exact string. For example, `pass` is invalid.
+The client adapters supply the session ID when the response leaves it null. For manual
+ingestion provide the actual session ID. Both clients use the same verifier schema.
+Ingestion still validates every response before proposing a transition.
 
 The observation's `probe` retains both the probe and its result. The lead must
 confirm the current workspace, candidate including local changes, gates and actual evidence.
@@ -413,8 +417,9 @@ flag. Unsupported capabilities stop before reservation. There is no client fallb
 - [Codex exec](https://developers.openai.com/codex/noninteractive/) retains the original
   `tooling/team_codex.py` entry point. It uses ephemeral JSONL, requests read-only or
   workspace-write sandboxing and passes model and reasoning settings through to Codex.
-  It can use shell tools. Ensure the toolkit is readable. Workspace-write can exceed the
-  listed scope, so inspect actual changes.
+  Verification requires support for `--output-schema`. The runner saves the schema
+  alongside the request outside the workspace. Codex can use shell tools. Ensure the toolkit
+  is readable. Workspace-write can exceed the listed scope, so inspect actual changes.
 - [Claude Code print mode](https://code.claude.com/docs/en/cli-reference) requires a recent
   CLI supporting `--restricted` and [bare mode authentication](https://code.claude.com/docs/en/headless)
   (for the Anthropic API, set `ANTHROPIC_API_KEY`). It uses a new UUID, no persistence,
