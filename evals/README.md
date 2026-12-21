@@ -80,6 +80,71 @@ Fixture scores describe harness behavior only. Ignore Promptfoo token defaults. 
 budget admission, isolation, raw evidence and usage accounting with the native Codex and Claude Code
 adapters. Keep orchestration and approvals with Agent Teams.
 
+## Native verifier replay and optional rubric grading
+
+Use the same optional installation above. Run from the repository root. The fixture generator
+uses the existing fake clients and creates disposable native evidence. It accepts `passed`,
+`failed` or `blocked` followed by `codex` or `claude`. Replay never starts a native client.
+
+```sh
+trace=$(python3 -B tests/test_eval_replay.py passed codex)
+task eval:replay -- --trace "$trace"
+task eval:replay -- --trace "$trace" --mode model
+task eval:replay -- --trace "$trace" --mode hybrid
+python3 -B tests/promptfoo_replay.py
+```
+
+The last command checks eight real Promptfoo CLI runs using mocks, including expected failures.
+For an individual negative test, add `--model failing`, `--model malformed` or `--model missing`
+to the hybrid command. The default mock model is `valid`. Mocks exercise the grading pipeline
+and make no quality claims about the actual report.
+
+### Evidence boundary
+
+For existing evidence, point `--trace` at a stopped single-slice trace with its complete sibling
+`.codex-runs` directory for either client. The last verifier must be pending or followed by its
+immediate lead decision. Use a matching toolkit revision. The [provider](../tooling/promptfoo/replay.py)
+checks the contract, assignment, read-only invocation, session, response, candidate, native counters,
+proposal and recorded confirmation using the native parsers and coordinator recovery. It reads
+the original artifacts without executing the recorded command, approving anything or writing to them.
+Execution failures can lack responses. Missing confirmation, unavailable usage and budget overruns
+cannot produce a passing evaluation. Inconsistent evidence fails replay.
+
+The provider compares a digest of the evidence tree and trace before and after reading. Pin a
+previously trusted value with `--digest "$digest"`. Without a trusted external digest, consistency
+checks cannot authenticate a coordinated rewrite. Candidate identity comes from recorded evidence.
+Replay cannot prove workspace contents, actual isolation or the truth of observations.
+
+### Rubric and results
+
+- `deterministic` runs only the native verdict assertion.
+- `model` admits only a passing native verdict, then scores the report with four
+  [Promptfoo llm-rubric assertions](https://www.promptfoo.dev/docs/configuration/expected-outputs/model-graded/llm-rubric/).
+- `hybrid` reports the mandatory native assertion alongside all four rubric scores.
+  Every assertion must pass. A high average cannot cancel a failed check.
+
+The [rubrics](../tooling/promptfoo/evaluate.py) apply the [verifier role](../agents/verifier/ROLE.md)
+to instruction adherence, engineering quality of the evidence, completeness and unnecessary
+complexity. The judge receives the candidate identifier, criteria, allowed probes, boundary and
+observations. Evaluate the report only. No source tree or native event log is supplied to the judge.
+
+Keep the printed private directory with `config.json` and `results.json`. Under
+`results.results[0]`, inspect `response.metadata` for the digest, execution status, original
+proposal, lead decision, verdict, native usage and normalized verifier usage. `trace_tokens`
+already includes the verifier. Inspect `gradingResult.componentResults` for each metric, binary
+score, reason, rubric, judge configuration and `tokensUsed`. The mock reports 15 simulated
+tokens per rubric. Never add judge usage to the native allowance or infer spend from missing
+counters. A grader error signals unavailable evidence. Ignore its placeholder score.
+The [judge provider](../tooling/promptfoo/judge.mjs) requires a boolean verdict, matching 0/1
+score and nonempty reason. Missing or malformed replies fail the evaluation.
+
+Live grading requires explicit authorization for cost and disclosure of the report. Inspect
+the deterministic export first. With an approved model and corresponding `OPENAI_API_KEY` or
+`ANTHROPIC_API_KEY`, add `--live-judge --provider openai --model "$model"` or
+`--live-judge --provider anthropic --model "$model"` to a model or hybrid command.
+Use a provider-side budget limit. Hybrid can submit even a nonpassing report. The four
+rubrics run serially. Keep live execution and acceptance decisions with the lead.
+
 ## Manual skill verification
 
 Use ordinary engineering work to verify behavior. Choose an actual task or a matching case, then

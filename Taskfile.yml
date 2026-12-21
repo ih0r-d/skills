@@ -46,6 +46,12 @@ tasks:
           node_modules/.bin/promptfoo eval --config promptfooconfig.yaml --max-concurrency 1 \
           --no-cache --no-write --no-share --output "$run/results.json"
 
+  eval:replay:
+    desc: Replay a native verifier with optional Promptfoo rubric assertions
+    silent: true
+    cmds:
+      - python3 -B tooling/promptfoo/evaluate.py {{.CLI_ARGS}}
+
   eval:plan:
     desc: List pilot scenarios and prompts for manual comparisons
     cmds:
