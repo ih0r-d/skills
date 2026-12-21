@@ -91,6 +91,59 @@ stops at the limit. The helper neither starts a client nor enforces runtime sett
 Only a validated correction consumes a correction round. Zero rounds left still allows
 verification of the last fix.
 
+### Ingest an independent review
+
+Keep the lead's current trace and original brief private from untrusted edits. Send only the
+brief to the verifier. Ask it to fill the `response` object, retaining the review ID and all
+identities. Use `fresh`, `inherited` or `unknown` for context, booleans for verdict visibility and
+read-only access, and `passed`, `failed` or `blocked` for each outcome. Name the exact listed
+probe and describe what was observed, including any reason it could not run.
+
+This offline example uses synthetic evidence in a temporary directory. The Python step stands
+in for a verifier returning the filled object.
+
+```sh
+work=$(mktemp -d)
+cat > "$work/trace.json" <<'JSON'
+[{"slice":"label","from":"intake","to":"execute","dependencies":{"label":[]},
+  "completed":[],"gates":{},"corrections_before":0,"corrections_after":0,
+  "scope":"status.py","authority":"local edits","criteria":["preserve JSON"]},
+ {"slice":"label","from":"execute","to":"verify","dependencies":{"label":[]},
+  "completed":[],"gates":{},"corrections_before":0,"corrections_after":0,
+  "candidate":"rev2+tree2","changed_paths":["status.py"],"criteria":["preserve JSON"],
+  "checks":["label test"]}]
+JSON
+python3 -B tooling/team_brief.py --skill review-code --task T1 --workspace /tmp/app \
+  --base rev1 --probe 'inspect status.py' < "$work/trace.json" > "$work/brief.json"
+python3 -c '
+import json, sys
+r = json.load(sys.stdin)["response"]
+r.update(session="S2", context="fresh", prior_verdict_visible=False, read_only=True)
+r["observations"]["preserve JSON"].update(outcome="passed", probe="inspect status.py",
+                                          result="Only the text branch adds the label")
+print(json.dumps(r))
+' < "$work/brief.json" > "$work/response.json"
+python3 -B tooling/team_handoff.py --trace "$work/trace.json" --brief "$work/brief.json" \
+  --confirm S2 fresh-session launch/2 permissions/2 < "$work/response.json"
+```
+
+The example prints one proposed `verify` → `complete` row. Inspect it before appending it to
+the trace. The observation's `probe` retains both the probe and its result. The lead must
+confirm the current workspace, candidate including local changes, gates and actual evidence.
+The review ID correlates a response with a brief and verification attempt. It cannot
+authenticate a session or detect unreported changes.
+
+Supply `--confirm` only after independently checking the session ID, isolation method
+(`fresh-session` or confirmed `isolated-history`), isolation evidence reference and read-only
+evidence reference, in that order. A separate thread alone is insufficient. Missing confirmation,
+conflicting reports, unsupported isolation or a blocked observation produce `blocked`. Malformed
+or stale input fails without a transition. The helper never opens evidence references.
+
+For a failed observation, the lead can add `--correct 'preserve JSON' 'Limit label to text output'`
+to propose `execute` and consume one round. Missing edits or exhausted rounds produce `blocked`
+for lead escalation. Record the matching resolution and resume with the same count. Generate
+a new brief after resuming verification, even for the same candidate.
+
 ### Before concurrent edits
 
 - Agree on one accountable owner per deliverable. Reference the existing issue or plan for

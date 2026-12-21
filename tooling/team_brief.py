@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 
@@ -67,7 +68,20 @@ def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
         brief.pop("authority")  # Implementation grants do not transfer to the reviewer.
         brief.update(candidate=current["candidate"], changed_paths=current["changed_paths"],
                      boundary="Fresh read-only review. Report missing isolation. Do not delegate.",
-                     handoff="Return candidate, context isolation and per-criterion outcome, probe and result.")
+                     handoff="Fill response with actual session, isolation, prior verdict visibility, "
+                             "read-only status and observed results. Use only listed probes.")
+        # Distinguish a resumed review even if the candidate is unchanged.
+        attempt = sum(row["slice"] == name and row["to"] == "verify" for row in trace)
+        identity = json.dumps([attempt, brief], sort_keys=True, separators=(",", ":"))
+        brief["response"] = {
+            "review_id": hashlib.sha256(identity.encode()).hexdigest(),
+            "task": task, "workspace": workspace, "slice": name, "candidate": current["candidate"],
+            "session": None, "context": None, "prior_verdict_visible": None, "read_only": None,
+            "observations": {
+                key: {"candidate": current["candidate"], "outcome": None, "probe": None, "result": None}
+                for key in brief["criteria"]
+            },
+        }
     else:
         brief.update(boundary="Edit only within scope and authority. Do not delegate.",
                      handoff="Return candidate, changed paths, observed checks and open issues.")
