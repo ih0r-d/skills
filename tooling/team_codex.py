@@ -40,7 +40,7 @@ def invocation(brief, workspace, write):
         f"Invoke ${brief['skill']} using {ROOT / brief['skill_path']}. "
         "Follow the brief's boundary. Do not delegate or inspect lead files. "
         "Return ONLY the filled response object as JSON. Leave session null if present. "
-        "Report any missing isolation, evidence or authority honestly.\n" + json.dumps(brief)
+        "Report missing evidence or authority honestly. Verifiers must report isolation gaps.\n" + json.dumps(brief)
     )
     return command + ["-"], prompt.encode(), {"sandbox": sandbox, "ephemeral": True}
 

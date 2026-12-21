@@ -49,6 +49,7 @@ class DelegationFixture(unittest.TestCase):
             response["observations"]["label"].update(outcome="passed", probe="inspect", result="present")
         else:
             response.update(candidate="rev", changed_paths=["app.py"], evidence="added label")
+            response["criterion_probes"]["label"] = ["inspect"]
             response["checks"]["inspect"].update(candidate="rev", outcome="passed", result="present")
         return response
 

@@ -11,7 +11,7 @@ import sys
 import skills
 from team_brief import CONTRACT, prepare_brief
 from team_execution import CLIENTS, attempt_path, check_files, check_usage, decode, evidence_root, execute, history
-from team_handoff import advance, ingest, proposal
+from team_handoff import CANDIDATE_REQUIRED, advance, ingest, proposal
 from workflow_contracts import load_contract, nonempty, record, validate_trace
 
 
@@ -143,8 +143,7 @@ def run(path, *, max_delegations, token_allowance, delegation=None, authorize=No
                     reason = "transition approval"
                     if state == "verify" and confirmation is None:
                         reason = "independence confirmation"
-                    elif (state == "execute" and candidate is None and row.get("candidate")
-                          and not pending["response"]["issues"]):
+                    elif row.get("blocker", {}).get("cause") == CANDIDATE_REQUIRED:
                         reason = "candidate confirmation"
                     return dict(summary, status="paused", reason=reason, proposal=row)
                 approve = candidate = confirmation = correction = None

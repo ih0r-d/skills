@@ -273,6 +273,17 @@ class BoundedTests(MultiClientFixture):
         self.assertEqual((resumed["delegations"], resumed["remaining_tokens"]), (3, 10))
         self.assertEqual(self.run_client.call_count, 3)
 
+    def test_missing_evidence_is_not_a_candidate_confirmation_pause(self):
+        response = self.response()
+        response["criterion_probes"]["label"] = []
+        response["notes"]["lead"] = ["confirm label"]
+        self.override["structured_output"] = response
+        stopped = self.launch_next(self.implementation)
+        self.assertEqual(stopped["reason"], "transition approval")
+        self.assertEqual(stopped["proposal"]["blocker"]["cause"], "missing required evidence: label")
+        self.assertEqual(self.loop(candidate="rev")["proposal"]["to"], "blocked")
+        self.run_client.assert_called_once()
+
     def test_changed_response_cannot_be_approved(self):
         attempt = self.launch_next(self.implementation)
         approval = self.loop(candidate="rev")["proposal"]["proposal_id"]

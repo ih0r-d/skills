@@ -12,8 +12,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tooling"))
 
-from team_brief import prepare_brief
-from team_handoff import advance, ingest
+from team_brief import attempt_id, prepare_brief
+from team_handoff import advance, check_brief, ingest
 
 
 class HandoffTests(unittest.TestCase):
@@ -35,6 +35,7 @@ class HandoffTests(unittest.TestCase):
         brief = prepare_brief(self.trace, **(self.options | {"skill": "implement", "probes": ["unit"]}))
         response = copy.deepcopy(brief["response"])
         response.update(candidate=revision, changed_paths=["status.py"], evidence="private diff")
+        response["criterion_probes"] = {key: ["unit"] for key in brief["criteria"]}
         response["checks"]["unit"].update(candidate=revision, outcome="passed", result="private test")
         return brief, response
 
@@ -104,6 +105,83 @@ class HandoffTests(unittest.TestCase):
             row = ingest(self.trace, brief, response, candidate="rev1")
             self.assertEqual(row["to"], "blocked")
             self.assertEqual(row["corrections_after"], 0)
+
+    def test_notes_preserve_confirmation_and_independent_review(self):
+        self.trace.pop()
+        brief, response = self.execution()
+        notes = dict(limitations=["private optional platform untested"],
+                     lead=["private base and isolation confirmation"],
+                     verifier=["private independent check"])
+        response["notes"] = notes
+        pending = ingest(self.trace, brief, response)
+        self.assertEqual(pending["blocker"]["cause"], "candidate confirmation required")
+        row = ingest(self.trace, brief, response, candidate="rev1")
+        self.assertEqual(row["to"], "verify")
+        self.assertEqual(row["implementation"]["notes"], notes)
+        self.trace.append(row)
+        review, report = self.review_result()
+        self.assertNotIn("private", json.dumps(review))
+        self.assertEqual(ingest(self.trace, review, report)["to"], "blocked")
+
+    def test_notes_cannot_waive_defects_or_missing_acceptance_evidence(self):
+        self.trace.pop()
+        brief, response = self.execution()
+        response["notes"]["limitations"] = ["unit is optional"]
+        for change, cause in (
+            ({"issues": ["JSON output is invalid"]}, "unresolved implementation issues"),
+            ({"criterion_probes": {"label": ["unit"], "JSON": []}}, "missing required evidence: JSON"),
+            ({"checks": {"unit": response["checks"]["unit"] | {"outcome": "failed"}}}, "checks did not pass"),
+            ({"checks": {"unit": response["checks"]["unit"] | {"outcome": "blocked"}}}, "checks did not pass"),
+        ):
+            with self.subTest(change=change):
+                row = ingest(self.trace, brief, response | change, candidate="rev1")
+                self.assertEqual(row["to"], "blocked")
+                self.assertIn(cause, row["blocker"]["cause"])
+
+    def test_reject_malformed_classification_and_evidence_links(self):
+        self.trace.pop()
+        brief, response = self.execution()
+        for change in ({"issues": [{"blocking": False, "text": "broken"}]},
+                       {"notes": response["notes"] | {"waived": []}},
+                       {"notes": response["notes"] | {"lead": "approved"}},
+                       {"notes": response["notes"] | {"limitations": [" "]}},
+                       {"criterion_probes": {"label": ["unit"]}},
+                       {"criterion_probes": {"label": ["unit"], "JSON": ["invented"]}},
+                       {"checks": {}}, {"evidence": ""}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                ingest(self.trace, brief, response | change, candidate="rev1")
+        del response["notes"], response["criterion_probes"]
+        with self.assertRaises(ValueError):
+            ingest(self.trace, brief, response, candidate="rev1")
+
+    def test_legacy_matches_pilot_issues_stay_blocking(self):
+        # Synthetic pre-change assignment. Never load or edit the live pilot.
+        self.trace.pop()
+        self.trace[0].update(scope="after.py", criteria=["filter before limiting and handle nonpositive limits"])
+        probe = "python3 -B -m unittest -v test_first_matches.FirstMatchesTests.test_limits_matching_items_at_the_start"
+        brief = prepare_brief(self.trace, **(self.options | dict(skill="implement", probes=[probe])))
+        template = brief.pop("response")
+        brief["handoff"] = ("Fill response with candidate, changed paths, evidence and issues. "
+                            "For each probe report passed, failed or blocked and the observed result.")
+        del template["notes"], template["criterion_probes"]
+        template["execution_id"] = attempt_id(self.trace, brief)
+        brief["response"] = template
+        issues = [
+            "The authorized test does not exercise nonpositive limits or leading nonmatches. "
+            "Those cases were verified by source inspection only.",
+            "Workspace isolation and base revision were not independently verified within the authorized commands.",
+        ]
+        response = template | dict(candidate="blob", changed_paths=["after.py"], issues=issues,
+                                   evidence="Inspected prefix filtering and nonpositive guard.",
+                                   checks={probe: dict(candidate="blob", outcome="passed", result="Ran 1 test. OK")})
+        row = ingest(self.trace, brief, response, candidate="blob")
+        self.assertEqual(row["to"], "blocked")
+        self.assertEqual(row["implementation"]["issues"], issues)
+        self.assertNotIn("notes", row["implementation"])
+        with self.assertRaises(ValueError):
+            ingest(self.trace, brief, response | {"notes": {}}, candidate="blob")
+        with self.assertRaises(ValueError):
+            check_brief(self.trace, brief)
 
     def test_interrupted_correction_requires_new_attempt_and_revision(self):
         fix = ingest(self.trace, *self.review_result("failed"), confirmation=self.confirm, correction=self.fix)

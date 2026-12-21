@@ -105,14 +105,21 @@ def prepare_brief(trace, *, skill, probes, task=None, workspace=None, base=None,
         }
     else:
         brief.update(boundary="Edit only within scope and authority. Do not delegate.",
-                     handoff="Fill response with candidate, changed paths, evidence and issues. "
-                             "For each probe report passed, failed or blocked and the observed result.")
+                     handoff="Report candidate, changed paths and evidence. For each probe report passed, "
+                             "failed or blocked and the observed result. In criterion_probes list the "
+                             "exact probes supporting each criterion. Leave [] for missing evidence. "
+                             "Put unresolved defects, ambiguity and missing required evidence in issues. "
+                             "Use notes only for optional coverage limitations, lead duties (base, "
+                             "candidate and isolation confirmation) or independent verifier duties. "
+                             "Do not attest to external isolation or independence.")
         if correction:
             brief["correction"] = correction
         brief["response"] = {
             "execution_id": attempt_id(trace, brief), "task": task, "workspace": workspace,
             "slice": name, "base": base, "authority": plan["authority"], "candidate": None,
             "changed_paths": [], "evidence": None, "issues": [],
+            "notes": {"limitations": [], "lead": [], "verifier": []},
+            "criterion_probes": {key: [] for key in brief["criteria"]},
             "checks": {probe: {"candidate": None, "outcome": None, "result": None} for probe in probes},
         }
     return brief
