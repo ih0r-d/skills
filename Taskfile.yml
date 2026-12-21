@@ -36,6 +36,12 @@ tasks:
     cmds:
       - python3 -B tooling/eval_pilot.py {{.CLI_ARGS}}
 
+  eval:prepare:
+    desc: Prepare a fresh disposable pilot workspace from pinned local commits
+    silent: true
+    cmds:
+      - python3 -B tooling/eval_pilot.py prepare {{.CLI_ARGS}}
+
   format:markdown:
     desc: Format Markdown files
     cmds:

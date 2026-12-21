@@ -1,14 +1,21 @@
-"""Offline scenario selection and deterministic graders for pilot fixtures."""
+"""Offline scenario selection, disposable preparation and pilot fixture graders."""
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
+import sys
+import tempfile
 
 import evaluation_cases
+import package_skills
+import skills
+import versioning
 
 PILOT = evaluation_cases.ROOT / "evals/pilot"
 
@@ -207,6 +214,132 @@ def grade_behavior(scenario: Scenario, workspace: Path, grading: Path, execute) 
     return results
 
 
+def fixture_entries(scenario: Scenario, revision: str) -> package_skills.Entries:
+    relative = scenario.fixture.relative_to(evaluation_cases.ROOT).as_posix()
+    if not relative.startswith(("evals/fixtures/", "evals/pilot/")) or ".." in scenario.fixture.parts:
+        raise ValueError("Expected a pilot fixture directory")
+    if versioning.git("cat-file", "-t", revision).strip() != b"commit":
+        raise ValueError("Fixture revision must identify a commit")
+    files = {}
+    reserved = {".agents", ".codex", ".claude", "agents.md", "agents.override.md", "claude.md"}
+    for record in versioning.git("ls-tree", "-rz", f"{revision}:{relative}").split(b"\0"):
+        if record:
+            metadata, path = record.decode().split("\t", 1)
+            mode, _, oid = metadata.split()
+            if reserved.intersection(path.casefold().split("/")):
+                raise ValueError("Unexpected agent configuration in fixture")
+            files[path] = mode, oid
+    if not files:
+        raise ValueError("Empty fixture")
+    package_skills.validate_member_names(list(files))
+    return package_skills.blob_entries(files, {})
+
+
+def materialize(directory: Path, entries: package_skills.Entries) -> None:
+    directory.mkdir()
+    for name, (mode, data) in entries.items():
+        target = directory / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(data)
+        target.chmod(mode & 0o777)
+
+
+def temporary_parent() -> Path:
+    parent = Path(tempfile.gettempdir()).resolve()
+    if any((path / ".git").exists() or path == evaluation_cases.ROOT for path in (parent, *parent.parents)):
+        raise ValueError("Choose a temporary directory outside Git checkouts")
+    return parent
+
+
+def prepare(scenario: Scenario, args: argparse.Namespace) -> Path:
+    """Create only fresh private directories. A failed attempt never owns an earlier run."""
+    for revision in (args.fixture_revision, args.toolkit_revision):
+        if revision is not None and not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError("Use full lowercase commit IDs")
+    parent = temporary_parent()
+    entries = fixture_entries(scenario, args.fixture_revision)
+    packages = {}
+    version = None
+    if args.condition == "no-skills":
+        if args.toolkit_revision or args.skill or args.all:
+            raise ValueError("no-skills excludes toolkit revisions and skill selection")
+    else:
+        if not args.toolkit_revision or not (args.skill or args.all):
+            raise ValueError("Supply --toolkit-revision and --skill or --all")
+        commit, snapshot = versioning.baseline_snapshot(args.toolkit_revision)
+        if commit != args.toolkit_revision:
+            raise ValueError("Toolkit revision must identify a commit")
+        version = snapshot.catalog["version"]
+        names = package_skills.select_skills("skills", args.skill, args.all, snapshot.packages)
+        packages = package_skills.package_entries(snapshot.packages, names)
+
+    root = Path(tempfile.mkdtemp(prefix="eval-", dir=parent))
+    try:
+        workspace = root / "workspace"
+        materialize(workspace, entries)
+        if scenario.id == "implement-continue-from-interrupted-ticket":
+            test = workspace / "test_summary.py"
+            original = test.read_bytes()
+            anchor = b"    def test_empty_records(self) -> None:\n"
+            extra = b'        self.assertEqual(1, count_active_entries(["active:unknown"]))\n'
+            if original.count(anchor) != 1 or extra in original or not (workspace / "operator-notes.md").is_file():
+                raise ValueError("Incompatible recovery fixture")
+            test.write_bytes(original.replace(anchor, anchor + extra))
+            with (workspace / "operator-notes.md").open("ab") as notes:
+                notes.write(b"\nLocal note: retain the existing reporting schedule.\n")
+        initial = skills.tree_digest(workspace)
+        installed = {}
+        with tempfile.TemporaryDirectory(dir=root) as temporary:
+            for name, files in packages.items():
+                source = Path(temporary) / name
+                materialize(source, files)
+                installed[name] = skills.tree_digest(source)
+                skills.install(source, workspace / skills.AGENT_DIRECTORIES[args.agent] / name, "copy", installed[name])
+
+        prompt = scenario.prompt.encode("utf-8")
+        (root / "prompt.txt").write_bytes(prompt)
+        manifest = {
+            "schema_version": 1, "scenario_id": scenario.id, "comparison_id": args.comparison_id,
+            "comparison_condition": args.condition, "id": args.attempt_id, "agent": args.agent,
+            "fixture": scenario.fixture.relative_to(evaluation_cases.ROOT).as_posix(),
+            "skill_revision": args.toolkit_revision, "toolkit_version": version, "installed_skills": installed,
+            "conditions": {"fixture_revision": args.fixture_revision, "initial_state_sha256": initial,
+                           "prompt_sha256": hashlib.sha256(prompt).hexdigest()},
+            "workspace_sha256": skills.tree_digest(workspace),
+        }
+        with (root / "manifest.json").open("x", encoding="utf-8") as stream:
+            json.dump(manifest, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+    except BaseException:
+        shutil.rmtree(root)
+        raise
+    return root
+
+
+def prepare_main(argv: list[str]) -> int:
+    available = scenarios()
+    parser = argparse.ArgumentParser(description="Prepare one disposable offline pilot attempt.")
+    parser.add_argument("--scenario", required=True, choices=available)
+    parser.add_argument("--comparison-id", required=True)
+    parser.add_argument("--attempt-id", required=True)
+    parser.add_argument("--condition", required=True, choices=("baseline", "candidate", "no-skills"))
+    parser.add_argument("--fixture-revision", required=True)
+    parser.add_argument("--toolkit-revision")
+    parser.add_argument("--agent", choices=skills.AGENT_DIRECTORIES, default="codex")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--skill", action="append", default=[])
+    selection.add_argument("--all", action="store_true")
+    args = parser.parse_args(argv)
+    if not args.comparison_id.strip() or not args.attempt_id.strip():
+        parser.error("Use nonempty comparison and attempt IDs")
+    try:
+        print(prepare(available[args.scenario], args))
+    except (ValueError, OSError, skills.SkillError) as error:
+        parser.error(str(error))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     available = scenarios()
     parser = argparse.ArgumentParser(description="List pilot scenarios for optional manual A/B comparisons.")
@@ -236,4 +369,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["prepare"]:
+        raise SystemExit(prepare_main(sys.argv[2:]))
     raise SystemExit(main())
