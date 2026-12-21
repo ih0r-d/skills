@@ -11,13 +11,16 @@ import tempfile
 from pathlib import Path
 
 import skills
-from team_brief import CONTRACT, prepare_brief
+from team_brief import CONTRACT, attempt_id, prepare_brief
 from workflow_contracts import (
     check_observation_records, load_contract, nonempty, record, text_set, validate_trace,
 )
 
 
-def check_brief(trace, brief):
+CANDIDATE_REQUIRED = "candidate confirmation required"
+
+
+def check_brief(trace, brief, *, replay=False):
     record(brief, "brief")
     settings = record(brief.get("settings"), "settings")
     expected = prepare_brief(
@@ -25,6 +28,14 @@ def check_brief(trace, brief):
         base=brief.get("base"), probes=brief.get("probes"), model=settings.get("model"),
         reasoning_effort=settings.get("reasoning_effort"), remaining_tokens=brief.get("remaining_tokens"),
     )
+    # Reconstruct the exact historical assignment for ingestion only. Never downgrade a new response.
+    if replay and expected["state"] == "execute" and "notes" not in record(brief.get("response"), "response"):
+        template = expected.pop("response")
+        expected["handoff"] = ("Fill response with candidate, changed paths, evidence and issues. "
+                               "For each probe report passed, failed or blocked and the observed result.")
+        del template["notes"], template["criterion_probes"]
+        template["execution_id"] = attempt_id(trace, expected)
+        expected["response"] = template
     if brief != expected:
         raise ValueError("expected the current delegation brief")
     return expected["response"]
@@ -101,12 +112,27 @@ def implementation_row(row, brief, response, candidate):
     row.update(candidate=revision, changed_paths=response["changed_paths"], checks=results,
                implementation={k: response[k] for k in ("execution_id", "task", "workspace", "base",
                                                         "evidence", "issues")})
+    missing = []
+    if "notes" in response:
+        notes = record(response["notes"], "notes", {"limitations", "lead", "verifier"})
+        for key, entries in notes.items():
+            text_set(entries, key)
+        coverage = record(response["criterion_probes"], "criterion_probes", set(brief["criteria"]))
+        for criterion, probes in coverage.items():
+            cited = text_set(probes, criterion)
+            if not cited <= checks.keys():
+                raise ValueError(f"{criterion}: unauthorized evidence probe")
+            if not cited:
+                missing.append(criterion)
+        row["implementation"].update(notes=notes, criterion_probes=coverage)
     if issues:
         cause = "unresolved implementation issues"
     elif failed:
         cause = "checks did not pass: " + ", ".join(failed)
+    elif missing:
+        cause = "missing required evidence: " + ", ".join(missing)
     elif candidate is None:
-        cause = "candidate confirmation required"
+        cause = CANDIDATE_REQUIRED
     else:
         row.update(to="verify")
         return
@@ -115,7 +141,7 @@ def implementation_row(row, brief, response, candidate):
 
 def ingest(trace, brief, response, *, confirmation=None, correction=None, candidate=None):
     """Propose a single row for the lead to inspect and record."""
-    template = check_brief(trace, brief)
+    template = check_brief(trace, brief, replay=True)
     record(response, "response", set(template))
     state = brief["state"]
     fields = ("execution_id", "base", "authority") if state == "execute" else ("review_id", "candidate")

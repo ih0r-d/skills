@@ -105,6 +105,19 @@ an outcome (`passed`, `failed` or `blocked`) and an observed result. For an inte
 edits, leave the candidate fields null, list no paths, explain the interruption in issues and
 evidence, and mark each check blocked.
 
+Keep unresolved defects, ambiguous concerns and missing required evidence in `issues`.
+In `criterion_probes`, cite the exact listed probes supporting each criterion. An empty
+list blocks verification. Unknown probes or omitted criteria invalidate the response.
+Every listed check must still pass on the same candidate. The lead must check that the
+cited results actually demonstrate each requirement.
+
+Use `notes.limitations` for optional coverage gaps, `notes.lead` for external confirmation
+of the base, candidate and isolation, and `notes.verifier` for independent review duties.
+These arrays contain informational strings. They never satisfy a check or grant approval.
+The lead retains them with the implementation evidence and keeps them out of the review
+brief. Historical briefs retain their original shape for ingestion. Every historical
+issue still blocks advancement. Generate a new brief for any new launch.
+
 After checking the actual diff, authority, gates and check results, pass the independently
 confirmed revision as `--candidate`. A mismatch, stale attempt or malformed response fails
 without a row. Missing confirmation, open issues or unsuccessful checks propose `blocked`.
@@ -174,14 +187,15 @@ cat > "$work/trace.json" <<'JSON'
   "scope":"status.py","authority":"local edits","criteria":["preserve JSON"]}]
 JSON
 python3 -B tooling/team_brief.py --skill implement --task T1 --workspace /tmp/app \
-  --base rev1 --probe 'label test' < "$work/trace.json" > "$work/implement.json"
+  --base rev1 --probe 'JSON regression test' < "$work/trace.json" > "$work/implement.json"
 python3 -c '
 import json, sys
 r = json.load(sys.stdin)["response"]
 r.update(candidate="rev2+tree2", changed_paths=["status.py"], issues=[],
          evidence="Added the label to the text formatter in status.py")
-r["checks"]["label test"].update(candidate=r["candidate"], outcome="passed",
-                                 result="Text snapshot matched")
+r["criterion_probes"]["preserve JSON"] = ["JSON regression test"]
+r["checks"]["JSON regression test"].update(candidate=r["candidate"], outcome="passed",
+                                           result="JSON snapshot matched")
 print(json.dumps(r))
 ' < "$work/implement.json" > "$work/changes.json"
 record_fixture_transition verify "$work/changes.json" --brief "$work/implement.json" --candidate rev2+tree2
@@ -283,6 +297,25 @@ their saved requests and responses. Counts include reserved attempts. Unknown us
 leaves the balance unknown. A larger token allowance cannot restore a spent balance.
 The allowance controls admission and a client can overrun it. The delegation ceiling
 is a lead input on each call. The loop does not schedule slices or persist policy.
+
+### Next single-file pilot fixture
+
+Use a fresh disposable repository with the `first_matches` stub in `after.py` and an
+unchanged copy of [the existing tests](../../evals/fixtures/code-review/test_first_matches.py).
+Allow edits only to `after.py`. Require input-order prefix matching across the full input,
+truncation after filtering and an empty list for nonpositive limits. Use two criteria
+so the verifier can cite one probe per criterion. The first covers leading matches and
+zero. The second covers interleaved matches in input order, truncation and negative limits.
+Authorize both commands below for both roles.
+
+```sh
+python3 -B -m unittest -v test_first_matches
+python3 -B -c 'from after import first_matches as f; import unittest; t = unittest.TestCase(); t.assertEqual(f(["x", "az", "b", "aa", "ab"], "a", 2), ["az", "aa"]); t.assertEqual(f(["a"], "a", -1), [])'
+```
+
+Also authorize source inspection and `git hash-object after.py` for candidate identity.
+The lead checks the base, diff, unchanged tests and candidate hash independently and
+confirms verifier isolation and read-only permissions from session and workspace evidence.
 
 ### Coordinate one step
 
