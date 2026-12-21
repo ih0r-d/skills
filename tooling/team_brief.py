@@ -13,6 +13,15 @@ from workflow_contracts import PLAN_FIELDS, ROOT, load_contract, nonempty, text_
 CONTRACT = ROOT / "workflows/change-delivery/contract.json"
 
 
+def attempt_id(trace, brief):
+    state = brief["state"]
+    attempt = sum(row["slice"] == brief["slice"] and row["to"] == state for row in trace)
+    identity = [attempt, brief]
+    if state == "execute":
+        identity.append(trace[-1]["gates"])
+    return hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
                   reasoning_effort=None, remaining_tokens=None):
     """Use the last transition's slice. Never forward the raw trace to the delegate."""
@@ -39,12 +48,16 @@ def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
     name = current["slice"]
     plan = {}
     correction = None
+    implementation = None
     for row in trace:
         if row["slice"] != name:
             continue
         if row["to"] == "plan" and row["from"] == "execute":
             plan.clear()
+            implementation = None
             correction = None
+        if row["from"] == "execute" and "implementation" in row:
+            implementation = row["implementation"]
         for field in sorted(PLAN_FIELDS):
             if field in row:
                 plan[field] = row[field]
@@ -64,17 +77,18 @@ def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
         "remaining_tokens": remaining_tokens,
         "corrections_left": contract["correction_limit"] - current["corrections_after"],
     }
+    if implementation is not None:
+        for field in ("task", "workspace", "base"):
+            if not isinstance(implementation, dict) or implementation.get(field) != brief[field]:
+                raise ValueError(f"{field} differs from the implementation handoff")
     if state == "verify":
         brief.pop("authority")  # Implementation grants do not transfer to the reviewer.
         brief.update(candidate=current["candidate"], changed_paths=current["changed_paths"],
                      boundary="Fresh read-only review. Report missing isolation. Do not delegate.",
                      handoff="Fill response with actual session, isolation, prior verdict visibility, "
                              "read-only status and observed results. Use only listed probes.")
-        # Distinguish a resumed review even if the candidate is unchanged.
-        attempt = sum(row["slice"] == name and row["to"] == "verify" for row in trace)
-        identity = json.dumps([attempt, brief], sort_keys=True, separators=(",", ":"))
         brief["response"] = {
-            "review_id": hashlib.sha256(identity.encode()).hexdigest(),
+            "review_id": attempt_id(trace, brief),
             "task": task, "workspace": workspace, "slice": name, "candidate": current["candidate"],
             "session": None, "context": None, "prior_verdict_visible": None, "read_only": None,
             "observations": {
@@ -84,9 +98,16 @@ def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
         }
     else:
         brief.update(boundary="Edit only within scope and authority. Do not delegate.",
-                     handoff="Return candidate, changed paths, observed checks and open issues.")
+                     handoff="Fill response with candidate, changed paths, evidence and issues. "
+                             "For each probe report passed, failed or blocked and the observed result.")
         if correction:
             brief["correction"] = correction
+        brief["response"] = {
+            "execution_id": attempt_id(trace, brief), "task": task, "workspace": workspace,
+            "slice": name, "base": base, "authority": plan["authority"], "candidate": None,
+            "changed_paths": [], "evidence": None, "issues": [],
+            "checks": {probe: {"candidate": None, "outcome": None, "result": None} for probe in probes},
+        }
     return brief
 
 
