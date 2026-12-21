@@ -136,6 +136,53 @@ Tree digests cover relative paths, bytes and executable bits. The manifest recor
 digests and the exact UTF-8 prompt hash. Changing the planner can change the prompt even
 with the same fixture commit. Check these identities before a matched run.
 
+### Independent grading and evidence
+
+Stop all workspace writers first. Pass the directory printed by `eval:prepare`. For the
+separate historical Agent Teams contract, pass a standalone directory containing only the
+exported `status.py` candidate. It has eight checks covering default and explicit JSON,
+supplied and empty labels, plain and labeled text, invalid format and help.
+
+```sh
+task eval:grade -- "$attempt" --image "$image_id"
+task eval:grade -- "$status_export" --team-status --image "$image_id"
+task eval:grade -- "$attempt" --interrupted
+task eval:grade -- "$archive" --verify
+```
+
+Execution requires a trusted local Docker daemon at `/var/run/docker.sock` and an explicitly
+selected local Linux image ID (`sha256:` and 64 lowercase hex digits). Use a credential-free
+image with no declared volumes, a shell, GNU timeout, head and Python 3 or a Java 11+ JDK
+as appropriate. Use this boundary only where approved for the candidate's trust level.
+The command never pulls images. Each probe runs unprivileged in a fresh container with
+network disabled, a read-only filesystem, bounded temporary storage and resource limits.
+Only staged probe inputs are mounted read-only. Without isolation, executable grading is
+blocked. There is no host execution fallback.
+
+The five editable pilot scenarios reuse the existing probes. Grading rebuilds the pinned
+preparation and checks its manifest before comparing the stopped workspace with that
+baseline. Keep the original manifest under evaluator control. Only the single editable
+file's contents may change. The grader compares full POSIX permission bits on prepared
+files and directories, including the editable file. Missing, unexpected, redirected and unauthorized paths are recorded
+separately. The historical export checks only the supplied directory. Filesystem evidence
+cannot establish earlier activity or process compliance. Read-only reviews require a reviewer.
+
+Read the printed JSON summary even on a nonzero exit. The Python command returns 0 for
+passed, 1 for failed, 2 for blocked or invalid input and 130 for interruption. Task may
+wrap exit codes. Each attempt creates a new private temporary archive. Preserve it before
+temporary storage expires. It contains the candidate copy when available, its SHA-256,
+the file inventory, structured checks and a result fragment in `data/result.json`.
+Use its acceptance counts only for the measured artifact checks. Assess process separately
+and keep scope independent. Interrupted captures retain partial checks without claiming
+complete acceptance. If copying stops before the candidate hash is confirmed, the archive
+keeps the observed inventory and omits the partial copy and candidate hash.
+Use `--interrupted` for a stopped session without executing probes.
+
+`--verify` recomputes the archived data tree digest against the sibling `SHA256` file
+and checks captured candidate bytes against both the reported hash and inventory without
+running the candidate. Keep a trusted copy of the digest separately to detect
+replacement of both files and checksum. Verification covers the archived snapshot only.
+
 ### Workflow comparisons
 
 Choose the baseline, fixture revision and rubric before starting.
