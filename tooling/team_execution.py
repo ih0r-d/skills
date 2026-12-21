@@ -158,7 +158,9 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
             raise ValueError("only implementers require --allow-write")
         permission = "workspace-write" if write else "read-only"
         needed = {"fresh-session", "structured-response", permission, *brief["settings"], *required}
-        missing = needed - adapter.CAPABILITIES
+        attach_schema = None if write else getattr(adapter, "attach_review_schema", None)
+        capabilities = adapter.CAPABILITIES | {"json-schema"} if attach_schema else adapter.CAPABILITIES
+        missing = needed - capabilities
         if missing:
             raise ValueError(f"{client} unsupported capabilities: {sorted(missing)}")
         command, prompt, controls = adapter.invocation(brief, workspace, write)
@@ -167,6 +169,8 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
             return dict(permission=permission, required=sorted(needed))
         run.parent.mkdir(mode=0o700, exist_ok=True)
         run.mkdir(mode=0o700)
+        if attach_schema:
+            attach_schema(command, brief, run)
         save(run / "request.json", {"client": client, "command": command, "brief": brief,
                                     "timeout": timeout, "required": sorted(needed)})
         report = dict(client=client, permission=permission, controls=controls, fresh_requested=True,

@@ -8,9 +8,40 @@ import json
 import sys
 
 import skills
-from workflow_contracts import PLAN_FIELDS, ROOT, load_contract, nonempty, text_set, validate_trace
+from workflow_contracts import OUTCOMES, PLAN_FIELDS, ROOT, load_contract, nonempty, text_set, validate_trace
 
 CONTRACT = ROOT / "workflows/change-delivery/contract.json"
+REVIEW_CONTEXTS = ("fresh", "inherited", "unknown")
+
+
+def schema(value, field=None):
+    """Derive the output shape from the brief. Handoff ingestion checks semantics."""
+    if isinstance(value, dict):
+        return {"type": "object", "additionalProperties": False, "required": list(value),
+                "properties": {key: schema(item, key) for key, item in value.items()}}
+    if isinstance(value, list):
+        return {"type": "array", "items": {"type": "string"}}
+    if field in ("prior_verdict_visible", "read_only"):
+        return {"type": "boolean"}
+    if value is None and field in ("session", "candidate"):
+        return {"type": ["string", "null"]}
+    return {"type": "string"}
+
+
+def response_schema(brief):
+    """Use the same verifier constraints for inline and file-based client schemas."""
+    result = schema(brief["response"])
+    if brief["state"] == "verify":
+        fields = result["properties"]
+        fields["context"]["enum"] = list(REVIEW_CONTEXTS)
+        for key in ("review_id", "task", "workspace", "slice", "candidate"):
+            fields[key]["enum"] = [brief["response"][key]]
+        for observation in fields["observations"]["properties"].values():
+            properties = observation["properties"]
+            properties["candidate"]["enum"] = [brief["candidate"]]
+            properties["outcome"]["enum"] = list(OUTCOMES)
+            properties["probe"]["enum"] = brief["probes"]
+    return result
 
 
 def attempt_id(trace, brief):
@@ -92,14 +123,21 @@ def prepare_brief(trace, *, skill, probes, task=None, workspace=None, base=None,
         brief.pop("authority")  # Implementation grants do not transfer to the reviewer.
         brief.update(candidate=current["candidate"], changed_paths=current["changed_paths"],
                      boundary="Fresh read-only review. Report missing isolation. Do not delegate.",
-                     handoff="Fill response with actual session, isolation, prior verdict visibility, "
-                             "read-only status and observed results. Use only listed probes.")
+                     handoff="Fill every response field, preserving assignment strings and candidate. "
+                             "Use your actual nonempty session ID or null for the runner to supply it. "
+                             f"Choose one context string: {', '.join(REVIEW_CONTEXTS)}. "
+                             "Use JSON booleans for prior_verdict_visible and read_only. "
+                             "For each criterion replace the outcome placeholder with exactly one "
+                             f"string: {', '.join(OUTCOMES)}. Copy one exact listed probe and "
+                             "give a nonempty observed result string.")
         brief["response"] = {
             "review_id": attempt_id(trace, brief),
             "task": task, "workspace": workspace, "slice": name, "candidate": current["candidate"],
-            "session": None, "context": None, "prior_verdict_visible": None, "read_only": None,
+            "session": None, "context": " | ".join(REVIEW_CONTEXTS),
+            "prior_verdict_visible": None, "read_only": None,
             "observations": {
-                key: {"candidate": current["candidate"], "outcome": None, "probe": None, "result": None}
+                key: {"candidate": current["candidate"], "outcome": " | ".join(OUTCOMES),
+                      "probe": None, "result": None}
                 for key in brief["criteria"]
             },
         }

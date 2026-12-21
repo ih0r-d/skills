@@ -11,9 +11,9 @@ import tempfile
 from pathlib import Path
 
 import skills
-from team_brief import CONTRACT, attempt_id, prepare_brief
+from team_brief import CONTRACT, REVIEW_CONTEXTS, attempt_id, prepare_brief
 from workflow_contracts import (
-    check_observation_records, load_contract, nonempty, record, text_set, validate_trace,
+    OUTCOMES, check_observation_records, load_contract, nonempty, record, text_set, validate_trace,
 )
 
 
@@ -35,6 +35,15 @@ def check_brief(trace, brief, *, replay=False):
                                "For each probe report passed, failed or blocked and the observed result.")
         del template["notes"], template["criterion_probes"]
         template["execution_id"] = attempt_id(trace, expected)
+        expected["response"] = template
+    if replay and expected["state"] == "verify" and brief != expected:
+        template = expected.pop("response")
+        expected["handoff"] = ("Fill response with actual session, isolation, prior verdict visibility, "
+                               "read-only status and observed results. Use only listed probes.")
+        template["review_id"] = attempt_id(trace, expected)
+        template["context"] = None
+        for observation in template["observations"].values():
+            observation["outcome"] = None
         expected["response"] = template
     if brief != expected:
         raise ValueError("expected the current delegation brief")
@@ -58,7 +67,7 @@ def read_observations(brief, response):
 
 def independence_gap(response, confirmation):
     session = nonempty(response["session"], "session")
-    if response["context"] not in ("fresh", "inherited", "unknown"):
+    if response["context"] not in REVIEW_CONTEXTS:
         raise ValueError("unsupported context")
     for field in ("prior_verdict_visible", "read_only"):
         if type(response[field]) is not bool:
@@ -104,7 +113,7 @@ def implementation_row(row, brief, response, candidate):
         if item["candidate"] != revision:
             raise ValueError(f"{probe}: stale check")
         outcome = item["outcome"]
-        if outcome not in ("passed", "failed", "blocked") or (revision is None and outcome != "blocked"):
+        if outcome not in OUTCOMES or (revision is None and outcome != "blocked"):
             raise ValueError(f"{probe}: invalid check outcome")
         if outcome != "passed":
             failed.append(probe)

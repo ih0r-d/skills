@@ -6,27 +6,13 @@ import json
 import re
 import uuid
 
-from team_brief import ROOT
+from team_brief import ROOT, response_schema
 from team_execution import account, decode
 from workflow_contracts import nonempty, record
 
 CAPABILITIES = frozenset({"fresh-session", "structured-response", "read-only", "workspace-write",
                           "model", "reasoning_effort", "json-schema"})
 EFFORT_MODELS = {"claude-sonnet-4-6", "claude-opus-4-6"}
-
-
-def schema(value, field=None):
-    """Derive the output shape from the brief. Handoff ingestion checks semantics."""
-    if isinstance(value, dict):
-        return {"type": "object", "additionalProperties": False, "required": list(value),
-                "properties": {key: schema(item, key) for key, item in value.items()}}
-    if isinstance(value, list):
-        return {"type": "array", "items": {"type": "string"}}
-    if field in ("prior_verdict_visible", "read_only"):
-        return {"type": "boolean"}
-    if value is None and field in ("session", "candidate"):
-        return {"type": ["string", "null"]}
-    return {"type": "string"}
 
 
 def invocation(brief, workspace, write):
@@ -52,7 +38,7 @@ def invocation(brief, workspace, write):
                "--session-id", session, "--permission-mode", "dontAsk",
                "--strict-mcp-config", "--disallowedTools", "mcp__*",
                "--tools", ",".join(tools), "--allowedTools", ",".join(allowed),
-               "--output-format", "json", "--json-schema", json.dumps(schema(brief["response"]))]
+               "--output-format", "json", "--json-schema", json.dumps(response_schema(brief))]
     if model:
         command.extend(["--model", model])
     if effort:
