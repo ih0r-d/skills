@@ -176,7 +176,7 @@ def required_criteria(evidence: dict) -> set[str]:
     return criteria
 
 
-def check_observations(evidence: dict, correction: bool) -> None:
+def check_observation_records(evidence: dict) -> None:
     candidate = nonempty(evidence.get("candidate"), "candidate")
     criteria = required_criteria(evidence)
     observations = record(evidence.get("observations"), "observations")
@@ -190,6 +190,10 @@ def check_observations(evidence: dict, correction: bool) -> None:
             raise ValueError(f"{criterion}: invalid outcome")
         nonempty(item["probe"], f"{criterion} probe")
 
+
+def check_observations(evidence: dict, correction: bool) -> None:
+    check_observation_records(evidence)
+    observations = evidence["observations"]
     if correction:
         fix = record(evidence.get("correction"), "correction", {"criterion", "edit"})
         criterion = nonempty(fix["criterion"], "correction criterion")
@@ -197,7 +201,7 @@ def check_observations(evidence: dict, correction: bool) -> None:
         if observations.get(criterion, {}).get("outcome") != "failed":
             raise ValueError(f"{criterion}: missing failed evidence")
     else:
-        for criterion in sorted(criteria):
+        for criterion in sorted(evidence["criteria"]):
             if observations.get(criterion, {}).get("outcome") != "passed":
                 raise ValueError(f"{criterion}: missing passing evidence")
 
