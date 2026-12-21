@@ -38,6 +38,48 @@ These checks establish fixture ground truth and package consistency. Claims abou
 reference use, authorization adherence, or engineering outcomes require observations from an actual
 agent session. Evaluation commands work offline and have no credential or model requirements.
 
+## Optional Promptfoo fixture replay
+
+From a trusted Git checkout, use npm and a supported Node.js release (22.22.2+ on 22,
+24.15.0+ on 24, or 26+). Only dependency installation needs registry access on a cold cache.
+The [lockfile](../tooling/promptfoo/package-lock.json) pins Promptfoo 0.128.0 and its dependencies.
+Skill installation, native execution and deterministic CI require no Promptfoo installation.
+
+```sh
+npm ci --prefix tooling/promptfoo --ignore-scripts --no-audit --no-fund
+task eval:promptfoo
+```
+
+The [configuration](../tooling/promptfoo/promptfooconfig.yaml) runs two fixture IDs serially.
+The [Python provider](https://www.promptfoo.dev/docs/providers/python/) returns the native
+verdict and evidence metadata. The [Python assertion](https://www.promptfoo.dev/docs/configuration/expected-outputs/python/)
+checks the expected verdict for that ID. No client, model, credentials or judge is needed.
+
+- `implement-small-status-label` prepares the committed HEAD fixture with no skills and the
+  synthetic agent label `fixture`. It applies the known text fix, runs the existing six checks
+  and scope grading, then verifies the archive. Like the offline grader tests, this uses a
+  fixture-only local executor. It accepts only the pinned synthetic CLI and wrapper bytes.
+  Review the hashes when changing those sources. Live candidates still require isolated grading.
+- `verifier-confirmed` replays the [synthetic status review](../tooling/promptfoo/verifier.json)
+  from [handoff tests](../tests/test_team_handoff.py). The existing brief builder and handoff
+  validator must propose `complete` with matching independent confirmation. The original trace
+  stays at `verify`. The proposal does not approve a transition or establish live isolation.
+
+The task prints a fresh private temporary directory. Retain the whole directory before system
+cleanup. In `results.json`, inspect each `results.results[].response.metadata` for the preparation
+and archive paths or the verifier inputs, brief and proposal. The skill archive retains
+`data/result.json`, candidate and `SHA256`. To recheck it, set `run` to the printed directory.
+
+```sh
+task eval:grade -- "$run"/grade-* --verify
+```
+
+The task disables sharing, telemetry, updates, caching and result history. It removes Promptfoo's
+temporary configuration and internal SQLite files on exit. No database service is needed.
+Fixture scores describe harness behavior only. Ignore Promptfoo token defaults. Keep authorization,
+budget admission, isolation, raw evidence and usage accounting with the native Codex and Claude Code
+adapters. Keep orchestration and approvals with Agent Teams.
+
 ## Manual skill verification
 
 Use ordinary engineering work to verify behavior. Choose an actual task or a matching case, then

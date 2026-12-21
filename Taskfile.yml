@@ -31,6 +31,21 @@ tasks:
     cmds:
       - python3 -B -m unittest discover -s tests -p 'test_eval*.py' -v
 
+  eval:promptfoo:
+    desc: Run the two optional Promptfoo fixtures sequentially
+    silent: true
+    dir: tooling/promptfoo
+    cmds:
+      - |
+        set -eu
+        run=$(mktemp -d "${TMPDIR:-/tmp}/promptfoo-XXXXXXXX")
+        trap 'rm -rf "$run/config"' EXIT
+        echo "Fixture evidence and results in $run"
+        env -i PATH="$PATH" HOME="$run" TMPDIR="$run" PROMPTFOO_CONFIG_DIR="$run/config" \
+          PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 \
+          node_modules/.bin/promptfoo eval --config promptfooconfig.yaml --max-concurrency 1 \
+          --no-cache --no-write --no-share --output "$run/results.json"
+
   eval:plan:
     desc: List pilot scenarios and prompts for manual comparisons
     cmds:
