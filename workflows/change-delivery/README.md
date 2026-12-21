@@ -229,6 +229,57 @@ to propose `execute` and consume one round. Missing edits or exhausted rounds pr
 for lead escalation. Record the matching resolution and resume with the same count. Generate
 a new brief after resuming verification, even for the same candidate.
 
+### Coordinate one step
+
+Run the complete offline example from the toolkit root. The test uses fake clients for both
+delegations. It previews and authorizes a Claude implementation, confirms the candidate,
+records the approved transition, then requests a fresh Codex review. The simulated lead
+checks the session and permissions before explicitly approving completion. The shared
+allowance goes from 100 to 75 to 35 tokens. Neither launch writes a transition.
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_team_coordinator.py' -k offline_workflow -v
+```
+
+Use `team_coordinator.step(path, client=..., skill=..., probes=..., ...)` or the CLI below
+for a single delegation. Start with the current trace. For example, preview an approved
+implementation from a trace ending in execute, using a real workspace and base identity.
+
+```sh
+python3 -B tooling/team_coordinator.py --trace trace.json --client claude \
+  --skill implement --task T1 --workspace "${WORKSPACE:?absolute directory}" \
+  --base "${BASE:?approved revision}" --probe 'inspect status.py' \
+  --model claude-sonnet-4-6 --reasoning-effort low --remaining-tokens 12000
+```
+
+Without `--authorize`, the coordinator validates the selected skill, client capabilities,
+permissions, evidence and balance without launching or reserving a session. Inspect the
+returned brief and controls. To launch once, repeat the same command with
+`--authorize "$DELEGATION_ID"` using the reviewed preview's `delegation_id`. Also supply
+`--allow-write` for implementation only. The ID binds the trace, workspace, brief, client,
+requirements and timeout. A brief's execution or review ID cannot authorize this command.
+
+Save the JSON result privately. Its `brief` and the evidence directory's `response.json`
+are inputs to the existing lead confirmation and approval commands. Extract the brief with
+`python3 -c 'import json,sys; json.dump(json.load(sys.stdin)["brief"],sys.stdout)' < result.json > brief.json`.
+Stop and reconcile any failed or interrupted attempt. A completed client run can still
+propose a blocked transition. Review the candidate and record the approved proposal before
+preparing the next step.
+
+After the lead records verify, preview a different client using the recorded task,
+workspace, base and remaining allowance.
+
+```sh
+python3 -B tooling/team_coordinator.py --trace trace.json --client codex \
+  --skill review-code --probe 'inspect status.py' --require sandbox
+```
+
+Use a fresh delegation ID for each step. The first launch requires a positive allowance.
+Later steps may lower the recorded balance. Keep the trace and execution evidence together.
+Missing evidence, unresolved usage, exhaustion and existing reservations stop execution.
+Blocked work requires lead resolution through `team_handoff.py --resume` and explicit
+approval. The coordinator cannot resume, approve or select another slice automatically.
+
 ### Run one authorized delegation
 
 Use `tooling/team_execution.py` with one explicit client per invocation. Exercise both paths

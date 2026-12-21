@@ -61,20 +61,21 @@ def account(report, raw, normalize):
     report.update(remaining_after=max(0, balance), overrun_tokens=max(0, -balance))
 
 
-def reserve(root, trace, brief):
-    """One directory per state entry, independent of changes to settings or allowance."""
-    balance = brief["remaining_tokens"]
-    if balance is None:
-        raise ValueError("a known positive token allowance is required")
+def evidence_root(path):
+    # Both clients retain reservations from the original adapter.
+    root = path.with_name(path.name + ".codex-runs")
     if root.is_symlink():
         raise ValueError("invalid evidence directory")
-    root.mkdir(mode=0o700, exist_ok=True)
-    state, name = brief["state"], brief["slice"]
-    ordinal = sum(row["slice"] == name and row["to"] == state for row in trace)
-    run = root / hashlib.sha256(json.dumps([name, state, ordinal]).encode()).hexdigest()
-    if run.exists():
-        raise ValueError("attempt already reserved; reconcile existing evidence")
+    return root
+
+
+def history(path):
+    """Read the tightest recorded balance without creating an attempt."""
+    root = evidence_root(path)
+    balance = None
     sessions = set()
+    if not root.exists():
+        return balance, sessions
     for prior in root.iterdir():
         result = prior / "result.json"
         if not result.is_file():
@@ -83,14 +84,41 @@ def reserve(root, trace, brief):
         remaining = previous.get("remaining_after")
         if previous.get("status") != "completed" or type(remaining) is not int:
             raise ValueError("unresolved execution or unavailable usage")
-        if remaining <= 0 or balance > remaining:
-            raise ValueError("token budget exhausted or allowance exceeds remaining budget")
+        if remaining <= 0:
+            raise ValueError("token budget exhausted")
+        usage = record(previous.get("usage"), "prior usage")
+        before, spent = previous.get("remaining_before"), usage.get("total_tokens")
+        if (usage.get("status") != "reported" or type(before) is not int or type(spent) is not int
+                or spent <= 0 or before - spent != remaining):
+            raise ValueError("unavailable or inconsistent prior usage")
+        for name in ("request.json", "response.json", "events.jsonl"):
+            evidence = prior / name
+            if not evidence.is_file() or not evidence.stat().st_size:
+                raise ValueError(f"missing prior execution evidence: {name}")
+        balance = remaining if balance is None else min(balance, remaining)
         sessions.add(nonempty(previous.get("session"), "previous session"))
-    run.mkdir(mode=0o700)
+    return balance, sessions
+
+
+def admit(path, trace, brief):
+    """One directory per state entry, independent of changes to settings or allowance."""
+    balance = brief["remaining_tokens"]
+    if balance is None:
+        raise ValueError("a known positive token allowance is required")
+    root = evidence_root(path)
+    state, name = brief["state"], brief["slice"]
+    ordinal = sum(row["slice"] == name and row["to"] == state for row in trace)
+    run = root / hashlib.sha256(json.dumps([name, state, ordinal]).encode()).hexdigest()
+    if run.exists():
+        raise ValueError("attempt already reserved; reconcile existing evidence")
+    remaining, sessions = history(path)
+    if remaining is not None and balance > remaining:
+        raise ValueError("allowance exceeds remaining budget")
     return run, sessions
 
 
-def execute(path, brief, *, client, authorize, write=False, timeout=900, required=()):
+def execute(path, brief, *, client, authorize, write=False, timeout=900, required=(),
+            preview=False, expected_trace=None):
     """Run one brief. Adapters supply capabilities, invocation and read_turn."""
     adapter = adapter_for(client)
     if timeout <= 0:
@@ -101,8 +129,10 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
         if not os.path.samestat(os.fstat(source.fileno()), path.stat()):
             raise ValueError("trace changed before launch")
         trace = decode(source.read())
+        if expected_trace is not None and trace != expected_trace:
+            raise ValueError("trace changed since preparation")
         template = check_brief(trace, brief)
-        if authorize != (template.get("execution_id") or template.get("review_id")):
+        if not preview and authorize != (template.get("execution_id") or template.get("review_id")):
             raise ValueError("explicit authorization for this brief is required")
         workspace = Path(brief["workspace"])
         if not workspace.is_absolute() or not workspace.is_dir():
@@ -118,8 +148,11 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
         if missing:
             raise ValueError(f"{client} unsupported capabilities: {sorted(missing)}")
         command, prompt, controls = adapter.invocation(brief, workspace, write)
-        # Keep the historical directory so client changes cannot bypass existing reservations.
-        run, sessions = reserve(path.with_name(path.name + ".codex-runs"), trace, brief)
+        run, sessions = admit(path, trace, brief)
+        if preview:
+            return dict(permission=permission, required=sorted(needed))
+        run.parent.mkdir(mode=0o700, exist_ok=True)
+        run.mkdir(mode=0o700)
         save(run / "request.json", {"client": client, "command": command, "brief": brief,
                                     "timeout": timeout, "required": sorted(needed)})
         report = dict(client=client, permission=permission, controls=controls, fresh_requested=True,

@@ -13,7 +13,7 @@ from team_execution import execute, main
 from team_handoff import advance
 
 
-class ExecutionTests(DelegationFixture):
+class MultiClientFixture(DelegationFixture):
     def setUp(self):
         super().setUp()
         self.options.update(model="claude-sonnet-4-6")
@@ -42,6 +42,8 @@ class ExecutionTests(DelegationFixture):
                        authorize=self.brief["response"]["execution_id" if write else "review_id"])
         return execute(self.path, self.brief, **(options | overrides))
 
+
+class ExecutionTests(MultiClientFixture):
     def test_cli_and_prior_codex_reservation(self):
         brief = self.path.with_name("brief.json")
         brief.write_text(json.dumps(self.brief))
