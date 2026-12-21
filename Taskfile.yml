@@ -48,6 +48,18 @@ tasks:
     cmds:
       - python3 -B tooling/eval_grade.py {{.CLI_ARGS}}
 
+  eval:collect:
+    desc: Import offline Codex rollout or usage evidence
+    silent: true
+    cmds:
+      - python3 -B tooling/eval_codex.py {{.CLI_ARGS}}
+
+  eval:compare:
+    desc: Compare two offline benchmark conditions as JSON or Markdown
+    silent: true
+    cmds:
+      - python3 -B tooling/eval_compare.py {{.CLI_ARGS}}
+
   format:markdown:
     desc: Format Markdown files
     cmds:

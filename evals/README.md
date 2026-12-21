@@ -449,6 +449,120 @@ across activated skills. Per-skill token attribution is outside this evaluation'
 are missing, label aggregate counters as reported figures. Repeat comparisons under equivalent
 conditions with the same model before claiming an improvement.
 
+### Offline Codex evidence import
+
+Run the importer once per root turn against private JSONL files in capture order. It reads
+local evidence and prints a JSON fragment for the [result template](result-template.json).
+It never starts a client. Keep the output private alongside the original evidence.
+
+```sh
+python3 -B tooling/eval_codex.py root.jsonl child-a.jsonl child-b.jsonl
+python3 -B tooling/eval_codex.py usage-snapshot.jsonl
+```
+
+Choose one input format per invocation.
+
+- **Bounded rollouts** use the Codex CLI 0.177.4 layout, one completed turn per thread
+  per file. Supply the root and all children. Each file needs matching `event_msg`
+  boundaries (`task_started` and `task_complete`) with offset-aware timestamps.
+  Root duration includes waits. Child overlap counts milliseconds with at least two
+  children active, counting simultaneous intervals once. With fewer than two children
+  overlap is unavailable. Each distinct `response_item` of type `function_call` or
+  `custom_tool_call` counts once per turn and call ID, including batched commands.
+- **Usage snapshots** contain only `token_usage_record` events. They may span several
+  child turns per thread. Counts cover only supplied responses. Tool calls, delivery
+  duration and overlap are unavailable. Import evaluator snapshots separately.
+
+Each usage payload needs `root_turn_id`, `thread_id`, `turn_id`, `response_id` and
+`usage`. The root turn must have its own responses. Sum nonnegative integer
+`input_tokens` and `output_tokens` once per unique response ID and check any
+`total_tokens`. Cached input and reasoning are subsets. Missing `cached_input_tokens`
+or `reasoning_output_tokens` makes the corresponding aggregate unavailable, including
+uncached input when cache data is missing. Check supplied turn counters, thread deltas
+and rollout `last_token_usage` against response usage. Prior thread history is excluded.
+
+The fragment adds response count, uncached input, child overlap and evidence coverage.
+Derived metrics identify their source. Unknown values are `null`. Identical response
+duplicates are counted in the evidence summary and excluded from totals. Conflicting
+IDs, invalid or all-zero usage, missing root evidence, detected gaps, more observed
+`spawn_agent` calls than child threads, and unsupported formats fail with a nonzero
+exit. Ordinary `exec --json` item streams and cumulative-only summaries lack the
+required response evidence. Coverage cannot prove that no unobserved activity occurred.
+Retain the original traces to verify capture completeness and delivery acceptance.
+
+### Offline comparison and reporting
+
+Keep the version-one results unchanged. Write a private JSON manifest next to the results,
+with one entry per attempt, including failures and retries. Paths resolve relative to the
+manifest. Both commands print to stdout without launching a client.
+
+```sh
+task eval:collect -- root.jsonl child.jsonl
+task eval:compare -- comparison.json
+task eval:compare -- comparison.json --format markdown
+```
+
+This synthetic example compares two delivery modes. Replace the example hash with the SHA-256
+of the shared task requirements, excluding condition-specific instructions.
+
+```json
+{
+  "vary": ["execution_mode", "prompt_sha256"],
+  "attempts": [
+    {
+      "id": "first",
+      "result": "baseline.json",
+      "rollouts": ["sequential.jsonl"],
+      "execution_mode": "sequential",
+      "common_task_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "acceptance_requirements": "CLI rubric v1",
+      "verification_requirements": "trusted checks and diff review",
+      "timing_boundary": "root task start through completion",
+      "artifact_correctness": true,
+      "process_compliance": true,
+      "scope_compliance": true
+    },
+    {
+      "id": "second",
+      "result": "candidate.json",
+      "rollouts": ["lead.jsonl", "left.jsonl", "right.jsonl"],
+      "execution_mode": "parallel",
+      "common_task_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "acceptance_requirements": "CLI rubric v1",
+      "verification_requirements": "trusted checks and diff review",
+      "timing_boundary": "root task start through completion",
+      "artifact_correctness": true,
+      "process_compliance": null,
+      "scope_compliance": true
+    }
+  ],
+  "overhead": ["evaluator-usage.jsonl"]
+}
+```
+
+Supply exactly two conditions in any order. Reference order is `no-skills`, `baseline`,
+then `candidate`. Each attempt needs a unique ID and result path. Optional `rollouts`
+provide authoritative measurements via the Codex importer. Conflicts with known result
+values fail. Optional `overhead` supplies a separate evaluator capture for one root turn.
+Omit both lists to use saved results alone.
+
+Declare exactly the fields that change in `vary`. Only `execution_mode`, `prompt_sha256`,
+`skill_revision` and `toolkit_version` may vary between conditions. Retries must keep the
+same configuration. Match the comparison and scenario IDs, fixture revision, initial
+state, client settings, permissions, environment, tools and requirement fields. Use
+stable rubric identifiers and lowercase SHA-256 digests. The command compares supplied
+metadata. Reviewers verify the underlying task, assessments and capture boundaries.
+
+Record each assessment as true, false or null based on the evidence. Only full reported
+or derived acceptance and three positive assessments count as a verified success.
+Missing evidence gives no credit. A failed attempt still contributes its full usage.
+Each condition sums all attempts, including durations, so unequal attempt counts affect
+the totals. Tokens per verified success divide all delivery tokens by verified successes.
+Zero successes leave this ratio undefined. The report shows the second condition minus
+the first and percentage change relative to the first. Missing measurements propagate
+to the corresponding totals and changes. A zero reference leaves percentage change
+undefined. Results are descriptive and do not establish causation.
+
 ### Representative workflow scenarios
 
 Use the same case ID, prompt, fixture state, permissions, tools and environment for each version.
