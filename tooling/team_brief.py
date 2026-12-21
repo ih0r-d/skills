@@ -22,7 +22,7 @@ def attempt_id(trace, brief):
     return hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
+def prepare_brief(trace, *, skill, probes, task=None, workspace=None, base=None, model=None,
                   reasoning_effort=None, remaining_tokens=None):
     """Use the last transition's slice. Never forward the raw trace to the delegate."""
     contract = load_contract(CONTRACT)
@@ -67,6 +67,13 @@ def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
             fix = row["correction"]
             correction = {**fix, "failure": row["observations"][fix["criterion"]]}
 
+    if isinstance(implementation, dict):
+        if task is None:
+            task = implementation.get("task")
+        if workspace is None:
+            workspace = implementation.get("workspace")
+        if base is None:
+            base = implementation.get("base")
     brief = {
         "workflow": contract["id"], "slice": name, "state": state, "role": role,
         "role_brief": f"agents/{role}/ROLE.md",
@@ -113,8 +120,9 @@ def prepare_brief(trace, *, skill, task, workspace, base, probes, model=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__ + " Read a JSON transition array from stdin.")
-    for key in ("skill", "task", "workspace", "base"):
-        parser.add_argument(f"--{key}", required=True)
+    parser.add_argument("--skill", required=True)
+    for key in ("task", "workspace", "base"):
+        parser.add_argument(f"--{key}", help="Required until recorded in the implementation handoff")
     parser.add_argument("--probe", dest="probes", action="append", required=True)
     parser.add_argument("--model")
     parser.add_argument("--reasoning-effort")
