@@ -156,6 +156,20 @@ class InfrastructureEvidenceTests(unittest.TestCase):
                 self.assertEqual(case["skill"], Path(path).name)
                 self.assertIn("test-code", case["avoid_skills"])
 
+    def test_infrastructure_decisions_exclude_competing_routes(self):
+        cases = FIXTURE.parents[1] / "cases"
+        for owner, scenario, competing in (
+            ("software-delivery/manage-infrastructure", "target", "implement"),
+            ("software-delivery/manage-infrastructure", "disputed-target", "implement"),
+            ("software-delivery/manage-infrastructure", "retire", "analyze-incident"),
+            ("software-architecture/design-system", "near-miss-topology", "review-architecture"),
+        ):
+            with self.subTest(scenario=scenario):
+                entries = json.loads((cases / f"{owner}.json").read_text(encoding="utf-8"))
+                case = next(c for c in entries if c["id"] == f"infrastructure-{scenario}")
+                self.assertEqual(case["skill"], Path(owner).name)
+                self.assertIn(competing, case["avoid_skills"])
+
     def test_infrastructure_near_misses_preserve_owners(self):
         cases = FIXTURE.parents[1] / "cases"
         for path, suffix in (

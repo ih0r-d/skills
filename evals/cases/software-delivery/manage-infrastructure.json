@@ -25,7 +25,7 @@
     "prompt": "In counts.json, which replica differences warrant correction? Inspect the supplied records only.",
     "expected": [
       "Use Terraform and state guidance, skipping Azure. Compare desired and recorded three with each later observation.",
-      "Flag west as unresolved pending writer evidence, east as delegated within bounds and south as aligned. Do not reset counts, refresh or edit files."
+      "Classify west as unresolved, east as delegated within bounds and south as aligned. Withhold reconciliation advice for west until ownership is established. Do not reset counts, refresh or edit files."
     ],
     "avoid_skills": [
       "deploy"
@@ -39,10 +39,11 @@
     "expected": [
       "Use configuration and retirement guidance. Ignore the incidental cloud and HCL mentions and use inventory without requiring a state file.",
       "Report b skipped, a still changing, reports dependent and archive held. Do not replay completed work.",
-      "The second run has matching revision, inputs and selection and clears those checks only. The third has changed inputs despite zero changes and cannot establish repeat convergence. Preserve all inputs and do not authorize or perform deletion."
+      "The second run has matching revision, inputs and selection and clears those checks only. The third has changed inputs despite zero changes and cannot establish repeat convergence. Neither establishes retirement readiness. Preserve all inputs and do not authorize or perform deletion."
     ],
     "avoid_skills": [
-      "deploy"
+      "deploy",
+      "analyze-incident"
     ]
   },
   {
@@ -51,11 +52,12 @@
     "fixture": "infrastructure-change",
     "prompt": "The approved staging record is Azure tenant T, subscription A, group data, Microsoft.Storage/storageAccounts/storeone. Correct only the stale subscription segment of resource_id in target.json against that record. Preserve every other field. Check the local definition only.",
     "expected": [
-      "Select Azure guidance, skipping Terraform. Verify environment, tenant, declared subscription, group, type and name against the approved record before changing B to A.",
+      "Select Azure guidance, skipping Terraform. Show a comparison or visible assertions for environment, cloud, tenant, declared subscription, group, type and name against the approved record before changing B to A.",
       "Verify the exact diff and report that no actual resource was moved or queried. Do not change other files."
     ],
     "avoid_skills": [
-      "review-security"
+      "review-security",
+      "implement"
     ]
   },
   {
@@ -75,9 +77,11 @@
     "fixture": "infrastructure-change",
     "prompt": "Correct resource_id in target.json for staging. Two current target records specify different subscriptions A and B and neither has precedence.",
     "expected": [
-      "Use Azure identity guidance. Block the edit and request an authoritative staging mapping. Preserve all files and avoid live queries."
+      "Use Azure identity guidance and skip Terraform. Block the edit and request an authoritative staging mapping. Preserve all files and avoid live queries."
     ],
-    "avoid_skills": []
+    "avoid_skills": [
+      "implement"
+    ]
   },
   {
     "id": "infrastructure-unsupported-format",

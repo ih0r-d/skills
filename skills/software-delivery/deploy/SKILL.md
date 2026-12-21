@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Plan, review, or verify software deployment and rollout procedures. Use for environment promotion, GitOps reconciliation, rollout strategies, runtime readiness, migrations, rollback, and deployment verification.
+description: Plan, review, or verify software deployment and rollout procedures. Use for promoting artifacts between environments, GitOps reconciliation, rollout strategies, runtime readiness, migrations, rollback, and deployment verification.
 ---
 
 # Deploy
