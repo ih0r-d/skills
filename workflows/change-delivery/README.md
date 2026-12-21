@@ -229,37 +229,65 @@ to propose `execute` and consume one round. Missing edits or exhausted rounds pr
 for lead escalation. Record the matching resolution and resume with the same count. Generate
 a new brief after resuming verification, even for the same candidate.
 
-### Run one authorized Codex delegation
+### Run one authorized delegation
 
-The optional source helper uses [Codex CLI non-interactive JSONL](https://developers.openai.com/codex/noninteractive/).
-Exercise the whole adapter with a fake client from the toolkit root without launching Codex.
+Use `tooling/team_execution.py` with one explicit client per invocation. Exercise both paths
+offline from the toolkit root with fake clients.
 
 ```sh
 python3 -B -m unittest discover -s tests -p 'test_team_codex.py' -v
+python3 -B -m unittest discover -s tests -p 'test_team_execution.py' -v
 ```
 
-For a real invocation use a trusted local POSIX checkout, trusted Codex executable and client
-configuration, and an absolute workspace. Keep the lead's trace, saved brief and private
-evidence outside that workspace. Ensure the client can read the toolkit. Review project
-instructions, permissions and external tools before authorizing. A fresh session still has
-access to files. Keep prior verdicts out of its readable context.
+For real execution use a trusted POSIX checkout, client executable and configuration, and an
+absolute workspace. Keep the trace, saved brief and evidence outside that workspace. Review
+project instructions, permissions and external tools before authorizing. Keep previous verdicts
+out of readable context. A fresh session alone cannot establish independent verification.
 
-For example, given a trace ending in verification with recorded implementation identity, prepare
-a brief with the actual remaining allowance. Inspect the brief and supply its `response.review_id`
-as `REVIEW_ID` only after authorizing this invocation. The second command launches a real session.
+Given a trace ending in verification with recorded implementation identity, choose **one**
+client. These examples launch a real session only when you supply the matching `REVIEW_ID`.
+Use the actual remaining allowance. Inspect the generated brief, client and controls before
+setting `REVIEW_ID` to the approved `response.review_id`.
 
 ```sh
 python3 -B tooling/team_brief.py --skill review-code --probe 'inspect status.py' \
   --remaining-tokens 12000 < trace.json > review.json
-python3 -B tooling/team_codex.py --trace trace.json --brief review.json \
-  --authorize "${REVIEW_ID:?authorize the reviewed brief first}"
+python3 -B tooling/team_execution.py --client codex --require sandbox \
+  --trace trace.json --brief review.json --authorize "${REVIEW_ID:?approve the Codex brief first}"
 ```
 
-Each call starts one fresh ephemeral session with the selected role, skill, workspace and
-requested settings. Verification uses read-only mode. An implementer needs its `execution_id`
-and explicit `--allow-write` for workspace-write mode. This sandbox permits workspace edits
-beyond the listed scope, so inspect actual changes. The adapter requests no permission
-escalation, disables delegation and never resumes or retries a session.
+```sh
+python3 -B tooling/team_brief.py --skill review-code --probe 'inspect status.py' \
+  --model claude-sonnet-4-6 --reasoning-effort low --remaining-tokens 12000 \
+  < trace.json > review.json
+python3 -B tooling/team_execution.py --client claude --require json-schema \
+  --trace trace.json --brief review.json --authorize "${REVIEW_ID:?approve the Claude brief first}"
+```
+
+The Python entry point is `team_execution.execute(path, brief, client=..., authorize=...)`.
+Pass `required` as a collection of capabilities, or repeat `--require` on the CLI. Declare
+requirements such as `shell` explicitly. The runner cannot infer them from prose probes.
+Both paths require a fresh session, structured response and role-specific permission.
+Implementers require the matching `execution_id` and `--allow-write`. Verifiers reject that
+flag. Unsupported capabilities stop before reservation. There is no client fallback.
+
+- [Codex exec](https://developers.openai.com/codex/noninteractive/) retains the original
+  `tooling/team_codex.py` entry point. It uses ephemeral JSONL, requests read-only or
+  workspace-write sandboxing and passes model and reasoning settings through to Codex.
+  It can use shell tools. Ensure the toolkit is readable. Workspace-write can exceed the
+  listed scope, so inspect actual changes.
+- [Claude Code print mode](https://code.claude.com/docs/en/cli-reference) requires a recent
+  CLI supporting `--restricted` and [bare mode authentication](https://code.claude.com/docs/en/headless)
+  (for the Anthropic API, set `ANTHROPIC_API_KEY`). It uses a new UUID, no persistence,
+  inline role and selected SKILL.md, and a JSON schema derived from the response template.
+  Skill discovery is disabled. Supply required references in the workspace or report gaps.
+  Explicit effort supports low, medium or high with `claude-sonnet-4-6` or `claude-opus-4-6`.
+  Omit effort for other models. Client support and access still depend on the installation.
+  [Permission rules](https://code.claude.com/docs/en/permissions) use `dontAsk`, no MCP
+  tools and only Read, Grep and Glob for verification. Implementation adds Edit and Write
+  with literal scope rules for simple relative file paths. No shell, subagents or OS sandbox
+  are provided by this adapter. Check managed policy and actual effects independently.
+  This path has fake-client coverage only.
 
 The report includes the session, exit status, usage, remaining allowance, evidence directory
 and a preview for a valid response. The preview stays blocked pending the lead's own evidence.
@@ -276,7 +304,8 @@ python3 -B tooling/team_handoff.py --trace trace.json --brief review.json \
 Review the resulting proposal before using `--approve`. Launch authorization never records
 a workflow transition.
 
-Keep the private `trace.json.codex-runs/` directory with the trace. It holds each reservation,
+Keep the private `trace.json.codex-runs/` directory with the trace. Both clients use this
+historical name to preserve previous reservations and balances. It holds each reservation,
 request, raw events, stderr and available results. These files may contain sensitive data.
 The adapter reserves one invocation per slice and state entry, including across brief changes.
 A timeout (default 900 seconds), missing result or failure requires manual reconciliation of
@@ -284,8 +313,15 @@ side effects and spend. Inspect the evidence before continuing manually. Never r
 reservation or rename a trace to retry.
 
 Use a positive remaining allowance shared across the trace. Each later allowance must fit
-the previous balance. Reported input plus output counts once, including cached and reasoning
-subsets. A turn can exceed the allowance. There is no in-flight token cutoff. Exhaustion,
+the previous balance. The report preserves `native_usage` and counts normalized input plus
+output once. Codex cached input and reasoning output are subsets. Claude input adds uncached
+input, cache reads and cache creation once each. Per-model and cache-duration details never
+add a second charge. Missing Claude cache counters leave the balance unknown. These totals
+measure tokens, with no assumed equivalence in billing or quota. Compare `prompt_bytes`,
+reported input, cache counters and available turn counts to investigate overhead. They cannot
+isolate exact overhead tokens. Inspect `overrun_tokens` even on successful runs. The first
+Codex AM-1 pilot used 56,123 tokens against 12,000 allowed, including 49,986 cached input.
+There is no in-flight token cutoff. Exhaustion,
 estimated or unavailable usage, and unresolved runs prevent further launches on the trace.
 The helper does not estimate spend or replenish budgets.
 
