@@ -30,6 +30,11 @@ specific behavior.
   name. Trace writes per field through ownership records and events. Distinguish delegated changes
   such as autoscaling from conflicting writes by another controller, infrastructure tool or
   operator. Identify the authoritative writer before proposing any correction or ignore rule.
+- When infrastructure provisions the target, verify the controller consumes outputs from the
+  approved environment. Separate ownership of the target, controller configuration and workload
+  fields. If two writers claim a field, hold promotion until the owners agree on a handoff.
+  Compare both pending changes before relinquishing control and verify the next reconciliation
+  preserves the intended value without recreating or deleting the object.
 - Review removed, renamed and moved objects against effective pruning and retention settings.
   Check shared consumers, cascading deletion, persistent data and ownership transfers. Treat an
   unexpectedly empty render as a stop condition. Report candidate deletions separately from

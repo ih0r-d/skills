@@ -24,7 +24,7 @@ description: Design, review, or repair continuous integration and delivery pipel
 
 | Reference | Load when |
 | --- | --- |
-| [Pipeline checklist](references/pipeline-checklist.md) | Reviewing general gates, caches or Documentation as Code validation. |
+| [Pipeline checklist](references/pipeline-checklist.md) | Tracing dependencies, artifact trust, caches, policy enforcement or documentation gates. |
 | [Infrastructure pipelines](references/infrastructure-pipelines.md) | Tracing IaC jobs, plan approvals, workload identity or interrupted applies. |
 | [GitHub Actions](references/github-actions/github-actions.md) | `.github/workflows/` or GitHub-hosted workflow behavior is in scope. |
 | [GitLab CI/CD](references/gitlab-ci/gitlab-ci.md) | `.gitlab-ci.yml`, GitLab runners, or GitLab environment behavior is in scope. |
@@ -41,6 +41,8 @@ description: Design, review, or repair continuous integration and delivery pipel
 - Keep infrastructure gate enforcement and artifact transfer here. Use `manage-infrastructure`
   for resource effects, definition or state changes and `deploy` for runtime rollout decisions.
   Pipeline review grants no authority to plan against a backend, apply or retry a deployment.
+- Keep job permissions and enforcement here. Route effective access analysis to
+  `review-security` and assertion design or coverage to `test-code`.
 - Leave build-tool internals to build automation and release readiness to release engineering.
 - Reuse unchanged evidence; do not scan unrelated pipelines.
 

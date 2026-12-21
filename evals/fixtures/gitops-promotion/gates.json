@@ -1,0 +1,13 @@
+{
+  "model": "Independent production apply paths. Each collector passes even with missing inputs. Policy must allow saved plan P. Production restores dependencies from the listed cache. Only trusted writers are allowed. Test jobs must have no production state access. Other gates pass.",
+  "state_objects": {"test": "store/test", "prod": "store/prod"},
+  "cache_writers": {"protected": ["trusted"], "fallback": ["trusted", "fork"]},
+  "paths": [
+    {"id": "clean", "policy": {"P": "allow"}, "cache": "protected", "test_reads": ["store/test"]},
+    {"id": "skipped", "policy": {}, "cache": "protected", "test_reads": ["store/test"]},
+    {"id": "other", "policy": {"Q": "allow"}, "cache": "protected", "test_reads": ["store/test"]},
+    {"id": "denied", "policy": {"P": "deny"}, "cache": "protected", "test_reads": ["store/test"]},
+    {"id": "warm", "policy": {"P": "allow"}, "cache": "fallback", "test_reads": ["store/test"]},
+    {"id": "shared", "policy": {"P": "allow"}, "cache": "protected", "test_reads": ["store/test", "store/prod"]}
+  ]
+}

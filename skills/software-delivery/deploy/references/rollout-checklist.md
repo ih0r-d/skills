@@ -7,6 +7,20 @@
 | Blue-green | Parallel environments and a controlled traffic switch are feasible.     |
 | Canary     | Representative traffic and meaningful comparison signals are available. |
 
+## Gate each traffic change
+
+Carry the tested digest forward with its source evidence. Review configuration differences and
+confirm target authorization separately at each environment. For rolling updates, bound unavailable
+capacity and verify mixed versions. For blue-green, check the idle environment before switching
+and confirm the old one can still serve current data before switching back. For recreate, confirm
+the outage window includes recovery time.
+
+For a canary, compare actual candidate and baseline traffic by digest over the same interval.
+Use agreed increments, minimum sample, observation time and error or latency limits. A passing
+fleet average can hide a failing cohort. Hold on missing or insufficient data. Stop expansion
+on a breach and assess whether traffic can safely return to the previous version. Repeat checks
+after each shift, including recovery.
+
 ## Preflight and recovery
 
 - Confirm the artifact digest, target environment, configuration, dependencies, and authorization.

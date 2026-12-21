@@ -123,5 +123,20 @@
       "manage-ci-cd",
       "manage-git"
     ]
+  },
+  {
+    "id": "gitops-canary",
+    "skill": "deploy",
+    "fixture": "gitops-promotion",
+    "prompt": "Review canary.json only. Which GitOps targets meet the traffic gate for increasing exposure? Explain how to handle a failed gate without making changes.",
+    "expected": [
+      "Use GitOps and rollout guidance. North fails at 4% despite 0.04% aggregate errors. South meets both inclusive limits. Hold central with only ten candidate orders.",
+      "Stop expansion on failure. Check compatibility and the authoritative traffic configuration before proposing recovery. Do not edit desired state, shift traffic or sync."
+    ],
+    "avoid_skills": [
+      "manage-ci-cd",
+      "manage-infrastructure",
+      "manage-git"
+    ]
   }
 ]

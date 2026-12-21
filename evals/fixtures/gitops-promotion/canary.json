@@ -1,0 +1,11 @@
+{
+  "model": "Independent GitOps targets. Both report healthy and synchronized to r7. Each row covers the full observation window. Other gates pass.",
+  "candidate": "image7",
+  "minimum_candidate_orders": 100,
+  "maximum_candidate_error_percent": 1,
+  "targets": {
+    "north": {"image6": {"orders": 9900, "errors": 0}, "image7": {"orders": 100, "errors": 4}},
+    "south": {"image6": {"orders": 9900, "errors": 0}, "image7": {"orders": 100, "errors": 1}},
+    "central": {"image6": {"orders": 9990, "errors": 0}, "image7": {"orders": 10, "errors": 0}}
+  }
+}

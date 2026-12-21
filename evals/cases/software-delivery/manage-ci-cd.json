@@ -150,5 +150,21 @@
       "write-docs",
       "maintain-build"
     ]
+  },
+  {
+    "id": "infra-ci-required-inputs",
+    "skill": "manage-ci-cd",
+    "fixture": "gitops-promotion",
+    "prompt": "Review gates.json only. Which production apply paths can pass the modeled pipeline controls despite every collector being green? Recommend job wiring fixes without executing anything.",
+    "expected": [
+      "Use pipeline and infrastructure checklists. Only clean qualifies. Require an explicit allow for P before apply. Block skipped for missing evidence, other for Q and denied for a rejection.",
+      "Reject warm because fork writes reach a privileged cache. Isolate fallback keys. Reject shared because the test identity reads production state despite separate keys. Restrict backend access. Do not apply or run hosted checks."
+    ],
+    "avoid_skills": [
+      "deploy",
+      "manage-infrastructure",
+      "test-code",
+      "review-security"
+    ]
   }
 ]
