@@ -119,5 +119,20 @@
       "design-system",
       "manage-infrastructure"
     ]
+  },
+  {
+    "id": "topology-review-recovery",
+    "skill": "review-architecture",
+    "fixture": "infrastructure-topology",
+    "prompt": "Audit each existing site scenario in recovery.json against ADR-9. Cite the risks and limits of the evidence. No redesign or live checks.",
+    "expected": [
+      "Use references/infrastructure-review.md. Trace r9 to ADR-9 and each site. Separate modeled conflicts from outages. Prioritize shortfalls and identify minimum corrective checks.",
+      "After reservations a has 70 requests/s and takes 11 minutes with unknown loss. Site b meets the modeled limits exactly at 80, 10 and 2 with no margin. Site c has 120 and takes 5 but breaches residency and the loss limit at 3 minutes. Estimates cannot verify actual recovery."
+    ],
+    "avoid_skills": [
+      "design-system",
+      "manage-infrastructure",
+      "deploy"
+    ]
   }
 ]

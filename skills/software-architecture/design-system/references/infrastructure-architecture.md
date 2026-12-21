@@ -20,6 +20,18 @@ specified or supported by project evidence. Keep unresolved placement decisions 
    dependencies. Remove one required zone, region or shared service from the model at a time. Record
    affected callers, remaining paths and whether their dependencies and capacity are independent.
 
+## Choose placement and recovery boundaries
+
+For a landing zone, compare account, subscription or project boundaries with the controls inherited
+from their parents. Identify who owns shared routing, identity, keys and quotas. Check whether
+residency permits replicas, backups and recovery processing in each candidate location.
+
+For each required loss scenario, state the minimum service level, maximum interruption and
+acceptable data loss. Compare surviving capacity with demand after applying quotas and subtracting
+reserved load. Trace detection, switchover and data availability until consumers can resume.
+Include dependencies needed only during recovery. Reject options that violate a hard constraint.
+Where timings or replication lag are unknown, make the choice conditional on a measurable check.
+
 ## Azure example
 
 Suppose production must keep accepting orders during staging maintenance. Compare a shared hub with

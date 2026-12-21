@@ -1,0 +1,22 @@
+{
+  "revision": "r8",
+  "at": "2026-01-12T10:00Z",
+  "tenant": "T",
+  "workload": "export",
+  "managed_identity_object": "m1",
+  "required": "Read blobs in daily only",
+  "azure_scope": "/subscriptions/P/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/ledger",
+  "containers": ["daily", "archive"],
+  "model": "All paths have approved blob private endpoints, private DNS, effective round-trip routes, allowed TLS and verified service listeners. Public access is disabled. Only listed data grants apply. No conditions or denies. No access logs supplied.",
+  "assignments": [
+    {"principal": "m1", "scope": "/subscriptions/P", "blob_actions": ["read"]},
+    {"principal": "m1", "scope": "/subscriptions/P/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/ledger/blobServices/default/containers/daily", "blob_actions": ["read"]},
+    {"principal": "m1", "scope": "/subscriptions/Q", "blob_actions": ["write"]}
+  ],
+  "credential_readers": ["export"],
+  "artifact_readers": ["support"],
+  "artifacts": [
+    {"name": "summary", "contains": "identifier"},
+    {"name": "trace", "contains": "value", "marker": "SYNTHETIC-OMIT-77"}
+  ]
+}

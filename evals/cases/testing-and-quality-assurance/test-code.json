@@ -270,5 +270,21 @@
       "review-security",
       "manage-ci-cd"
     ]
+  },
+  {
+    "id": "infra-test-waiver",
+    "skill": "test-code",
+    "fixture": "infrastructure-change",
+    "prompt": "Review the local IaC policy tests in exceptions.json. Which assertions are trustworthy? Design the smallest regression matrix for W7. Do not run or edit anything.",
+    "expected": [
+      "Use references/infrastructure-testing.md without assuming Terraform. Private and public cover allow and deny. Pending correctly asserts defer for an unknown value. Omitted has no assertion despite the green gate.",
+      "Preview must deny at the exclusive expiry. Pair it with the same input just before expiry and an enabled sibling outside scope. Keep actual exposure, pipeline repair and provisioning out of the test verdict."
+    ],
+    "avoid_skills": [
+      "manage-infrastructure",
+      "deploy",
+      "review-security",
+      "manage-ci-cd"
+    ]
   }
 ]

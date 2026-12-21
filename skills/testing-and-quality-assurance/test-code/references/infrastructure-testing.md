@@ -19,6 +19,19 @@ a regression.
   identifier and reason. Check missing or unknown fields against the specified policy. A malformed
   fixture, unrelated rejection or skipped rule cannot prove enforcement.
 
+## Check policy coverage
+
+Bind each assertion to the rule version, rendered input and evaluation time. Include the same
+prohibited input inside an approved exception, outside its target and at expiry. Use the specified
+time boundary. Verify the exception matched for the intended reason and that rejection resumes.
+Check the baseline without any exception first.
+
+Keep an unknown input distinct from a skipped check. For example, if an unresolved field must
+produce a deferred decision, assert that result and leave the eventual value open. A runner that
+silently drops the case fails coverage. Compare the assertion record with the suite status and
+the reported gate outcome separately. For simulated runs, a recorded external attempt violates
+local isolation even when no service replied.
+
 For example, if an Azure storage module must reject public network access, assert that its private
 configuration passes and an explicitly public override fails the named policy. Check the rendered
 storage setting separately. Neither result establishes live endpoint reachability or effective
@@ -36,7 +49,9 @@ permissions.
 3. Use bounded readiness checks and observe the actual consumer operation. Repeat with identical
    inputs against the same isolated target to check convergence, then with a fresh target to detect
    leaked dependencies. Explain expected differences such as generated IDs.
-4. Track partial creation. On success, failure or interruption, reconcile inventory and remove only
+4. On interruption, compare the last completed step with remaining objects and pending operations.
+   Block a retry while ownership or in-flight work is unresolved.
+5. On success, failure or interruption, reconcile inventory and remove only
    confirmed run-owned resources within authorization in reverse dependency order. Verify absence
    independently, including resources outside the primary group. Report leftovers, uncertain
    ownership and the responsible follow-up owner. Never broaden deletion to recover a failed test.

@@ -1,0 +1,15 @@
+{
+  "contract": "NET-1 v2 allows disabled public access, denies enabled and defers unknown. Only an active waiver can exempt an enabled target. Every decision requires an assertion. A missing assertion must block the gate.",
+  "encoding": "Null public_access is unknown. Null asserted means the assertion was skipped.",
+  "waiver": {"id": "W7", "target": "preview", "approved_by": "security", "start_utc": "2026-01-01T00:00Z", "end_exclusive_utc": "2026-01-10T00:00Z"},
+  "evaluation_utc": "2026-01-10T00:00Z",
+  "rule": "NET-1 v2",
+  "gate": "passed",
+  "checks": [
+    {"target": "private", "public_access": "disabled", "asserted": "allow"},
+    {"target": "public", "public_access": "enabled", "asserted": "deny"},
+    {"target": "preview", "public_access": "enabled", "asserted": "exempt", "waiver": "W7"},
+    {"target": "pending", "public_access": null, "asserted": "defer"},
+    {"target": "omitted", "public_access": null, "asserted": null}
+  ]
+}

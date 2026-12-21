@@ -18,6 +18,10 @@ separately, including access from peers and outbound connections to external ser
    when missing inherited controls could change the decision. Label modeled success separately
    from an observed read. Check alternate paths before concluding isolation.
 
+Record a separate verdict for each source and operation. Cite the path evidence and the effective
+grant or denial independently. When one conclusively blocks the operation, preserve any unknown
+on the other. A successful read with a different identity cannot fill the gap.
+
 For Azure Storage, a Terraform `azurerm_private_endpoint` declaration alone establishes neither
 private routing nor closure of the public endpoint. Check connection approval, target subresource
 (such as blob), private DNS resolution from the workload, effective routes and applicable network
