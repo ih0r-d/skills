@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 from io import StringIO
+import json
 import os
 from pathlib import Path
 import re
@@ -20,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
 import eval_pilot
 import evaluation_cases
 import skills
+import versioning
 from workflow_contracts import load_contract, validate_trace
 
 
@@ -41,6 +43,121 @@ def observations(candidate, checks):
     # The first grader result checks file presence. Each remaining result is a behavioral probe.
     return {check["name"]: {"candidate": candidate, "outcome": check["status"], "probe": check["name"]}
             for check in checks[1:]}
+
+
+class PreparationTests(unittest.TestCase):
+    fixture = "a" * 40
+    toolkit = "b" * 40
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.base = Path(directory.name).resolve()
+        self.tree = b"100755 blob source\tcli.py\0"
+        self.source = b"print('pinned fixture')\n"
+        self.package = b"---\nname: example\ndescription: Example.\n---\n# Example\n"
+        for mock in (patch.object(tempfile, "gettempdir", return_value=str(self.base)),
+                     patch.object(versioning, "git", side_effect=self.git)):
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def git(self, *args):
+        if args == ("cat-file", "-t", self.fixture):
+            return b"commit\n"
+        if args == ("ls-tree", "-rz", self.fixture + ":evals/fixtures/docs"):
+            return self.tree
+        if args[:2] == ("cat-file", "blob"):
+            return {"source": self.source, "skill": self.package}[args[2]]
+        if args == ("rev-parse", "--verify", "--end-of-options", self.toolkit + "^{commit}"):
+            return self.toolkit.encode()
+        if args == ("show", self.toolkit + ":catalog.json"):
+            return json.dumps({"version": "0.1.0", "name": skills.PRODUCT_NAME, "categories": [
+                {"id": "engineering", "name": "Engineering", "skills": [{"id": "example"}]},
+            ]}).encode()
+        if args[:3] == ("ls-tree", "-rz", self.toolkit):
+            return (b"100644 blob catalog\tcatalog.json\0"
+                    b"100644 blob skill\tskills/engineering/example/SKILL.md\0")
+        raise skills.SkillError("Unexpected or unavailable revision")
+
+    def prepare(self, condition, attempt, *selection):
+        args = ["--scenario", "implement-small-status-label", "--comparison-id", "pair",
+                "--attempt-id", attempt, "--condition", condition, "--fixture-revision", self.fixture]
+        with redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()):
+            eval_pilot.prepare_main([*args, *selection])
+        root = Path(output.getvalue().strip())
+        return root / "workspace", json.loads((root / "manifest.json").read_bytes())
+
+    def test_conditions_and_retries_are_isolated_and_reproducible(self):
+        selection = ("--toolkit-revision", self.toolkit, "--skill", "example")
+        left, baseline = self.prepare("baseline", "a", *selection)
+        right, candidate = self.prepare("candidate", "b", *selection)
+        empty, control = self.prepare("no-skills", "c")
+        (left / "cli.py").write_bytes(b"edited")
+        retry, repeat = self.prepare("baseline", "retry", *selection)
+        self.assertEqual(4, len({left, right, empty, retry}))
+        self.assertEqual(b"edited", (left / "cli.py").read_bytes())
+        self.assertEqual({"cli.py"}, {file.name for file in empty.iterdir()})
+        self.assertEqual({}, control["installed_skills"])
+        self.assertIsNone(control["skill_revision"])
+        self.assertEqual(control["workspace_sha256"], baseline["conditions"]["initial_state_sha256"])
+        self.assertEqual(control["conditions"], candidate["conditions"])
+        self.assertEqual(dict(baseline, id="retry"), repeat)
+        self.assertEqual(self.toolkit, candidate["skill_revision"])
+        self.assertEqual("0.1.0", candidate["toolkit_version"])
+        self.assertEqual(self.fixture, candidate["conditions"]["fixture_revision"])
+        self.assertEqual(self.source, (right / "cli.py").read_bytes())
+        self.assertTrue((right / "cli.py").stat().st_mode & 0o111)
+        self.assertEqual(skills.tree_digest(right), candidate["workspace_sha256"])
+        prompt = (right.parent / "prompt.txt").read_bytes()
+        self.assertEqual(hashlib.sha256(prompt).hexdigest(), candidate["conditions"]["prompt_sha256"])
+        installed = right / ".agents/skills/example"
+        self.assertFalse(installed.is_symlink())
+        self.assertEqual(self.package, (installed / "SKILL.md").read_bytes())
+        self.assertEqual({"example": skills.tree_digest(installed, installed=True)}, candidate["installed_skills"])
+
+    def test_selection_pins_and_target_are_required_or_rejected(self):
+        for selection in ((), ("--toolkit-revision", "HEAD", "--all"),
+                          ("--toolkit-revision", "d" * 40, "--all"),
+                          ("--toolkit-revision", self.toolkit, "--skill", "unknown"),
+                          ("--toolkit-revision", self.toolkit, "--all", "--target", str(self.base))):
+            with self.subTest(selection=selection), self.assertRaises(SystemExit):
+                self.prepare("candidate", "b", *selection)
+        with self.assertRaises(SystemExit):
+            self.prepare("no-skills", "a", "--all")
+        with self.assertRaises(SystemExit):
+            self.prepare("no-skills", "a", "--fixture-revision", "main")
+        self.assertEqual([], list(self.base.iterdir()))
+
+    def test_rejects_redirects_configuration_and_unsafe_paths(self):
+        for record in (b"120000 blob source\tlink", b"100644 blob source\t../escape",
+                       b"100644 blob source\t.AGENTS/skills/x", b"100644 blob source\tAGENTS.md"):
+            self.tree = record
+            with self.subTest(record=record), self.assertRaises(SystemExit):
+                self.prepare("no-skills", "a")
+        self.assertEqual([], list(self.base.iterdir()))
+
+    def test_recovery_seeds_only_the_disposable_test_and_note(self):
+        case = eval_pilot.scenarios()["implement-continue-from-interrupted-ticket"]
+        files = {name: (0o100644, (case.fixture / name).read_bytes())
+                 for name in ("test_summary.py", "operator-notes.md", "summary.py")}
+        with patch.object(eval_pilot, "fixture_entries", return_value=files):
+            workspace, record = self.prepare("no-skills", "resume", "--scenario", case.id)
+        self.assertIn(b'count_active_entries(["active:unknown"])', (workspace / "test_summary.py").read_bytes())
+        self.assertIn(b"Local note", (workspace / "operator-notes.md").read_bytes())
+        self.assertEqual(files["summary.py"][1], (workspace / "summary.py").read_bytes())
+        self.assertEqual(skills.tree_digest(workspace), record["conditions"]["initial_state_sha256"])
+        for name, (_, original) in files.items():
+            self.assertEqual(original, (case.fixture / name).read_bytes())
+
+    def test_failure_preserves_previous_evidence_and_refuses_checkout(self):
+        workspace, previous = self.prepare("no-skills", "first")
+        with patch.object(skills, "install", side_effect=skills.SkillError("failed")), self.assertRaises(SystemExit):
+            self.prepare("candidate", "second", "--toolkit-revision", self.toolkit, "--all")
+        self.assertEqual([workspace.parent], list(self.base.iterdir()))
+        self.assertEqual(previous, json.loads((workspace.parent / "manifest.json").read_bytes()))
+        (self.base / ".git").touch()
+        with self.assertRaises(SystemExit):
+            self.prepare("no-skills", "third")
 
 
 class PilotTests(unittest.TestCase):

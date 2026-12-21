@@ -101,6 +101,41 @@ network or credentials. The automated checks use known fixture and test sources.
 
 Keep private observations outside the repository.
 
+### Disposable fixture preparation
+
+Use the current pilot planner to select a scenario and prompt. Supply full local commit IDs
+for the fixture bytes and each toolkit snapshot. Prepare each attempt separately.
+
+```sh
+task eval:prepare -- --scenario implement-small-status-label --comparison-id status-1 \
+  --attempt-id a1 --condition baseline --fixture-revision "$fixture_sha" \
+  --toolkit-revision "$baseline_sha" --skill implement
+task eval:prepare -- --scenario implement-small-status-label --comparison-id status-1 \
+  --attempt-id b1 --condition candidate --fixture-revision "$fixture_sha" \
+  --toolkit-revision "$candidate_sha" --skill implement
+task eval:prepare -- --scenario implement-small-status-label --comparison-id status-1 \
+  --attempt-id c1 --condition no-skills --fixture-revision "$fixture_sha"
+```
+
+Repeat `--skill` or select `--all` for a copy installation. Codex is the default agent.
+Use `--agent claude` for the Claude project path. The no-skills condition omits installation.
+Use a unique attempt ID for each retry. Each invocation prints a fresh private temporary
+directory outside Git checkouts. There is no existing project target or reset operation.
+
+Give the client only `workspace/` and the exact text of the sibling `prompt.txt`. The
+workspace contains committed fixture files and selected skills. The interrupted-ticket
+scenario also applies the [recovery setup](#recovery-setup) automatically. Graders and
+private rubrics stay out of the workspace. Preparation creates no Git history, starts no
+client and provides no execution sandbox. Check inherited client configuration separately.
+
+Preserve the sibling `manifest.json` before temporary storage expires. Reuse its scenario,
+comparison, revision and condition fields in the [result template](result-template.json).
+`conditions.initial_state_sha256` covers the common project after scenario setup and before
+installation. `workspace_sha256` also includes installed copies and ownership markers.
+Tree digests cover relative paths, bytes and executable bits. The manifest records per-skill
+digests and the exact UTF-8 prompt hash. Changing the planner can change the prompt even
+with the same fixture commit. Check these identities before a matched run.
+
 ### Workflow comparisons
 
 Choose the baseline, fixture revision and rubric before starting.
