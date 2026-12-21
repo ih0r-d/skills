@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 from test_team_execution import MultiClientFixture
-from team_coordinator import step
+from team_coordinator import run, step
 from team_handoff import advance
 
 
@@ -162,3 +162,130 @@ class CoordinatorTests(MultiClientFixture):
         response = self.response()
         response["candidate"] = response["checks"]["inspect"]["candidate"] = "rev2"
         return response
+
+
+class BoundedTests(MultiClientFixture):
+    def setUp(self):
+        super().setUp()
+        self.implementation = dict(self.options, client="claude")
+        del self.implementation["remaining_tokens"]
+        self.review = dict(client="codex", skill="review-code", probes=["inspect"],
+                           model="example", reasoning_effort="high", required=["sandbox"])
+        self.confirm = dict(session=self.session, isolation="fresh-session", source="fixture thread",
+                            read_only_source="fixture sandbox")
+
+    def loop(self, **options):
+        return run(self.path, **(dict(max_delegations=2, token_allowance=100) | options))
+
+    def launch_next(self, delegation, **limits):
+        preview = self.loop(delegation=delegation, **limits)
+        self.assertEqual(preview.get("reason"), "authorization", preview)
+        self.brief = preview["preview"]["brief"]
+        self.authorization = preview["preview"]["delegation_id"]
+        return self.loop(delegation=delegation, authorize=self.authorization,
+                         write=self.brief["role"] == "implementer", **limits)
+
+    def record(self, target, **lead):
+        pending = self.loop(**lead)
+        self.assertEqual(pending.get("reason"), "transition approval", pending)
+        self.assertEqual(pending["proposal"]["to"], target)
+        return self.loop(approve=pending["proposal"]["proposal_id"], **lead)
+
+    def test_bounded_offline_workflow(self):
+        implementation = self.launch_next(self.implementation)
+        self.assertEqual(implementation["reason"], "candidate confirmation")
+        self.assertEqual(implementation, self.loop())
+        self.assertEqual(self.loop(candidate="rev", approve="wrong")["status"], "blocked")
+        self.assertEqual(json.loads(self.path.read_bytes()), self.trace)
+        self.assertEqual(self.record("verify", candidate="rev")["reason"], "delegation configuration")
+        stale = self.loop(delegation=self.review, authorize=self.authorization)
+        self.assertEqual(stale["status"], "blocked")
+        self.run_client.assert_called_once()
+        review = self.launch_next(self.review)
+        self.assertEqual(review["reason"], "independence confirmation")
+        self.assertEqual(review["session"], self.session)
+        self.assertEqual(self.brief["remaining_tokens"], 75)
+        self.assertEqual(self.brief["settings"]["reasoning_effort"], "high")
+        self.assertIn("read-only", self.run_client.call_args.args[0])
+        self.assertEqual(self.loop(confirmation=self.confirm)["status"], "paused")
+        done = self.record("complete", confirmation=self.confirm)
+        self.assertEqual(done["status"], "completed")
+        self.assertEqual((done["delegations"], done["tokens_used"], done["remaining_tokens"]), (2, 65, 35))
+        self.assertEqual(done, self.loop())
+        self.assertEqual([call.args[0][0] for call in self.run_client.call_args_list], ["claude", "codex"])
+
+    def test_limits_and_missing_evidence(self):
+        self.assertEqual(self.loop(max_delegations=0)["reason"], "delegation limit")
+        self.assertEqual(self.loop(delegation=self.implementation | dict(required=["sandbox"]))["status"], "blocked")
+        attempt = self.launch_next(self.implementation, token_allowance=25)
+        self.assertEqual(self.record("verify", candidate="rev")["reason"], "token budget exhausted")
+        (Path(attempt["evidence"]) / "response.json").unlink()
+        self.assertIn("missing", self.loop(delegation=self.review)["reason"])
+        self.run_client.assert_called_once()
+
+    def test_interrupted(self):
+        self.interrupt = subprocess.TimeoutExpired("claude", 2)
+        stopped = self.launch_next(self.implementation)
+        self.assertEqual(stopped["status"], "blocked")
+        self.assertEqual(stopped["remaining_tokens"], 75)
+        self.assertEqual(stopped, self.loop(delegation=self.review))
+        (Path(stopped["evidence"]) / "result.json").unlink()
+        self.assertEqual(self.loop()["reason"], "unfinished attempt")
+        self.run_client.assert_called_once()
+
+    def test_failed(self):
+        self.exit_code = 1
+        self.assertEqual(self.launch_next(self.implementation)["status"], "failed")
+        self.assertEqual(self.loop()["status"], "failed")
+        self.run_client.assert_called_once()
+
+    def test_targeted_correction_and_resume(self):
+        self.launch_next(self.implementation)
+        self.record("verify", candidate="rev")
+        self.assertEqual(self.loop(max_delegations=1, delegation=self.review)["reason"], "delegation limit")
+
+        def fail(events):
+            item = events[2]["item"]
+            item["text"] = item["text"].replace('"passed"', '"failed"')
+            return events
+
+        self.edit = fail
+        self.launch_next(self.review)
+        correction = dict(criterion="label", edit="fix label")
+        limited = self.record("execute", confirmation=self.confirm, correction=correction)
+        self.assertEqual(limited["reason"], "delegation limit")
+        self.assertEqual(limited["corrections"], 1)
+        limits = dict(max_delegations=4)
+        self.brief = self.loop(delegation=self.implementation, **limits)["preview"]["brief"]
+        self.assertEqual(self.brief["correction"]["edit"], "fix label")
+        response = self.response()
+        response["candidate"] = response["checks"]["inspect"]["candidate"] = "rev2"
+        response["issues"] = ["missing input"]
+        self.override["structured_output"] = response
+        self.launch_next(self.implementation, **limits)
+        blocked = self.record("blocked", candidate="rev2", **limits)
+        self.assertEqual(blocked["status"], "blocked")
+        resolution = "lead supplied input"
+        proposal = advance(self.path, resolution=resolution)
+        advance(self.path, resolution=resolution, approve=proposal["proposal_id"])
+        resumed = self.loop(delegation=self.implementation, **limits)
+        self.assertEqual(resumed["preview"]["brief"]["corrections_left"], 1)
+        self.assertEqual((resumed["delegations"], resumed["remaining_tokens"]), (3, 10))
+        self.assertEqual(self.run_client.call_count, 3)
+
+    def test_changed_response_cannot_be_approved(self):
+        attempt = self.launch_next(self.implementation)
+        approval = self.loop(candidate="rev")["proposal"]["proposal_id"]
+        response = Path(attempt["evidence"]) / "response.json"
+        response.write_text(json.dumps(self.response() | dict(evidence="changed")))
+        stopped = self.loop(candidate="rev", approve=approval)
+        self.assertIn("response differs", stopped["reason"])
+        self.assertEqual(json.loads(self.path.read_bytes()), self.trace)
+
+    def test_unreported_usage(self):
+        self.override["usage"] = None
+        stopped = self.launch_next(self.implementation)
+        self.assertEqual(stopped["status"], "blocked")
+        self.assertIsNone(stopped["remaining_tokens"])
+        self.assertEqual(stopped, self.loop(candidate="rev"))
+        self.run_client.assert_called_once()
