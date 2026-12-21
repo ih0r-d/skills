@@ -1,4 +1,4 @@
-"""Exercise the verifier-to-lead boundary without running a client."""
+"""Exercise the delegate-to-lead boundary without running a client."""
 
 import copy
 import json
@@ -29,6 +29,105 @@ class HandoffTests(unittest.TestCase):
                                 "changed_paths": ["status.py"], "checks": ["private verdict"]}
         self.trace = [common | {"from": "intake", "to": "execute", "scope": "status.py",
                                 "authority": "local edits"}, self.review]
+
+    def execution(self, revision="rev1"):
+        brief = prepare_brief(self.trace, **(self.options | {"skill": "implement", "probes": ["unit"]}))
+        response = copy.deepcopy(brief["response"])
+        response.update(candidate=revision, changed_paths=["status.py"], evidence="private diff")
+        response["checks"]["unit"].update(candidate=revision, outcome="passed", result="private test")
+        return brief, response
+
+    def test_only_verifier_can_complete(self):
+        self.trace.pop()
+        brief, response = self.execution()
+        row = ingest(self.trace, brief, response, candidate="rev1")
+        self.assertEqual(row["to"], "verify")
+        self.assertEqual(row["checks"], ["unit [passed] private test"])
+        self.assertEqual(row["implementation"]["evidence"], "private diff")
+        self.assertNotIn("observations", row)
+        self.trace.append(row)
+        review, report = self.review_result()
+        self.assertNotIn("private", json.dumps(review))
+        self.assertNotIn("authority", review)
+        self.assertEqual(review["changed_paths"], ["status.py"])
+        self.assertEqual(ingest(self.trace, review, report)["to"], "blocked")
+        self.assertEqual(ingest(self.trace, review, report, confirmation=self.confirm)["to"], "complete")
+        for key in ("task", "workspace", "base"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                prepare_brief(self.trace, **(self.options | {key: "other"}))
+
+    def test_reject_changed_assignment_or_implementer_verdict(self):
+        self.trace.pop()
+        brief, response = self.execution()
+        for key, value in (("task", "other"), ("workspace", "other"), ("slice", "other"),
+                           ("base", "old"), ("authority", "push"), ("execution_id", "other"),
+                           ("observations", {}), ("to", "complete"), ("evidence", " "),
+                           ("issues", "none"), ("checks", {}), ("candidate", "base")):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                ingest(self.trace, brief, response | {key: value}, candidate="rev1")
+        with self.assertRaisesRegex(ValueError, "confirmation"):
+            ingest(self.trace, brief, response, candidate="other")
+        with self.assertRaises(ValueError):
+            ingest(self.trace, brief, response, candidate="rev1", confirmation=self.confirm)
+        with self.assertRaises(ValueError):
+            ingest([self.trace[0] | {"authority": "changed"}], brief, response, candidate="rev1")
+
+    def test_execution_paths_and_checks(self):
+        self.trace.pop()
+        self.trace[0]["scope"] = "status.py\nsrc/text.py"
+        brief, response = self.execution()
+        paths = ["status.py", "src/text.py"]
+        row = ingest(self.trace, brief, response | {"changed_paths": paths}, candidate="rev1")
+        self.assertEqual(row["changed_paths"], paths)
+        for invalid in ([], paths * 2, ["status.py", "other.py"], ["../status.py"], ["/status.py"]):
+            with self.subTest(paths=invalid), self.assertRaises(ValueError):
+                ingest(self.trace, brief, response | {"changed_paths": invalid}, candidate="rev1")
+        for change in ({"result": ""}, {"candidate": "old"}, {"outcome": "ok"}):
+            checks = {"unit": response["checks"]["unit"] | change}
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                ingest(self.trace, brief, response | {"checks": checks}, candidate="rev1")
+        with self.assertRaises(ValueError):
+            ingest(self.trace, brief, response | {"checks": {"other": response["checks"]["unit"]}},
+                   candidate="rev1")
+
+    def test_incomplete_execution_blocks_without_consuming_budget(self):
+        self.trace.pop()
+        brief, response = self.execution()
+        self.assertEqual(ingest(self.trace, brief, response)["to"], "blocked")
+        issues = ["needs approval"]
+        row = ingest(self.trace, brief, response | {"issues": issues}, candidate="rev1")
+        self.assertEqual(row["implementation"]["issues"], issues)
+        self.assertEqual(row["to"], "blocked")
+        for outcome in ("failed", "blocked"):
+            response["checks"]["unit"]["outcome"] = outcome
+            row = ingest(self.trace, brief, response, candidate="rev1")
+            self.assertEqual(row["to"], "blocked")
+            self.assertEqual(row["corrections_after"], 0)
+
+    def test_interrupted_correction_requires_new_attempt_and_revision(self):
+        fix = ingest(self.trace, *self.review_result("failed"), confirmation=self.confirm, correction=self.fix)
+        self.trace.append(fix)
+        brief, response = self.execution("rev2")
+        interrupted = response | {"candidate": None, "changed_paths": [], "issues": ["paused"],
+                                  "evidence": "no edits yet", "checks": {"unit": {
+                                      "candidate": None, "outcome": "blocked", "result": "paused"}}}
+        pause = ingest(self.trace, brief, interrupted)
+        self.assertEqual(pause["blocker"]["resume_state"], "execute")
+        self.assertEqual(pause["corrections_after"], 1)
+        self.trace.append(pause)
+        with self.assertRaises(ValueError):
+            ingest(self.trace, brief, response, candidate="rev2")
+        self.trace.append(pause | {"from": "blocked", "to": "execute", "resolution": "resumed"})
+        fresh, result = self.execution("rev2")
+        self.assertEqual(fresh["correction"]["edit"], self.fix["edit"])
+        for saved in (brief, fresh):
+            with self.assertRaises(ValueError):
+                ingest(self.trace, saved, response, candidate="rev2")
+        with self.assertRaisesRegex(ValueError, "new candidate"):
+            ingest(self.trace, *self.execution("rev1"), candidate="rev1")
+        row = ingest(self.trace, fresh, result, candidate="rev2")
+        self.assertEqual(row["to"], "verify")
+        self.assertEqual(row["corrections_after"], 1)
 
     def review_result(self, outcome="passed"):
         brief = prepare_brief(self.trace, **self.options)

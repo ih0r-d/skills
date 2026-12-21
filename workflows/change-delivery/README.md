@@ -91,28 +91,63 @@ stops at the limit. The helper neither starts a client nor enforces runtime sett
 Only a validated correction consumes a correction round. Zero rounds left still allows
 verification of the last fix.
 
-### Ingest an independent review
+### Ingest an implementation
 
-Keep the lead's current trace and original brief private from untrusted edits. Send only the
-brief to the verifier. Ask it to fill the `response` object, retaining the review ID and all
-identities. Use `fresh`, `inherited` or `unknown` for context, booleans for verdict visibility and
-read-only access, and `passed`, `failed` or `blocked` for each outcome. Name the exact listed
-probe and describe what was observed, including any reason it could not run.
+Keep the original brief and current trace with the lead. For structured ingestion, use exact
+workspace-relative file names in the approved `scope`, one per line with forward slashes.
+Use manual review for prose scopes, directories or patterns. The helper compares reported names
+literally. It cannot inspect symlinks, find omitted edits or interpret free-text authority.
 
-This offline example uses synthetic evidence in a temporary directory. The Python step stands
-in for a verifier returning the filled object.
+Ask the implementer to fill the brief's `response` object. Preserve the assignment fields.
+Provide a new candidate identity including local edits, all changed paths, concrete `evidence`
+of the implementation and an `issues` array. Report every listed check with the same candidate,
+an outcome (`passed`, `failed` or `blocked`) and an observed result. For an interruption before
+edits, leave the candidate fields null, list no paths, explain the interruption in issues and
+evidence, and mark each check blocked.
+
+After checking the actual diff, authority, gates and check results, pass the independently
+confirmed revision as `--candidate`. A mismatch, stale attempt or malformed response fails
+without a row. Missing confirmation, open issues or unsuccessful checks propose `blocked`.
+Only a confirmed change with passing checks and no issues can enter `verify`. The lead decides
+whether to record the proposal. On interruption record the matching resolution, retain the
+correction count and regenerate the brief. Keep the same task, workspace and original base
+through review and corrections. A correction needs a new candidate.
+
+### Offline example from delegation to decision
+
+Run from the toolkit root. The two Python snippets that fill responses simulate delegates.
+The lead records the synthetic implementation proposal only after checking its destination.
+In real use inspect all evidence before recording either row. Send each delegate only its brief.
 
 ```sh
+set -e
 work=$(mktemp -d)
-cat > "$work/trace.json" <<'JSON'
+cat > "$work/start.json" <<'JSON'
 [{"slice":"label","from":"intake","to":"execute","dependencies":{"label":[]},
   "completed":[],"gates":{},"corrections_before":0,"corrections_after":0,
-  "scope":"status.py","authority":"local edits","criteria":["preserve JSON"]},
- {"slice":"label","from":"execute","to":"verify","dependencies":{"label":[]},
-  "completed":[],"gates":{},"corrections_before":0,"corrections_after":0,
-  "candidate":"rev2+tree2","changed_paths":["status.py"],"criteria":["preserve JSON"],
-  "checks":["label test"]}]
+  "scope":"status.py","authority":"local edits","criteria":["preserve JSON"]}]
 JSON
+python3 -B tooling/team_brief.py --skill implement --task T1 --workspace /tmp/app \
+  --base rev1 --probe 'label test' < "$work/start.json" > "$work/implement.json"
+python3 -c '
+import json, sys
+r = json.load(sys.stdin)["response"]
+r.update(candidate="rev2+tree2", changed_paths=["status.py"], issues=[],
+         evidence="Added the label to the text formatter in status.py")
+r["checks"]["label test"].update(candidate=r["candidate"], outcome="passed",
+                                 result="Text snapshot matched")
+print(json.dumps(r))
+' < "$work/implement.json" > "$work/changes.json"
+python3 -B tooling/team_handoff.py --trace "$work/start.json" --brief "$work/implement.json" \
+  --candidate rev2+tree2 < "$work/changes.json" > "$work/proposal.json"
+python3 -c '
+import json, sys
+with open(sys.argv[1]) as f:
+    row = json.load(f)
+if row["to"] != "verify":
+    raise SystemExit(row)
+print(json.dumps(json.load(sys.stdin) + [row]))
+' "$work/proposal.json" < "$work/start.json" > "$work/trace.json"
 python3 -B tooling/team_brief.py --skill review-code --task T1 --workspace /tmp/app \
   --base rev1 --probe 'inspect status.py' < "$work/trace.json" > "$work/brief.json"
 python3 -c '
@@ -127,8 +162,19 @@ python3 -B tooling/team_handoff.py --trace "$work/trace.json" --brief "$work/bri
   --confirm S2 fresh-session launch/2 permissions/2 < "$work/response.json"
 ```
 
-The example prints one proposed `verify` → `complete` row. Inspect it before appending it to
-the trace. The observation's `probe` retains both the probe and its result. The lead must
+The final command prints a proposed `verify` → `complete` row with zero corrections consumed.
+The verifier receives the candidate and paths. Implementation evidence, checks and write
+authority stay with the lead.
+
+### Ingest an independent review
+
+Keep the lead's current trace and original brief private from untrusted edits. Send only the
+brief to the verifier. Ask it to fill the `response` object, retaining the review ID and all
+identities. Use `fresh`, `inherited` or `unknown` for context, booleans for verdict visibility and
+read-only access, and `passed`, `failed` or `blocked` for each outcome. Name the exact listed
+probe and describe what was observed, including any reason it could not run.
+
+The observation's `probe` retains both the probe and its result. The lead must
 confirm the current workspace, candidate including local changes, gates and actual evidence.
 The review ID correlates a response with a brief and verification attempt. It cannot
 authenticate a session or detect unreported changes.
