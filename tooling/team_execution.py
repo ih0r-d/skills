@@ -69,6 +69,30 @@ def evidence_root(path):
     return root
 
 
+def check_usage(previous):
+    usage = record(previous.get("usage"), "prior usage")
+    before, spent = previous.get("remaining_before"), usage.get("total_tokens")
+    remaining = previous.get("remaining_after")
+    if (usage.get("status") != "reported" or type(before) is not int or type(spent) is not int
+            or spent <= 0 or before <= 0 or type(remaining) is not int
+            or max(0, before - spent) != remaining or previous.get("overrun_tokens") != max(0, spent - before)):
+        raise ValueError("unavailable or inconsistent prior usage")
+    return spent
+
+
+def check_files(prior):
+    for name in ("request.json", "response.json", "events.jsonl"):
+        evidence = prior / name
+        if not evidence.is_file() or not evidence.stat().st_size:
+            raise ValueError(f"missing prior execution evidence: {name}")
+
+
+def attempt_path(path, trace):
+    state, name = trace[-1]["to"], trace[-1]["slice"]
+    ordinal = sum(row["slice"] == name and row["to"] == state for row in trace)
+    return evidence_root(path) / hashlib.sha256(json.dumps([name, state, ordinal]).encode()).hexdigest()
+
+
 def history(path):
     """Read the tightest recorded balance without creating an attempt."""
     root = evidence_root(path)
@@ -86,15 +110,8 @@ def history(path):
             raise ValueError("unresolved execution or unavailable usage")
         if remaining <= 0:
             raise ValueError("token budget exhausted")
-        usage = record(previous.get("usage"), "prior usage")
-        before, spent = previous.get("remaining_before"), usage.get("total_tokens")
-        if (usage.get("status") != "reported" or type(before) is not int or type(spent) is not int
-                or spent <= 0 or before - spent != remaining):
-            raise ValueError("unavailable or inconsistent prior usage")
-        for name in ("request.json", "response.json", "events.jsonl"):
-            evidence = prior / name
-            if not evidence.is_file() or not evidence.stat().st_size:
-                raise ValueError(f"missing prior execution evidence: {name}")
+        check_usage(previous)
+        check_files(prior)
         balance = remaining if balance is None else min(balance, remaining)
         sessions.add(nonempty(previous.get("session"), "previous session"))
     return balance, sessions
@@ -105,10 +122,7 @@ def admit(path, trace, brief):
     balance = brief["remaining_tokens"]
     if balance is None:
         raise ValueError("a known positive token allowance is required")
-    root = evidence_root(path)
-    state, name = brief["state"], brief["slice"]
-    ordinal = sum(row["slice"] == name and row["to"] == state for row in trace)
-    run = root / hashlib.sha256(json.dumps([name, state, ordinal]).encode()).hexdigest()
+    run = attempt_path(path, trace)
     if run.exists():
         raise ValueError("attempt already reserved; reconcile existing evidence")
     remaining, sessions = history(path)

@@ -229,6 +229,61 @@ to propose `execute` and consume one round. Missing edits or exhausted rounds pr
 for lead escalation. Record the matching resolution and resume with the same count. Generate
 a new brief after resuming verification, even for the same candidate.
 
+### Run a bounded slice
+
+From the toolkit root, exercise an entire offline slice with synthetic client output.
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_team_coordinator.py' -k bounded_offline_workflow -v
+```
+
+The lead previews and authorizes a Claude Code implementation, confirms revision `rev`
+and approves verification. A separate Codex authorization permits a fresh read-only
+review. The lead checks the session and sandbox evidence and approves completion.
+The final summary reports `completed`, two delegations, 65 tokens used and 35 remaining.
+
+Use the Python API with `tooling` on the import path. Start with a single approved slice
+in `execute`. Supply the same total limits on every call, including after a restart.
+
+```python
+from team_coordinator import run
+
+limits = dict(max_delegations=2, token_allowance=12000)
+implementation = dict(client="claude", skill="implement", task="T1", workspace=workspace,
+                      base=base, probes=["inspect status.py"], model="claude-sonnet-4-6",
+                      reasoning_effort="low")
+preview = run(path, **limits, delegation=implementation)
+```
+
+Here `path` is the trace Path, `workspace` an absolute directory string and `base` the
+approved revision. Call `run(path, **limits)` to recover the current decision. Supply
+only the inputs for the next decision.
+
+1. Inspect `preview` in the paused result. Repeat the delegation with the exact reviewed
+   `authorize` ID and, for implementation only, `write=True`. Each launch consumes its
+   authorization. Choose the client, skill, probes, model, reasoning effort and required
+   capabilities separately for every delegation.
+2. Inspect the saved evidence. Supply `candidate` for implementation or `confirmation`
+   for verification using the handoff fields below. For a failed criterion include
+   `correction=dict(criterion=..., edit=...)` with the confirmation to request a targeted
+   edit within the remaining rounds. Missing confirmations can only propose a blocker.
+3. Review the returned `proposal`. Repeat the same handoff inputs with its exact
+   `approve` proposal ID to record it. A new delegation requires a fresh preview and
+   authorization. The final permitted launch can still receive a lead decision.
+
+`paused` identifies the next lead input. `completed` requires a recorded completion.
+`blocked` stops on a workflow blocker, exhausted launch limits, invalid inputs,
+unsupported capabilities, incomplete evidence or interruption. `failed` reports a
+failed client run. Resolve recorded blockers through the existing approved handoff
+resumption. Reconcile unfinished or failed attempts manually. Never delete reservations
+to retry.
+
+Keep the private trace and its evidence together. The loop checks prior handoffs against
+their saved requests and responses. Counts include reserved attempts. Unknown usage
+leaves the balance unknown. A larger token allowance cannot restore a spent balance.
+The allowance controls admission and a client can overrun it. The delegation ceiling
+is a lead input on each call. The loop does not schedule slices or persist policy.
+
 ### Coordinate one step
 
 Run the complete offline example from the toolkit root. The test uses fake clients for both
@@ -238,7 +293,7 @@ checks the session and permissions before explicitly approving completion. The s
 allowance goes from 100 to 75 to 35 tokens. Neither launch writes a transition.
 
 ```sh
-python3 -B -m unittest discover -s tests -p 'test_team_coordinator.py' -k offline_workflow -v
+python3 -B -m unittest discover -s tests -p 'test_team_coordinator.py' -k CoordinatorTests.test_offline_workflow -v
 ```
 
 Use `team_coordinator.step(path, client=..., skill=..., probes=..., ...)` or the CLI below

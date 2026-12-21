@@ -9,8 +9,10 @@ from pathlib import Path
 import sys
 
 import skills
-from team_brief import prepare_brief
-from team_execution import CLIENTS, decode, execute, history
+from team_brief import CONTRACT, prepare_brief
+from team_execution import CLIENTS, attempt_path, check_files, check_usage, decode, evidence_root, execute, history
+from team_handoff import advance, ingest, proposal
+from workflow_contracts import load_contract, nonempty, record, validate_trace
 
 
 def step(path, *, client, authorize=None, write=False, required=(), timeout=900, **options):
@@ -37,6 +39,135 @@ def step(path, *, client, authorize=None, write=False, required=(), timeout=900,
     identifier = brief["response"]["execution_id" if needs_write else "review_id"]
     report = execute(path, brief, authorize=identifier, write=write, **request)
     return dict(delegation_id=delegation_id, brief=brief, **report)
+
+
+def recover(path, trace, summary):
+    """Match reservations to state entries and replay recorded handoffs in trace order."""
+    root = evidence_root(path)
+    runs = set(root.iterdir()) if root.exists() else set()
+    summary["delegations"] = len(runs)
+    balance = None
+    sessions = set()
+    pending = None
+    for index, row in enumerate(trace, 1):
+        if row["to"] not in ("execute", "verify"):
+            continue
+        prefix = trace[:index]
+        run = attempt_path(path, prefix)
+        following = trace[index] if index < len(trace) else None
+        if run not in runs:
+            if following and following["to"] != "plan":
+                summary.update(remaining_tokens=None, tokens_used=None)
+                raise ValueError("missing delegation evidence")
+            continue
+        runs.remove(run)
+        summary["evidence"] = str(run)
+        if not (run / "result.json").is_file():
+            summary.update(remaining_tokens=None, tokens_used=None)
+            raise ValueError("unfinished attempt")
+        result = record(decode((run / "result.json").read_bytes()), "execution")
+        if result.get("remaining_after") is None:
+            summary.update(remaining_tokens=None, tokens_used=None)
+        else:
+            spent = check_usage(result)
+            if balance is not None and result["remaining_before"] > balance:
+                raise ValueError("recorded allowance exceeds previous balance")
+            balance = result["remaining_after"]
+            summary["tokens_used"] += spent
+            summary["remaining_tokens"] = min(balance,
+                                              max(0, summary["remaining_tokens"] - spent))
+        if result.get("status") == "failed":
+            summary.update(status="failed")
+            raise ValueError(result.get("error", "client failed"))
+        if result.get("status") != "completed" or summary["remaining_tokens"] is None:
+            raise ValueError("unresolved execution or unavailable usage")
+        check_files(run)
+        request = record(decode((run / "request.json").read_bytes()), "request")
+        brief = record(request.get("brief"), "brief")
+        response = record(decode((run / "response.json").read_bytes()), "response")
+        session = nonempty(result.get("session"), "session")
+        if (session in sessions or response.get("session", session) != session
+                or request.get("client") != result.get("client") or request.get("client") not in CLIENTS
+                or brief.get("remaining_tokens") != result["remaining_before"]):
+            raise ValueError("inconsistent execution evidence")
+        sessions.add(session)
+        original = ingest(prefix, brief, response)
+        if result.get("proposal") != proposal(prefix, original):
+            raise ValueError("response differs from recorded proposal")
+        if following is None:
+            pending = dict(brief=brief, response=response)
+            summary.update(client=request["client"], session=session)
+        else:
+            candidate = following.get("candidate") if following["to"] == "verify" else None
+            approved = ingest(prefix, brief, response, candidate=candidate,
+                              confirmation=following.get("confirmation"), correction=following.get("correction"))
+            if following != proposal(prefix, approved):
+                raise ValueError("handoff differs from recorded evidence")
+    if runs:
+        raise ValueError("unmatched delegation evidence")
+    return pending
+
+
+def run(path, *, max_delegations, token_allowance, delegation=None, authorize=None, write=False,
+        candidate=None, confirmation=None, correction=None, approve=None):
+    """Consume one lead decision, then run to the next gate. Limits cover the entire trace."""
+    summary = dict(status="blocked")
+    try:
+        if any(type(n) is not int or n < 0 for n in (max_delegations, token_allowance)):
+            raise ValueError("expected nonnegative integer limits")
+        path = path.resolve(strict=True)
+        contract = load_contract(CONTRACT)
+        while True:
+            trace = decode(path.read_bytes())
+            if not isinstance(trace, list) or not trace:
+                raise ValueError("expected a nonempty transition array")
+            validate_trace(contract, trace)
+            if len({row["slice"] for row in trace}) != 1:
+                raise ValueError("bounded execution requires one slice")
+            state = trace[-1]["to"]
+            summary = dict(status="blocked", state=state, remaining_tokens=token_allowance,
+                           tokens_used=0, corrections=trace[-1]["corrections_after"])
+            pending = recover(path, trace, summary)
+            if state == "complete":
+                return dict(summary, status="completed")
+            if state == "blocked":
+                return dict(summary, reason=trace[-1]["blocker"]["cause"])
+            if state not in ("execute", "verify"):
+                return dict(summary, status="paused", reason="lead")
+            if pending:
+                if authorize is not None or write:
+                    raise ValueError("delegation already reserved")
+                row = advance(path, **pending, candidate=candidate, confirmation=confirmation,
+                              correction=correction, approve=approve)
+                if approve is None:
+                    reason = "transition approval"
+                    if state == "verify" and confirmation is None:
+                        reason = "independence confirmation"
+                    elif (state == "execute" and candidate is None and row.get("candidate")
+                          and not pending["response"]["issues"]):
+                        reason = "candidate confirmation"
+                    return dict(summary, status="paused", reason=reason, proposal=row)
+                approve = candidate = confirmation = correction = None
+                continue
+            if any(value is not None for value in (approve, candidate, confirmation, correction)):
+                raise ValueError("no pending handoff")
+            if not summary["remaining_tokens"]:
+                return dict(summary, reason="token budget exhausted")
+            if summary["delegations"] >= max_delegations:
+                return dict(summary, reason="delegation limit")
+            if delegation is None:
+                return dict(summary, status="paused", reason="delegation configuration")
+            options = record(delegation, "delegation")
+            if not {"client", "skill", "probes"} <= options.keys():
+                raise ValueError("expected client, skill and probes")
+            result = step(path, **options, remaining_tokens=summary["remaining_tokens"],
+                          authorize=authorize, write=write)
+            if result["status"] == "preview":
+                return dict(summary, status="paused", reason="authorization", preview=result)
+            authorize = delegation = None
+            write = False
+    except (ValueError, OSError, skills.SkillError, TypeError, KeyError) as error:
+        return dict(summary, reason=str(error))
 
 
 def main():

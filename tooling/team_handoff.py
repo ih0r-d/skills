@@ -208,6 +208,11 @@ def replace_trace(path, original, updated):
             temporary.unlink(missing_ok=True)
 
 
+def proposal(trace, row):
+    identity = json.dumps([trace, row], sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return dict(row, proposal_id=hashlib.sha256(identity.encode()).hexdigest())
+
+
 def advance(path, *, approve=None, resolution=None, brief=None, response=None, **options):
     """Recompute from original evidence. Only the lead supplies the approved proposal ID."""
     original = path.read_bytes()
@@ -220,8 +225,7 @@ def advance(path, *, approve=None, resolution=None, brief=None, response=None, *
         if brief is not None or response is not None or any(v is not None for v in options.values()):
             raise ValueError("resume cannot include a handoff")
         row = resume(trace, resolution)
-    identity = json.dumps([trace, row], sort_keys=True, separators=(",", ":"), allow_nan=False)
-    row["proposal_id"] = hashlib.sha256(identity.encode()).hexdigest()
+    row = proposal(trace, row)
     if approve is not None:
         if approve != row["proposal_id"]:
             raise ValueError("stale or mismatched proposal approval")
