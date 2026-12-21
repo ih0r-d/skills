@@ -1,0 +1,85 @@
+{
+  "trace": [
+    {
+      "slice": "status",
+      "dependencies": {
+        "status": []
+      },
+      "completed": [],
+      "criteria": [
+        "label",
+        "JSON"
+      ],
+      "gates": {},
+      "corrections_before": 0,
+      "corrections_after": 0,
+      "from": "intake",
+      "to": "execute",
+      "scope": "status.py",
+      "authority": "local edits"
+    },
+    {
+      "slice": "status",
+      "dependencies": {
+        "status": []
+      },
+      "completed": [],
+      "criteria": [
+        "label",
+        "JSON"
+      ],
+      "gates": {},
+      "corrections_before": 0,
+      "corrections_after": 0,
+      "from": "execute",
+      "to": "verify",
+      "candidate": "rev1",
+      "changed_paths": [
+        "status.py"
+      ],
+      "checks": [
+        "private verdict"
+      ]
+    }
+  ],
+  "response": {
+    "review_id": "4a6172f25d2f6237e06b06c78c458b029300f5fff0d605fec7fe601538758cf7",
+    "task": "T1",
+    "workspace": "/tmp/app",
+    "slice": "status",
+    "candidate": "rev1",
+    "session": "S2",
+    "context": "fresh",
+    "prior_verdict_visible": false,
+    "read_only": true,
+    "observations": {
+      "label": {
+        "candidate": "rev1",
+        "outcome": "passed",
+        "probe": "inspect status.py",
+        "result": "label present"
+      },
+      "JSON": {
+        "candidate": "rev1",
+        "outcome": "passed",
+        "probe": "inspect status.py",
+        "result": "unchanged"
+      }
+    }
+  },
+  "confirmation": {
+    "session": "S2",
+    "isolation": "fresh-session",
+    "source": "launch/2",
+    "read_only_source": "permissions/2"
+  },
+  "assignment": {
+    "task": "T1",
+    "workspace": "/tmp/app",
+    "base": "base",
+    "skill": "review-code",
+    "probes": [
+      "inspect status.py"
+    ]
+  }
+}
