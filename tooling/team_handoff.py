@@ -1,10 +1,13 @@
-"""Propose one Change Delivery transition from a delegate response on stdin."""
+"""Preview or approve one Change Delivery handoff or resumption."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 import skills
@@ -160,22 +163,93 @@ def review_row(row, brief, response, confirmation, correction):
         row.update(to="blocked", blocker={"action": "verify", "cause": cause, "resume_state": "verify"})
 
 
+def resume(trace, resolution):
+    """Resume only the recorded interruption, without importing a delegate verdict."""
+    contract = load_contract(CONTRACT)
+    validate_trace(contract, trace)
+    blocked = trace[-1]
+    if blocked["to"] != "blocked" or blocked["from"] not in ("execute", "verify"):
+        raise ValueError("expected a blocked execution or review")
+    row = {key: blocked[key] for key in ("slice", "dependencies", "completed", "gates",
+                                         "blocker", "corrections_before", "corrections_after")}
+    row.update({"from": "blocked", "to": blocked["from"], "resolution": nonempty(resolution, "resolution")})
+    if row["to"] == "verify":
+        review = next(item for item in reversed(trace)
+                      if item["slice"] == row["slice"] and item["to"] == "verify")
+        for key in ("candidate", "criteria", "changed_paths", "checks"):
+            row[key] = review[key]
+    validate_trace(contract, [*trace, row])
+    return row
+
+
+def replace_trace(path, original, updated):
+    """Serialize cooperating writers on the original inode, then publish one complete array."""
+    try:
+        import fcntl
+    except ImportError as error:
+        raise ValueError("recording requires POSIX file locking") from error
+    if path.is_symlink():
+        raise ValueError("cannot replace a symlink trace")
+    with path.open("r+b") as source:
+        fcntl.flock(source, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if source.read() != original or not os.path.samestat(os.fstat(source.fileno()), path.stat()):
+            raise ValueError("trace changed before approval")
+        output = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+        temporary = Path(output.name)
+        try:
+            with output:
+                output.write((json.dumps(updated, indent=2, allow_nan=False) + "\n").encode())
+                output.flush()
+                os.fsync(output.fileno())
+            if path.is_symlink() or path.read_bytes() != original:
+                raise ValueError("trace changed during approval")
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def advance(path, *, approve=None, resolution=None, brief=None, response=None, **options):
+    """Recompute from original evidence. Only the lead supplies the approved proposal ID."""
+    original = path.read_bytes()
+    trace = json.loads(original, object_pairs_hook=skills.unique_catalog_keys)
+    if not isinstance(trace, list) or not trace:
+        raise ValueError("expected a nonempty transition array")
+    if resolution is None:
+        row = ingest(trace, brief, response, **options)
+    else:
+        if brief is not None or response is not None or any(v is not None for v in options.values()):
+            raise ValueError("resume cannot include a handoff")
+        row = resume(trace, resolution)
+    identity = json.dumps([trace, row], sort_keys=True, separators=(",", ":"), allow_nan=False)
+    row["proposal_id"] = hashlib.sha256(identity.encode()).hexdigest()
+    if approve is not None:
+        if approve != row["proposal_id"]:
+            raise ValueError("stale or mismatched proposal approval")
+        replace_trace(path, original, [*trace, row])
+    return row
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--trace", type=Path, required=True)
-    parser.add_argument("--brief", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--brief", type=Path, help="Read the delegate response from stdin")
+    mode.add_argument("--resume", metavar="RESOLUTION", help="Resolve the last execution or review blocker")
+    parser.add_argument("--approve", metavar="PROPOSAL_ID", help="Record the exact proposal reviewed by the lead")
     parser.add_argument("--candidate", help="Lead-confirmed implementation revision including local edits")
     parser.add_argument("--confirm", nargs=4, metavar=("SESSION", "ISOLATION", "SOURCE", "READ_ONLY_SOURCE"))
     parser.add_argument("--correct", nargs=2, metavar=("CRITERION", "EDIT"))
     args = parser.parse_args()
     try:
-        trace, brief = (json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=skills.unique_catalog_keys)
-                        for path in (args.trace, args.brief))
-        response = json.load(sys.stdin, object_pairs_hook=skills.unique_catalog_keys)
+        brief = response = None
+        if args.brief is not None:
+            brief = json.loads(args.brief.read_bytes(), object_pairs_hook=skills.unique_catalog_keys)
+            response = json.load(sys.stdin, object_pairs_hook=skills.unique_catalog_keys)
         fix = dict(zip(("criterion", "edit"), args.correct)) if args.correct else None
         fields = ("session", "isolation", "source", "read_only_source")
         confirmation = dict(zip(fields, args.confirm)) if args.confirm else None
-        row = ingest(trace, brief, response, confirmation=confirmation, correction=fix, candidate=args.candidate)
+        row = advance(args.trace, approve=args.approve, resolution=args.resume, brief=brief,
+                      response=response, confirmation=confirmation, correction=fix, candidate=args.candidate)
     except (ValueError, OSError, skills.SkillError) as error:
         parser.error(str(error))
     json.dump(row, sys.stdout, indent=2)

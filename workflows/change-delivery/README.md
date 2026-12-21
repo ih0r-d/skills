@@ -113,22 +113,68 @@ whether to record the proposal. On interruption record the matching resolution, 
 correction count and regenerate the brief. Keep the same task, workspace and original base
 through review and corrections. A correction needs a new candidate.
 
-### Offline example from delegation to decision
+### Record or resume one transition
 
-Run from the toolkit root. The two Python snippets that fill responses simulate delegates.
-The lead records the synthetic implementation proposal only after checking its destination.
-In real use inspect all evidence before recording either row. Send each delegate only its brief.
+Run `tooling/team_handoff.py` with the lead's trace, brief and response to preview one row.
+Review its evidence, gates and destination. To record it, repeat the same command with the
+same inputs and `--approve PROPOSAL_ID`, using the exact `proposal_id` from the reviewed output.
+The helper recomputes the proposal against the full trace before appending. Never take an
+approval from a delegate. The ID detects changes. Only client permissions and lead control of
+the files and command can enforce who approves.
+
+After recording, feed the trace to `team_brief.py` with the next explicit skill and probes.
+It can recover the task, workspace and base from a recorded implementation. Reassess the token
+allowance and client settings each time. Blocked and complete states produce no brief.
+
+For an interrupted execution or review, resolve the recorded blocker first. Preview the
+resumption with a concrete resolution, for example
 
 ```sh
+python3 -B tooling/team_handoff.py --trace trace.json --resume 'Read-only session available'
+```
+
+Repeat with `--approve PROPOSAL_ID` only after reviewing that row. Resumption keeps the count,
+gates and review candidate and requires a fresh brief. This shortcut cannot grant missing
+approvals, change a candidate or reopen a completed slice. It operates on the last slice only.
+
+Keep the trace in a trusted local directory. Recording uses a POSIX advisory lock, a flushed
+temporary file in the same directory and atomic replacement. Use one lead writer and keep
+delegates away from the trace. After interruption inspect the last recorded ID before retrying.
+If replacement succeeded the row is already recorded, even if the command printed no output.
+
+### Offline example from delegation to decision
+
+Run from the toolkit root. Two synthetic responses stand in for delegates. For this fixture
+only, the shell function simulates the lead approving the expected transitions. In real use
+inspect each preview and explicitly approve its ID as described above.
+
+```sh
+(
 set -e
 work=$(mktemp -d)
-cat > "$work/start.json" <<'JSON'
+record_fixture_transition() {
+  expected=$1
+  response=$2
+  shift 2
+  python3 -B tooling/team_handoff.py --trace "$work/trace.json" "$@" \
+    < "$response" > "$work/preview.json"
+  approval=$(python3 -c '
+import json, sys
+row = json.load(sys.stdin)
+if row["to"] != sys.argv[1]:
+    raise SystemExit(row)
+print(row["proposal_id"])
+' "$expected" < "$work/preview.json")
+  python3 -B tooling/team_handoff.py --trace "$work/trace.json" "$@" \
+    --approve "$approval" < "$response"
+}
+cat > "$work/trace.json" <<'JSON'
 [{"slice":"label","from":"intake","to":"execute","dependencies":{"label":[]},
   "completed":[],"gates":{},"corrections_before":0,"corrections_after":0,
   "scope":"status.py","authority":"local edits","criteria":["preserve JSON"]}]
 JSON
 python3 -B tooling/team_brief.py --skill implement --task T1 --workspace /tmp/app \
-  --base rev1 --probe 'label test' < "$work/start.json" > "$work/implement.json"
+  --base rev1 --probe 'label test' < "$work/trace.json" > "$work/implement.json"
 python3 -c '
 import json, sys
 r = json.load(sys.stdin)["response"]
@@ -138,18 +184,9 @@ r["checks"]["label test"].update(candidate=r["candidate"], outcome="passed",
                                  result="Text snapshot matched")
 print(json.dumps(r))
 ' < "$work/implement.json" > "$work/changes.json"
-python3 -B tooling/team_handoff.py --trace "$work/start.json" --brief "$work/implement.json" \
-  --candidate rev2+tree2 < "$work/changes.json" > "$work/proposal.json"
-python3 -c '
-import json, sys
-with open(sys.argv[1]) as f:
-    row = json.load(f)
-if row["to"] != "verify":
-    raise SystemExit(row)
-print(json.dumps(json.load(sys.stdin) + [row]))
-' "$work/proposal.json" < "$work/start.json" > "$work/trace.json"
-python3 -B tooling/team_brief.py --skill review-code --task T1 --workspace /tmp/app \
-  --base rev1 --probe 'inspect status.py' < "$work/trace.json" > "$work/brief.json"
+record_fixture_transition verify "$work/changes.json" --brief "$work/implement.json" --candidate rev2+tree2
+python3 -B tooling/team_brief.py --skill review-code --probe 'inspect status.py' \
+  < "$work/trace.json" > "$work/brief.json"
 python3 -c '
 import json, sys
 r = json.load(sys.stdin)["response"]
@@ -158,11 +195,13 @@ r["observations"]["preserve JSON"].update(outcome="passed", probe="inspect statu
                                           result="Only the text branch adds the label")
 print(json.dumps(r))
 ' < "$work/brief.json" > "$work/response.json"
-python3 -B tooling/team_handoff.py --trace "$work/trace.json" --brief "$work/brief.json" \
-  --confirm S2 fresh-session launch/2 permissions/2 < "$work/response.json"
+record_fixture_transition complete "$work/response.json" --brief "$work/brief.json" \
+  --confirm S2 fresh-session launch/2 permissions/2
+echo "Recorded trace in $work/trace.json"
+)
 ```
 
-The final command prints a proposed `verify` → `complete` row with zero corrections consumed.
+The trace ends with `execute` → `verify` → `complete` and zero corrections consumed.
 The verifier receives the candidate and paths. Implementation evidence, checks and write
 authority stay with the lead.
 

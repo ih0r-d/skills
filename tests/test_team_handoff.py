@@ -7,12 +7,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tooling"))
 
 from team_brief import prepare_brief
-from team_handoff import ingest
+from team_handoff import advance, ingest
 
 
 class HandoffTests(unittest.TestCase):
@@ -218,6 +219,125 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(stop["blocker"]["cause"], "correction budget exhausted")
         self.assertEqual(stop["corrections_after"], 2)
         self.assertEqual(ingest(self.trace, *self.review_result(), confirmation=self.confirm)["to"], "complete")
+
+    def trace_file(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / "trace.json"
+        path.write_text(json.dumps(self.trace), encoding="utf-8")
+        return path
+
+    def record_proposal(self, path, **inputs):
+        before = path.read_bytes()
+        preview = advance(path, **inputs)
+        self.assertEqual(path.read_bytes(), before)
+        row = advance(path, approve=preview["proposal_id"], **inputs)
+        self.assertEqual(row, preview)
+        self.trace = json.loads(path.read_bytes())
+        self.assertEqual(self.trace, json.loads(before) + [preview])
+        return row
+
+    def test_explicit_approval_and_next_brief(self):
+        self.trace.pop()
+        path = self.trace_file()
+        brief, response = self.execution()
+        inputs = dict(brief=brief, response=response, candidate="rev1")
+        preview = advance(path, **inputs)
+        before = path.read_bytes()
+        for approval in ("", True, "verify", "wrong"):
+            with self.assertRaises(ValueError):
+                advance(path, approve=approval, **inputs)
+        with self.assertRaises(ValueError):
+            advance(path, approve=preview["proposal_id"], brief=brief, response=response, candidate="other")
+        self.assertEqual(path.read_bytes(), before)
+        self.record_proposal(path, **inputs)
+        with self.assertRaises(ValueError):
+            advance(path, approve=preview["proposal_id"], **inputs)
+        review = prepare_brief(self.trace, skill="review-code", probes=self.options["probes"])
+        expected, report = self.review_result()
+        self.assertEqual(review, expected)
+        row = self.record_proposal(path, brief=review, response=report, confirmation=self.confirm)
+        self.assertEqual(row["to"], "complete")
+        before = path.read_bytes()
+        with self.assertRaises(ValueError):
+            advance(path, resolution="reopen")
+        with self.assertRaises(ValueError):
+            prepare_brief(self.trace, **self.options)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_approval_binds_evidence_and_entire_trace(self):
+        path = self.trace_file()
+        brief, response = self.review_result()
+        inputs = dict(brief=brief, response=response, confirmation=self.confirm)
+        approved = advance(path, **inputs)["proposal_id"]
+        before = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "approval"):
+            advance(path, approve=approved, brief=brief, response=response)
+        self.assertEqual(path.read_bytes(), before)
+        self.trace[0]["notes"] = "new lead decision"
+        path.write_text(json.dumps(self.trace), encoding="utf-8")
+        before = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "approval"):
+            advance(path, approve=approved, **inputs)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_persistence_failures_leave_original_intact(self):
+        path = self.trace_file()
+        brief, response = self.review_result()
+        inputs = dict(brief=brief, response=response, confirmation=self.confirm)
+        approved = advance(path, **inputs)["proposal_id"]
+        before = path.read_bytes()
+        for target, error in (("os.fsync", OSError("full")), ("os.replace", KeyboardInterrupt())):
+            with patch("team_handoff." + target, side_effect=error), self.assertRaises(type(error)):
+                advance(path, approve=approved, **inputs)
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(list(path.parent.iterdir()), [path])
+        with patch("team_handoff.os.fsync", side_effect=lambda fd: path.write_bytes(before + b" ")):
+            with self.assertRaisesRegex(ValueError, "trace changed"):
+                advance(path, approve=approved, **inputs)
+        self.assertEqual(path.read_bytes(), before + b" ")
+
+    def test_resolution_cannot_grant_pending_authority(self):
+        review, report = self.review_result()
+        blocked = ingest(self.trace, review, report)
+        blocked["gates"] = {"project-approval": {"status": "pending", "action": "review",
+                                                "scope": "status", "target": "rev1", "source": ""}}
+        self.trace.append(blocked)
+        path = self.trace_file()
+        before = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "pending"):
+            advance(path, resolution="please continue")
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_record_and_resume_both_roles_after_correction(self):
+        path = self.trace_file()
+        review, report = self.review_result("failed")
+        self.record_proposal(path, brief=review, response=report, confirmation=self.confirm, correction=self.fix)
+        brief, response = self.execution("rev2")
+        self.record_proposal(path, brief=brief, response=response)
+        with self.assertRaisesRegex(ValueError, "retain with lead"):
+            prepare_brief(self.trace, skill="implement", probes=["unit"])
+        with self.assertRaises(ValueError):
+            advance(path, resolution="confirmed", candidate="rev2")
+        with self.assertRaises(ValueError):
+            advance(path, resolution=" ")
+        self.record_proposal(path, resolution="revision confirmed")
+        fresh, result = self.execution("rev2")
+        self.assertNotEqual(brief["response"]["execution_id"], result["execution_id"])
+        self.assertEqual(fresh["corrections_left"], 1)
+        self.record_proposal(path, brief=fresh, response=result, candidate="rev2")
+        review, report = self.review_result()
+        self.record_proposal(path, brief=review, response=report)
+        row = self.record_proposal(path, resolution="fresh review available")
+        self.assertEqual(row["candidate"], "rev2")
+        self.assertEqual(row["corrections_after"], 1)
+        self.assertNotIn("observations", row)
+        with self.assertRaises(ValueError):
+            advance(path, brief=review, response=report, confirmation=self.confirm)
+        new, reply = self.review_result()
+        final = self.record_proposal(path, brief=new, response=reply, confirmation=self.confirm)
+        self.assertEqual(final["to"], "complete")
+        self.assertEqual(final["corrections_after"], 1)
 
     def test_cli_rejects_duplicate_keys(self):
         brief, response = self.review_result()
