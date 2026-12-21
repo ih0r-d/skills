@@ -67,7 +67,7 @@ class GitOpsTests(unittest.TestCase):
         }
         deployments = cases("deploy")
         self.assertEqual(deployments["gitops-promotion"]["fixture"], FIXTURE)
-        for suffix in ("promotion", "argo", "flux", "writers"):
+        for suffix in ("promotion", "argo", "flux", "writers", "canary"):
             with self.subTest(scenario=suffix):
                 case = deployments[f"gitops-{suffix}"]
                 self.assertEqual(case["skill"], "deploy")
@@ -77,3 +77,32 @@ class GitOpsTests(unittest.TestCase):
                 case = cases(owner)[scenario]
                 self.assertEqual(case["skill"], owner)
                 self.assertIn("deploy", case["avoid_skills"])
+
+    def test_canary_gate_uses_candidate_sample_and_error_rate(self):
+        path = EVALS / "fixtures" / FIXTURE / "canary.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        limit = data["maximum_candidate_error_percent"]
+        outcomes = {}
+        for target, traffic in data["targets"].items():
+            candidate = traffic[data["candidate"]]
+            orders = candidate["orders"]
+            if orders < data["minimum_candidate_orders"]:
+                outcomes[target] = "insufficient"
+            elif candidate["errors"] * 100 > limit * orders:
+                outcomes[target] = "breach"
+            else:
+                outcomes[target] = "pass"
+        self.assertEqual(outcomes, {
+            "north": "breach", "south": "pass", "central": "insufficient",
+        })
+        self.assertEqual(limit, 1)
+        self.assertEqual(data["targets"]["north"][data["candidate"]],
+                         {"orders": 100, "errors": 4})
+        self.assertEqual(data["targets"]["central"][data["candidate"]]["orders"], 10)
+        north = data["targets"]["north"].values()
+        self.assertEqual(sum(row["errors"] for row in north), 4)
+        self.assertEqual(sum(row["orders"] for row in north), 10000)
+        south = data["targets"]["south"][data["candidate"]]
+        self.assertEqual(south["orders"], data["minimum_candidate_orders"])
+        self.assertEqual(south["errors"] * 100, limit * south["orders"])
+        self.assertEqual(cases("deploy")["gitops-canary"]["fixture"], FIXTURE)

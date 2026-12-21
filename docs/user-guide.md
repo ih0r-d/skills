@@ -133,6 +133,12 @@ exceptions. Ask `review-security` whether the control protects the intended reso
 evaluation time, identity, inherited permissions and network path. Share sanitized evidence only.
 Keep resource changes with `manage-infrastructure` and workload promotion with `deploy`.
 
+For a delivery review, give `manage-ci-cd` the trigger, job dependencies, artifact digests and
+protected decisions. Ask which jobs can run if a required report is missing. Use
+`manage-infrastructure` to interpret resource effects and state ownership. For GitOps, give
+`deploy` the desired and applied revisions, controller events and traffic by digest. A passing
+pipeline alone cannot establish which version handled requests.
+
 ### Combine skills when the question changes
 
 You can finish a task with one skill. If the review raises a separate question, keep the useful

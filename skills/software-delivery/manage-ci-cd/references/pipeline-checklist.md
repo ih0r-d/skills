@@ -10,6 +10,24 @@
 | Concurrency  | Cancel only superseded work when safe; protect release and deployment jobs.       |
 | Performance  | Measure critical path and queue time before optimizing.                           |
 
+## Verify the execution path
+
+1. Expand includes, conditions and matrix jobs for each relevant event. Draw separate edges for
+   waiting on a result and downloading an output. Check every required shard reaches the final
+   status. Parallelize independent work only after checking shared writes and runner capacity.
+2. Trace a clean run and a denied input through the final gate. Require explicit success for
+   applicable checks, including policy evaluation against the candidate and approved rule set.
+   Exercise missing reports, tolerated failures, cancellation and skipped jobs. A successful
+   collector cannot replace a missing decision. Verify any exception's owner, scope and expiry.
+3. Treat caches as disposable. Check cold and warm paths produce equivalent verified outputs.
+   Partition by trust, platform, toolchain and locked inputs. Inspect fallback keys and shared
+   runner directories for untrusted writers. Exclude secrets, state and privileged job outputs.
+4. Follow the immutable output from the trusted producer attempt through testing and approval
+   to each target. Verify its digest against protected evidence before use. Rebuilding requires
+   new evidence. Check who can change gate definitions, bypass protection or rerun with secrets.
+   Limit each job's credentials to its task and lifetime, including nested jobs. Inspect logs,
+   diagnostic uploads and cleanup for exposure without displaying secret values.
+
 ## Gotchas
 
 - A path filter can leave a required check pending; verify provider behavior before changing

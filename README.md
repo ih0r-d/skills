@@ -57,7 +57,7 @@ control what the agent can change and check its work.
 
 **Development version:** `0.4.0`
 
-**Inventory:** 24 skills · 6 categories · 95 references · 9 assets · 1 script · 221 evaluation cases.
+**Inventory:** 24 skills · 6 categories · 95 references · 9 assets · 1 script · 223 evaluation cases.
 
 | Category | Skills |
 | --- | --- |

@@ -45,6 +45,14 @@ cannot redirect production authority. Limit OIDC token requests to trusted jobs 
 Trace issuer, audience, subject and permitted refs or environments through token exchange to
 short-lived credentials. Separate planning permissions from write access on the gated apply job.
 
+For Terraform, resolve the effective backend location and workspace for each root after
+overrides. Compare the actual state objects and the read, write and lock permissions of each
+job. Distinct workspace names alone cannot restrict a shared credential. Check that a lower
+environment cannot read production snapshots, change locks or substitute a plan. Promote
+reviewed configuration across environments and generate a separate plan against each target.
+After apply, require evidence of the expected infrastructure outputs for that target before
+releasing dependent jobs. Keep sensitive outputs out of general artifacts.
+
 For Azure, match the tenant, subscription, resource scope and backend to the intended identity.
 Check the subject-based [Entra federation](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation)
 claims exactly, including case. Verify who can run code under that subject. In Azure Pipelines,
