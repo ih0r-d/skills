@@ -42,6 +42,12 @@ tasks:
     cmds:
       - python3 -B tooling/eval_pilot.py prepare {{.CLI_ARGS}}
 
+  eval:grade:
+    desc: Grade a stopped attempt or verify a private evidence archive
+    silent: true
+    cmds:
+      - python3 -B tooling/eval_grade.py {{.CLI_ARGS}}
+
   format:markdown:
     desc: Format Markdown files
     cmds:
