@@ -17,7 +17,7 @@ from team_codex import execute
 from team_handoff import advance
 
 
-class CodexDelegationTests(unittest.TestCase):
+class DelegationFixture(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -38,11 +38,11 @@ class CodexDelegationTests(unittest.TestCase):
         self.exit_code = 0
         self.interrupt = None
         self.edit = lambda events: events
-        fake = patch("team_codex.subprocess.run", side_effect=self.client)
+        fake = patch("team_execution.subprocess.run", side_effect=self.client)
         self.run_client = fake.start()
         self.addCleanup(fake.stop)
 
-    def client(self, command, **kwargs):
+    def response(self):
         response = copy.deepcopy(self.brief["response"])
         if "review_id" in response:
             response.update(context="fresh", prior_verdict_visible=False, read_only=True)
@@ -50,6 +50,10 @@ class CodexDelegationTests(unittest.TestCase):
         else:
             response.update(candidate="rev", changed_paths=["app.py"], evidence="added label")
             response["checks"]["inspect"].update(candidate="rev", outcome="passed", result="present")
+        return response
+
+    def client(self, command, **kwargs):
+        response = self.response()
         events = [{"type": "thread.started", "thread_id": self.session}, {"type": "turn.started"},
                   {"type": "item.completed", "item": {"type": "agent_message", "text": json.dumps(response)}},
                   {"type": "turn.completed", "usage": self.usage}]
@@ -77,6 +81,8 @@ class CodexDelegationTests(unittest.TestCase):
         self.brief = prepare_brief(self.trace, **self.options)
         return report
 
+
+class CodexDelegationTests(DelegationFixture):
     def test_command_and_lead_boundary(self):
         before = self.path.read_bytes()
         report = self.launch()
@@ -194,7 +200,7 @@ class CodexDelegationTests(unittest.TestCase):
         self.assertNotIn("proposal", report)
 
     def test_missing_result_still_reserves_attempt(self):
-        with patch("team_codex.save", side_effect=OSError("disk full")), self.assertRaises(OSError):
+        with patch("team_execution.save", side_effect=OSError("disk full")), self.assertRaises(OSError):
             self.launch()
         with self.assertRaisesRegex(ValueError, "reserved"):
             self.launch()
