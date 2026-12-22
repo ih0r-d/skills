@@ -234,7 +234,7 @@ class HandoffTests(unittest.TestCase):
             item = fields["observations"]["properties"][criterion]
             self.assertEqual(set(item["required"]), {"candidate", "outcome", "probe", "result"})
             self.assertFalse(item["additionalProperties"])
-            self.assertEqual(item["properties"]["probe"]["enum"], brief["probes"])
+            self.assertEqual(item["properties"]["probe"], {"type": "string"})
             self.assertEqual(item["properties"]["outcome"]["enum"], outcomes)
             placeholder = brief["response"]["observations"][criterion]["outcome"]
             self.assertEqual(placeholder.split(" | "), outcomes)
@@ -246,6 +246,24 @@ class HandoffTests(unittest.TestCase):
         for invalid in ("pass", "Passed", "passed ", placeholder, None):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "invalid outcome"):
                 ingest(self.trace, *self.review_result(invalid), confirmation=self.confirm)
+
+    def test_exact_quoted_probe_and_required_fields(self):
+        command = """python3 -B -c 'print("two words")' --flag"""
+        self.options["probes"].append(command)
+        brief, response = self.review_result()
+        observation = response["observations"]["JSON"]
+        observation["probe"] = command
+        self.assertEqual(ingest(self.trace, brief, response, confirmation=self.confirm)["to"], "complete")
+        for changed in (command + " ", command.replace("--flag", "--other"), "unlisted"):
+            observation["probe"] = changed
+            with self.subTest(probe=changed), self.assertRaisesRegex(ValueError, "unauthorized probe"):
+                ingest(self.trace, brief, response, confirmation=self.confirm)
+        observation["probe"] = command
+        for key in tuple(observation):
+            value = observation.pop(key)
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                ingest(self.trace, brief, response, confirmation=self.confirm)
+            observation[key] = value
 
     def test_historical_verifier_replay_preserves_validation_and_identity(self):
         brief, response = self.review_result()

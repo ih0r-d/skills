@@ -22,6 +22,14 @@ def digest(path):
     return hashlib.sha256(tree.encode() + path.read_bytes()).hexdigest()
 
 
+def historical_schema(brief):
+    """Reconstruct the previous probe enums only for exact comparisons during replay."""
+    schema = response_schema(brief)
+    for item in schema["properties"]["observations"]["properties"].values():
+        item["properties"]["probe"]["enum"] = brief["probes"]
+    return schema
+
+
 def check_controls(adapter, run, request, result):
     # Rebuild arguments only. Session IDs and schema paths belong to the original run.
     brief = request["brief"]
@@ -30,9 +38,11 @@ def check_controls(adapter, run, request, result):
         session = result["controls"]["requested_session"]
         command[command.index(controls["requested_session"])] = session
         controls["requested_session"] = session
+        if command != request["command"]:
+            command[command.index("--json-schema") + 1] = json.dumps(historical_schema(brief))
     if hasattr(adapter, "attach_review_schema"):
         schema = run / "response-schema.json"
-        if native.decode(schema.read_bytes()) != response_schema(brief):
+        if native.decode(schema.read_bytes()) not in (response_schema(brief), historical_schema(brief)):
             raise ValueError("Verifier schema mismatch")
         command[-1:-1] = ["--output-schema", str(Path(result["evidence"]) / schema.name)]
     if command != request["command"] or controls != result["controls"]:
