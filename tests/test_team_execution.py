@@ -44,6 +44,12 @@ class MultiClientFixture(DelegationFixture):
 
 
 class ExecutionTests(MultiClientFixture):
+    def prepare_quoted_review(self):
+        self.options["probes"] = ["inspect", """python3 -B -c 'print("two words")' --flag"""]
+        self.brief = prepare_brief(self.trace, **self.options)
+        probe = response_schema(self.brief)["properties"]["observations"]["properties"]["label"]
+        self.assertEqual(probe["properties"]["probe"], {"type": "string"})
+
     def test_cli_and_prior_codex_reservation(self):
         brief = self.path.with_name("brief.json")
         brief.write_text(json.dumps(self.brief))
@@ -73,6 +79,7 @@ class ExecutionTests(MultiClientFixture):
         self.assertIn("Edit(./app.py)", cmd[cmd.index("--allowedTools")+1])
         self.assertEqual(impl["permission"], "workspace-write")
         self.assertEqual(impl["proposal"]["to"], "blocked")
+        self.prepare_quoted_review()
         with self.assertRaises(ValueError):
             self.launch(write=True)
         review = self.launch(required=["json-schema"])
@@ -102,6 +109,7 @@ class ExecutionTests(MultiClientFixture):
 
     def test_codex_verifier_schema_and_strict_pilot_failure(self):
         self.record_implementation()
+        self.prepare_quoted_review()
         response = self.response()
         response["observations"]["label"]["outcome"] = "pass"
 

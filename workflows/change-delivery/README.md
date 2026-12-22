@@ -228,8 +228,11 @@ read-only access, and `passed`, `failed` or `blocked` for each outcome. Name the
 probe and describe what was observed, including any reason it could not run.
 Replace each template choice with one exact string. For example, `pass` is invalid.
 The client adapters supply the session ID when the response leaves it null. For manual
-ingestion provide the actual session ID. Both clients use the same verifier schema.
-Ingestion still validates every response before proposing a transition.
+ingestion provide the actual session ID. Both clients use the same verifier schema through
+Codex `--output-schema` or Claude Code `--json-schema`. It requires the observation fields,
+types and outcome vocabulary. A probe is a string because Codex can reject quoted commands
+as schema enum literals. Shared handoff validation checks the exact command including spaces
+and quotes, candidate, attempt and workflow state before proposing a transition.
 
 The observation's `probe` retains both the probe and its result. The lead must
 confirm the current workspace, candidate including local changes, gates and actual evidence.
@@ -431,7 +434,10 @@ flag. Unsupported capabilities stop before reservation. There is no client fallb
   tools and only Read, Grep and Glob for verification. Implementation adds Edit and Write
   with literal scope rules for simple relative file paths. No shell, subagents or OS sandbox
   are provided by this adapter. Check managed policy and actual effects independently.
-  This path has fake-client coverage only.
+  This path has fake-client coverage only. Require `shell` for the `first_matches` pilot
+  so an incompatible client stops before launch. Claude cannot run the Python probes or
+  Git commands through this adapter. Report unavailable checks as gaps and keep required
+  verification blocked.
 
 The report includes the session, exit status, usage, remaining allowance, evidence directory
 and a preview for a valid response. The preview stays blocked pending the lead's own evidence.

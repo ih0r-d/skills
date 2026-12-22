@@ -36,11 +36,11 @@ def response_schema(brief):
         fields["context"]["enum"] = list(REVIEW_CONTEXTS)
         for key in ("review_id", "task", "workspace", "slice", "candidate"):
             fields[key]["enum"] = [brief["response"][key]]
+        # Keep probes as strings. Codex rejects quoted enum literals and ingestion checks exact membership.
         for observation in fields["observations"]["properties"].values():
             properties = observation["properties"]
             properties["candidate"]["enum"] = [brief["candidate"]]
             properties["outcome"]["enum"] = list(OUTCOMES)
-            properties["probe"]["enum"] = brief["probes"]
     return result
 
 

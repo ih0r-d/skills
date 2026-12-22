@@ -50,6 +50,34 @@ class ReplayTests(MultiClientFixture):
         self.assertNotIn("tokenUsage", result)
         self.assertNotIn("workspace", result["output"])
 
+    def check_previous_schema(self, client):
+        self.fixture(client=client)
+        path = self.attempt / ("request.json" if client == "claude" else "response-schema.json")
+        data = json.loads(path.read_bytes())
+        if client == "claude":
+            command = data["command"]
+            index = command.index("--json-schema") + 1
+            schema = json.loads(command[index])
+        else:
+            schema = data
+        probe = schema["properties"]["observations"]["properties"]["label"]["properties"]["probe"]
+        for value in ("inspect", "modified"):
+            probe["enum"] = [value]
+            if client == "claude":
+                command[index] = json.dumps(schema)
+            path.write_text(json.dumps(data))
+            if value == "inspect":
+                self.assertEqual(replay.replay(self.path)["metadata"]["verdict"], "passed")
+            else:
+                with self.assertRaisesRegex(ValueError, "mismatch"):
+                    replay.replay(self.path)
+
+    def test_previous_codex_schema(self):
+        self.check_previous_schema("codex")
+
+    def test_previous_claude_schema(self):
+        self.check_previous_schema("claude")
+
     def test_claude_cache_accounting(self):
         self.fixture(client="claude")
         evidence = replay.replay(self.path)["metadata"]

@@ -475,6 +475,23 @@ used less time and fewer tokens here. Fixed order, uncontrolled cache reuse and 
 shared formatter limit interpretation. Whether more independent work offsets coordination
 costs remains open.
 
+### Targeted verifier schema validation
+
+The original Codex verifier failed before producing observations. Its strict schema parser
+rejected a quoted Python command in a probe enum. A separately authorized, read-only
+`gpt-6.3-astra` verifier at low effort used the preserved `first_matches` candidate and
+passed both exact probes with string-valued probe fields. Shared ingestion and deterministic
+Promptfoo replay passed. The verifier reported 58,851 tokens against 75,000. Replay counted
+101,721 including the earlier implementation. This targeted check leaves the original failure
+intact and full end-to-end acceptance open.
+
+Claude Code has mocked coverage only. Defer live checks to a disposable single-file task
+with inspection criteria that Read, Grep and Glob can verify without a shell. Exercise Claude
+in both roles, then Codex implementing with Claude reviewing and the reverse. For each pair,
+restart between roles, reject stale authorization, check the shared delegation limit and
+remaining allowance, and reconcile both clients' evidence before lead approval. Keep shell
+requirements explicit for tasks that depend on executable probes.
+
 ## Specification and workspace cases
 
 The active-minutes fixture gives specification, planning, implementation, testing, and review
