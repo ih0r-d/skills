@@ -70,6 +70,15 @@ class UnifiedVersionTests(unittest.TestCase):
         self.assertTrue(any("already released version" in issue
                             for issue in versioning.released_toolkit_issues(current, changed)))
 
+    def test_distribution_files_are_part_of_the_release_snapshot(self) -> None:
+        catalog = skills.read_catalog()
+        baseline = versioning.Snapshot(catalog, {})
+        changed = replace(baseline, distribution_files={"LICENSE": ("100644", "new-blob")})
+        self.assertRegex(versioning.released_toolkit_issues(baseline, changed)[0], "already released version")
+        prepared = proposed_snapshot(changed, {"toolkit": versioning.increment(catalog["version"], "minor")})
+        self.assertEqual(changed.distribution_files, prepared.distribution_files)
+        self.assertEqual([], versioning.released_toolkit_issues(baseline, prepared))
+
     def test_workflow_only_changes_require_a_new_toolkit_version(self) -> None:
         catalog = skills.read_catalog()
         baseline = versioning.Snapshot(catalog, {})

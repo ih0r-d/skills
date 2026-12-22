@@ -19,6 +19,7 @@ import skills
 
 INCREMENTS = ("major", "minor", "patch")
 WORKFLOW_ROOTS = ("agents", "workflows")
+DISTRIBUTION_FILES = ("LICENSE", "NOTICE")
 
 
 def increment(version: str, kind: str) -> str:
@@ -89,6 +90,7 @@ class Snapshot:
     packages: dict[str, Package]
     catalog_file: tuple[str, bytes] | None = None
     workflow_files: dict[str, tuple[str, str]] = field(default_factory=dict)
+    distribution_files: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
 def baseline_snapshot(revision: str) -> tuple[str, Snapshot]:
@@ -100,11 +102,15 @@ def baseline_snapshot(revision: str) -> tuple[str, Snapshot]:
         catalog_bytes = git("show", f"{commit}:catalog.json")
         catalog = skills.parse_catalog(catalog_bytes, allow_legacy=True)
         tree = {}
-        for record in git("ls-tree", "-rz", commit, "--", "catalog.json", "skills", *WORKFLOW_ROOTS).split(b"\0"):
+        roots = ("catalog.json", "skills", *WORKFLOW_ROOTS, *DISTRIBUTION_FILES)
+        for record in git("ls-tree", "-rz", commit, "--", *roots).split(b"\0"):
             if record:
                 metadata, path = record.split(b"\t", 1)
                 mode, _, oid = metadata.decode().split()
-                tree[os.fsdecode(path)] = (mode, oid)
+                name = os.fsdecode(path)
+                if name.split("/", 1)[0] in DISTRIBUTION_FILES and ("/" in name or mode != "100644"):
+                    raise skills.SkillError(f"Expected a regular non-executable distribution file: {name}")
+                tree[name] = (mode, oid)
         catalog_mode = tree.get("catalog.json", (None, None))[0]
         if catalog_mode not in {"100644", "100755"}:
             raise skills.SkillError("Expected catalog.json to be a committed regular file")
@@ -123,7 +129,8 @@ def baseline_snapshot(revision: str) -> tuple[str, Snapshot]:
     except skills.SkillError as error:
         raise skills.SkillError(f"Cannot read baseline {revision!r}: {error}") from error
     workflows = {path: entry for path, entry in tree.items() if path.split("/", 1)[0] in WORKFLOW_ROOTS}
-    return commit, Snapshot(catalog, packages, (catalog_mode, catalog_bytes), workflows)
+    distribution = {name: tree[name] for name in DISTRIBUTION_FILES if name in tree}
+    return commit, Snapshot(catalog, packages, (catalog_mode, catalog_bytes), workflows, distribution)
 
 
 def validate_layout(catalog: dict[str, Any]) -> None:
@@ -135,16 +142,20 @@ def validate_layout(catalog: dict[str, Any]) -> None:
         raise skills.SkillError("\n".join(issues))
 
 
+def working_blob(file: Path, algorithm: str) -> tuple[str, str]:
+    data = file.read_bytes()
+    mode = "100755" if file.stat().st_mode & stat.S_IXUSR else "100644"
+    digest = hashlib.new(algorithm, usedforsecurity=False)
+    digest.update(f"blob {len(data)}\0".encode())
+    digest.update(data)
+    return mode, digest.hexdigest()
+
+
 def working_files(directory: Path, algorithm: str) -> dict[str, tuple[str, str]]:
     files = {}
     for file in skills.tree_entries(directory):
         if file.is_file():
-            data = file.read_bytes()
-            mode = "100755" if file.stat().st_mode & stat.S_IXUSR else "100644"
-            digest = hashlib.new(algorithm, usedforsecurity=False)
-            digest.update(f"blob {len(data)}\0".encode())
-            digest.update(data)
-            files[file.relative_to(directory).as_posix()] = (mode, digest.hexdigest())
+            files[file.relative_to(directory).as_posix()] = working_blob(file, algorithm)
     return files
 
 
@@ -160,7 +171,14 @@ def working_snapshot(catalog: dict[str, Any]) -> Snapshot:
         directory = skills.REPOSITORY / name
         if directory.exists() or skills.is_redirect(directory):
             workflows.update({f"{name}/{path}": data for path, data in working_files(directory, algorithm).items()})
-    return Snapshot(catalog, packages, workflow_files=workflows)
+    distribution = {}
+    for name in DISTRIBUTION_FILES:
+        path = skills.REPOSITORY / name
+        if skills.is_redirect(path) or (path.exists() and not path.is_file()):
+            raise skills.SkillError(f"Expected a regular distribution file: {name}")
+        if path.is_file():
+            distribution[name] = working_blob(path, algorithm)
+    return Snapshot(catalog, packages, workflow_files=workflows, distribution_files=distribution)
 
 
 def version_change(before: str | None, after: str | None) -> dict[str, Any]:
@@ -178,7 +196,8 @@ def compare(commit: str, baseline: Snapshot, current: Snapshot) -> dict[str, Any
         elif after is None:
             status = "removed"
         else:
-            status = "modified" if before.files != after.files else "unchanged"
+            changed = before.files != after.files or baseline.distribution_files != current.distribution_files
+            status = "modified" if changed else "unchanged"
         changes.append({"id": name, "status": status,
                         "version": version_change(before.version if before else None, after.version if after else None),
                         "path_before": before.path if before else None,
@@ -210,7 +229,8 @@ def released_toolkit_issues(baseline: Snapshot, current: Snapshot) -> list[str]:
         issues.append(f"Toolkit version regressed from {before} to {after}")
     snapshot_changed = (baseline.catalog["categories"] != current.catalog["categories"]
                         or baseline.packages != current.packages
-                        or baseline.workflow_files != current.workflow_files)
+                        or baseline.workflow_files != current.workflow_files
+                        or baseline.distribution_files != current.distribution_files)
     if before == after and snapshot_changed:
         issues.append(f"Toolkit catalog or package snapshot changed at already released version {after}")
     for name in sorted(baseline.packages.keys() & current.packages.keys()):

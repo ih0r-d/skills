@@ -49,7 +49,8 @@ A standalone skill ZIP contains a directory such as `review-code/`. The packaged
 skills under `skills/<category>/<skill-id>/`. Neither package includes the Python installer. Extract
 the archive and copy the whole skill directory into the appropriate location below. Keep its
 references and assets together. Check for an existing installation before copying. You manage manual
-copies yourself.
+copies yourself. Keep any accompanying `LICENSE` or `NOTICE` files with the package. The
+standalone ZIP places them inside the skill folder. For a toolkit ZIP they are at the root.
 
 ### Choose a location and update strategy
 
@@ -157,7 +158,8 @@ provides a shared checklist for implementation and verification. Give the agent 
 workflow guide and [contract](../workflows/change-delivery/contract.json) in your checkout or
 extracted toolkit ZIP. It works in one session by default. The
 [native verifier](../workflows/change-delivery/native-verifier.md) is optional in Codex. The Claude
-Code adapter is experimental.
+Code adapter is experimental. The automated Agent Teams runner and evaluation tools require a
+source checkout. Marketplace distribution is deferred for both clients.
 
 ## Set limits and verify the result
 

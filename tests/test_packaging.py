@@ -15,12 +15,33 @@ import tempfile
 import unittest
 import warnings
 from unittest.mock import patch
+from urllib.parse import unquote, urlsplit
 from zipfile import ZIP_STORED, ZipFile
 
 TOOLING = Path(__file__).resolve().parents[1] / "tooling"
 sys.path.insert(0, str(TOOLING))
 
 import package_skills
+import skills
+import versioning
+
+
+class PortableDocumentationTests(unittest.TestCase):
+    def test_role_and_workflow_links_resolve_inside_toolkit(self) -> None:
+        root = TOOLING.parent
+        snapshot = versioning.working_snapshot(skills.read_catalog())
+        members = {"catalog.json", *snapshot.workflow_files, *snapshot.distribution_files}
+        for package in snapshot.packages.values():
+            members.update(f"{package.path}/{name}" for name in package.files)
+        for name in snapshot.workflow_files:
+            source = root / name
+            if source.suffix != ".md":
+                continue
+            for link in skills.inline_destinations(source.read_text(encoding="utf-8")):
+                url = urlsplit(link)
+                if not url.scheme and url.path:
+                    target = (source.parent / unquote(url.path)).resolve().relative_to(root)
+                    self.assertIn(target.as_posix(), members, f"{name}: {link}")
 
 
 @unittest.skipUnless(shutil.which("git"), "Git is required for packaging committed snapshots")
@@ -196,6 +217,51 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("source revision", self.run_cli("verify", "--rev", newer, status=2).stderr)
         self.run_cli("verify", "--rev", self.baseline)
         self.run_cli("verify", "--rev", newer, output=second)
+
+    def test_distribution_files_are_revision_pinned_in_every_archive(self) -> None:
+        license_file = self.root / "LICENSE"
+        license_file.write_bytes(b"Fixture terms\n")
+        licensed = self.commit()
+        (self.root / "NOTICE").write_bytes(b"Fixture attribution\n")
+        for name in ("BACKLOG.md", ".eval-results/private.json", ".env", ".codex-plugin/plugin.json"):
+            path = self.root / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"Excluded fixture\n")
+        revision = self.commit()
+        license_file.write_bytes(b"Uncommitted change\n")
+        (self.root / "NOTICE").unlink()
+        for commit, expected in ((self.baseline, {}), (licensed, {"LICENSE": b"Fixture terms\n"}),
+                                 (revision, {"LICENSE": b"Fixture terms\n", "NOTICE": b"Fixture attribution\n"})):
+            output = self.workspace / commit
+            self.run_cli("build", "combined", "--rev", commit, "--all-skills", output=output)
+            self.run_cli("verify", "--rev", commit, output=output)
+            artifacts = json.loads((output / "manifest.json").read_bytes())["artifacts"]
+            self.assertEqual({None, "alpha", "beta"}, {item["skill_id"] for item in artifacts})
+            for artifact in artifacts:
+                prefix = artifact["skill_id"] + "/" if artifact["skill_id"] else ""
+                with ZipFile(output / artifact["filename"]) as archive:
+                    for name in ("LICENSE", "NOTICE"):
+                        if name in expected:
+                            self.assertEqual(expected[name], archive.read(prefix + name))
+                            self.assertEqual(0o644, (archive.getinfo(prefix + name).external_attr >> 16) & 0o777)
+                        else:
+                            self.assertNotIn(prefix + name, archive.namelist())
+                    self.assertNotIn(b"Excluded fixture\n", [archive.read(n) for n in archive.namelist()])
+        self.run_cli("build", "skills", "--rev", revision, "--skill", "alpha")
+        self.assertEqual(self.alpha_archive().read_bytes(), (output / self.alpha_archive().name).read_bytes())
+        with ZipFile(self.alpha_archive()) as archive:
+            entries = {m.filename: (m.external_attr >> 16, archive.read(m)) for m in archive.infolist()}
+        del entries["alpha/NOTICE"]
+        self.replace_archive_and_rehash(package_skills.archive_bytes(entries))
+        self.assertIn("alpha/NOTICE", self.run_cli("verify", "--rev", revision, status=2).stderr)
+
+    def test_distribution_files_cannot_redirect_or_replace_skill_content(self) -> None:
+        (self.root / "LICENSE").write_bytes(b"Toolkit terms\n")
+        (self.alpha / "LICENSE").write_bytes(b"Independent terms\n")
+        self.assertIn("Duplicate ZIP entry", self.run_cli(
+            "build", "skills", "--rev", self.commit(), "--skill", "alpha", status=2).stderr)
+        (self.root / "NOTICE").symlink_to("README.md")
+        self.assertIn("NOTICE", self.run_cli("build", "toolkit", "--rev", self.commit(), status=2).stderr)
 
     def test_workflow_files_are_additive_and_bound_to_the_toolkit_revision(self) -> None:
         self.run_cli("build", "combined", "--rev", self.baseline, "--all-skills")

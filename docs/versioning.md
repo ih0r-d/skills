@@ -19,19 +19,19 @@ task version:bump -- patch --dry-run
 ```
 
 `version:bump` edits only the root version. The [release workflow](releases.md) updates the catalog,
-README and changelog together and handles tag creation after approval.
+README, changelog and Codex plugin manifest together and handles tag creation after approval.
 
 `version:diff` compares committed package blobs with the current working tree. It detects additions,
 removals, moves and changes to nested files or executable bits. `version:check` checks catalog
 layout and, when passed `--toolkit-base REV`, checks the candidate against a committed toolkit
 release baseline. Changes to distributed roles, workflows or adapters also require a new toolkit
-version after publication. Local version inspection requires neither a GitHub token nor the GitHub
+version after publication. Shared `LICENSE` and `NOTICE` changes affect the toolkit and every
+standalone archive. Local version inspection requires neither a GitHub token nor the GitHub
 CLI. [Packaging and artifact verification](packaging.md) · [Release workflow](releases.md)
 
-The [plugin manifest](../.codex-plugin/plugin.json) contains a version field. Check it against the
-catalog before distribution. Use the verified package manifest and source revision for
-[marketplace synchronization](releases.md#changelog-and-marketplace). The external marketplace
-remains independently maintained.
+Preparation derives the [plugin manifest](../.codex-plugin/plugin.json) version from the catalog.
+Publication verifies the generated metadata. [Marketplace distribution](releases.md#changelog-and-marketplace)
+is deferred.
 
 ## Historical compatibility
 

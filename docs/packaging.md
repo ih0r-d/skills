@@ -25,19 +25,22 @@ and `--all-skills` options. `package:all` supplies `--all-skills` for standalone
 
 | Archive                              | Contents                                                                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `engineering-agent-skills-<version>.zip` | The committed catalog and skill packages, plus any tracked `agents/` and `workflows/` trees at that revision. |
-| `review-code-<version>.zip`              | `review-code/SKILL.md` and the complete standalone package under `review-code/`.                        |
+| `engineering-agent-skills-<version>.zip` | Catalog, skills, `agents/`, `workflows/` and any committed root `LICENSE` or `NOTICE`. |
+| `review-code-<version>.zip`              | The complete skill plus any committed root `LICENSE` or `NOTICE` inside `review-code/`. |
 
 These paths preserve nested references, scripts, assets, and any other tracked files in the skill
 package. The toolkit omits checkout files such as repository tooling, tests, fixtures, and Git
-metadata. The packager rejects unsafe or conflicting paths and nonregular package entries. It checks
+metadata. Native execution, recovery and evaluation tools require a source checkout.
+The packager rejects unsafe or conflicting paths and nonregular package entries. It checks
 required `SKILL.md` files and bundled resource links with the offline skill validator. The Agent
 Skills specification gate covers full YAML frontmatter and belongs to source validation.
 
 The writer uses ordered paths, stored ZIP members, a fixed timestamp of `1980-01-01 00:00:00`, and
-Unix modes `0644` and `0755`. Standalone archives contain package bytes only. Provenance stays in
-the batch manifest, so an unrelated commit can change the manifest while leaving an unchanged skill
-ZIP byte-identical. A batch is staged before it replaces an empty output directory. Rebuilding an
+Unix modes `0644` and `0755`. Distribution files come from the same commit as the skill.
+Historical commits without these files retain their original payloads. A conflicting skill
+filename stops standalone packaging to protect existing attribution. Changes to shared terms
+affect every standalone archive. An unrelated commit can change the manifest while leaving
+the ZIP byte-identical. A batch is staged before it replaces an empty output directory. Rebuilding an
 identical batch is a no-op. A directory containing other files or different bytes requires a fresh
 output path.
 

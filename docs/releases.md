@@ -8,8 +8,9 @@ Hosted preparation and publication use the job's GitHub token.
 
 From protected `main`, run **Prepare release pull request** after push CI passes on the dispatch
 commit. Choose **patch**, **minor** or **major** using the [versioning policy](versioning.md).
-The workflow verifies CI, derives the version and updates the catalog, README and changelog
-together. It opens or updates one preparation pull request.
+The workflow verifies CI and derives the version from the catalog. It updates `catalog.json`,
+the README, the changelog and `.codex-plugin/plugin.json` together in one preparation pull
+request. Land reviewed distribution files on the source branch before preparation.
 
 Under **Settings → Actions → General**, confirm GitHub Actions can create pull requests. A
 preparation PR created or updated with the workflow token can show **Approve workflows to run**.
@@ -94,11 +95,29 @@ assets and stop for inspection if the release is published or any identity diffe
 
 ## Distribution approval
 
-Publication is blocked pending a maintainer decision on the license or other distribution
-terms, contributor permissions and applicable notices. Record the approval and specify which
-files must accompany toolkit and standalone ZIPs. If notices must ship, implement and verify that
-payload in the candidate before approval. A repository-root notice alone would appear in neither archive.
-[Packaging contents](packaging.md#build-an-artifact-batch)
+**Publication is blocked.** No license has been selected. Keep `RELEASE_PUBLICATION_ENABLED`
+disabled until maintainers confirm contributor permissions, decide on redistribution terms
+and record approval for the reviewed source and payload. Release preparation currently
+requires a committed `LICENSE` file.
+
+The history review through `1cab29a` found one author identity on all changes under
+`skills/`, `agents/` and `workflows/`. A second human identity added the initial README
+in `039e623`. Automation changed release metadata and a CI action pin. Confirm authority
+to license the retained contributions, including the initial skill set (`dd458c5`), any
+material originating outside Git and any employer or client rights. Git authorship alone
+cannot establish ownership.
+
+The portable trees include technical references, a commit validation script, workflow
+contracts and client configuration. The review found external documentation links and no
+identified vendored library or upstream notice in those trees. Confirm the provenance of
+any copied or adapted prose, examples, scripts and templates. Keep required attribution,
+modification notices and upstream terms with the affected content. Promptfoo, the pinned
+specification validator and their installed dependencies are outside the ZIP payloads.
+
+Review applicable upstream terms. Add a root `NOTICE` only for applicable shared notices.
+Check both [archive layouts](packaging.md#build-an-artifact-batch) against the approved
+files and verify their checksums. GitHub publication includes only the toolkit ZIP,
+manifest and checksums. Standalone ZIPs remain local packaging options.
 
 ## CHANGELOG and marketplace
 
@@ -124,7 +143,9 @@ Use `python3 -B tooling/changelog.py --rev SHA --check` to verify the working ch
 committed development changelog or a regenerated release candidate. When development notes retain a
 preparation marker, the command verifies publication of the previous candidate.
 
-Marketplace synchronization uses the published toolkit manifest and source revision as its inputs.
+Marketplace distribution for Codex and Claude Code is deferred. The Codex source manifest
+is maintained for version consistency. There is no Claude Code plugin manifest in this checkout.
+Future marketplace synchronization uses the published toolkit manifest and source revision as its inputs.
 This repository does not write to or publish the external marketplace. Review marketplace source
 references against the published tag and confirm the manifest's unified version before syncing.
 [Marketplace](https://github.com/ih0r-d/marketplace) · [Packaging guide](packaging.md)
