@@ -133,6 +133,10 @@ def plan(revision: str, mode: str, names: list[str], all_skills: bool = False) -
         metadata["toolkit_version"] = version
     metadata["skills"] = {name: packages[name].version for name in included}
     entries = package_entries(packages, included)
+    distribution = blob_entries(snapshot.distribution_files, {})
+    for path, (_, data) in distribution.items():
+        if not data.strip():
+            raise skills.SkillError(f"Empty distribution file: {path}")
 
     artifacts = []
     if toolkit:
@@ -144,9 +148,11 @@ def plan(revision: str, mode: str, names: list[str], all_skills: bool = False) -
             if root in snapshot.workflow_files:
                 raise skills.SkillError(f"Expected {root}/ to be a committed directory")
         workflow_files = blob_entries(snapshot.workflow_files, {})
-        artifacts.append(Artifact(f"{metadata['product']}-{version}.zip", None, catalog | files | workflow_files))
+        payload = catalog | files | workflow_files | distribution
+        artifacts.append(Artifact(f"{metadata['product']}-{version}.zip", None, payload))
     for name in selected:
-        files = {f"{name}/{path}": entry for path, entry in entries[name].items()}
+        validate_member_names([*entries[name], *distribution])
+        files = {f"{name}/{path}": entry for path, entry in (entries[name] | distribution).items()}
         artifacts.append(Artifact(f"{name}-{packages[name].version}.zip", name, files))
     validate_member_names([artifact.filename for artifact in artifacts])
     for artifact in artifacts:

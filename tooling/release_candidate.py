@@ -10,8 +10,10 @@ import re
 import changelog
 import generate_readme
 import versioning
-from release_plan import Plan, PREPARATION_HEADER, Target, preparation_metadata, target_from_tag, verify_preparation_source
-from skills import SkillError, version_parts
+from release_plan import (
+    PLUGIN_MANIFEST, Plan, PREPARATION_HEADER, Target, preparation_metadata, target_from_tag, verify_preparation_source,
+)
+from skills import SkillError, unique_catalog_keys, version_parts
 
 EMPTY = "No user-facing changes in this release."
 HEADING = re.compile(r"^## (\S+)$", re.MULTILINE)
@@ -116,10 +118,18 @@ def proposed_snapshot(snapshot: versioning.Snapshot, versions: dict[str, str]) -
             raise SkillError(f"{name}: target {version} downgrades {entry['version']}")
         entry["version"] = version
         packages = {key: replace(package, version=version) for key, package in packages.items()}
-    return versioning.Snapshot(catalog, packages, workflow_files=snapshot.workflow_files)
+    return replace(snapshot, catalog=catalog, packages=packages, catalog_file=None)
 
 
 def release_metadata_files(candidate: Candidate, snapshot: versioning.Snapshot) -> dict[str, str]:
+    if "LICENSE" not in snapshot.distribution_files:
+        raise SkillError("Release preparation requires a committed LICENSE")
+    if not versioning.git("ls-tree", candidate.source, "--", PLUGIN_MANIFEST).startswith(b"100644 blob "):
+        raise SkillError(f"Expected a regular {PLUGIN_MANIFEST} in the release source")
+    plugin = json.loads(source_file(candidate.source, PLUGIN_MANIFEST), object_pairs_hook=unique_catalog_keys)
+    if not isinstance(plugin, dict) or not isinstance(plugin.get("version"), str):
+        raise SkillError(f"Missing or invalid version in {PLUGIN_MANIFEST}")
+    plugin["version"] = snapshot.catalog["version"]
     readme = source_file(candidate.source, "README.md")
     start = readme.index(generate_readme.BEGIN) + len(generate_readme.BEGIN)
     end = readme.index(generate_readme.END)
@@ -131,6 +141,7 @@ def release_metadata_files(candidate: Candidate, snapshot: versioning.Snapshot) 
     catalog = (original.catalog_file[1].decode("utf-8") if original.catalog == snapshot.catalog else
                json.dumps(snapshot.catalog, ensure_ascii=False, indent=2) + "\n")
     return {"catalog.json": catalog,
+            PLUGIN_MANIFEST: json.dumps(plugin, ensure_ascii=False, indent=2) + "\n",
             "README.md": readme[:start] + block.replace(old_version, generate_readme.development_version(
                 snapshot.catalog)) + readme[end:]}
 

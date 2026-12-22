@@ -11,7 +11,8 @@ import versioning
 from skills import PRODUCT_NAME, SkillError, valid_name, version_parts
 
 PREPARATION_HEADER = "<!-- release-preparation-v1 "
-PREPARATION_FILES = ("CHANGELOG.md", "README.md", "catalog.json")
+PLUGIN_MANIFEST = ".codex-plugin/plugin.json"
+PREPARATION_FILES = ("CHANGELOG.md", "README.md", "catalog.json", PLUGIN_MANIFEST)
 
 
 @dataclass(frozen=True)

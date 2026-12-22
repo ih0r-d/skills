@@ -482,8 +482,13 @@ rejected a quoted Python command in a probe enum. A separately authorized, read-
 `gpt-6.3-astra` verifier at low effort used the preserved `first_matches` candidate and
 passed both exact probes with string-valued probe fields. Shared ingestion and deterministic
 Promptfoo replay passed. The verifier reported 58,851 tokens against 75,000. Replay counted
-101,721 including the earlier implementation. This targeted check leaves the original failure
-intact and full end-to-end acceptance open.
+101,721 including the earlier implementation. The original failed attempt remains separate.
+
+At `1cab29a` a fresh Codex implementation and independent read-only verification passed the
+same two criteria. The lead confirmed the candidate, recovered the workflow across processes
+and approved completion. Both delegations together used 101,774 of 150,000 reported tokens,
+including cached input. Deterministic replay matched the verdict and usage. This evidence
+covers the single-file pilot. Live rubric grading remains unverified.
 
 Claude Code has mocked coverage only. Defer live checks to a disposable single-file task
 with inspection criteria that Read, Grep and Glob can verify without a shell. Exercise Claude

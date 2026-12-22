@@ -76,6 +76,10 @@ class PreparationTests(unittest.TestCase):
         }))
         self.git("init", "-q", "-b", "main")
         self.git("remote", "add", "origin", "https://github.com/example/skills.git")
+        (self.root / "LICENSE").write_text("Fixture distribution terms\n")
+        self.plugin = self.root / ".codex-plugin/plugin.json"
+        self.plugin.parent.mkdir()
+        self.plugin.write_text('{"name":"fixture","version":"0.1.0","skills":"./skills/"}\n')
         (self.root / "catalog.json").write_text(json.dumps({
             "name": "engineering-agent-skills", "version": "0.1.0",
             "categories": [{"id": "engineering", "name": "Engineering",
@@ -109,7 +113,7 @@ class PreparationTests(unittest.TestCase):
                                                          for key, value in options.items()}}
         return release_prepare.prepare_proposal(self.source, self.remote, env)
 
-    def test_next_patch_updates_only_unified_catalog_readme_and_changelog(self):
+    def test_next_patch_updates_only_release_metadata(self):
         proposal = self.propose()
         self.assertEqual({"toolkit": "0.1.1"}, proposal.candidate.versions)
         self.assertEqual(["v0.1.1"], [target.tag for target in proposal.candidate.targets])
@@ -117,7 +121,8 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual("0.1.1", catalog["version"])
         self.assertTrue(all(set(entry) == {"id"} for _, entry in skills.catalog_entries(catalog)))
         self.assertIn("## v0.1.1", proposal.files["CHANGELOG.md"])
-        self.assertEqual({"CHANGELOG.md", "README.md", "catalog.json"}, proposal.files.keys())
+        self.assertEqual({"CHANGELOG.md", "README.md", "catalog.json", ".codex-plugin/plugin.json"},
+                         proposal.files.keys())
         self.assertEqual("0.1.0", skills.read_catalog(self.root / "catalog.json")["version"])
 
     def test_increment_choice_and_invalid_dispatch(self):
@@ -126,6 +131,8 @@ class PreparationTests(unittest.TestCase):
                 proposal = self.propose(versions=f"toolkit={increment}")
                 self.assertEqual({"toolkit": expected}, proposal.candidate.versions)
                 self.assertEqual(expected, json.loads(proposal.files["catalog.json"])["version"])
+                self.assertEqual({"name": "fixture", "version": expected, "skills": "./skills/"},
+                                 json.loads(proposal.files[".codex-plugin/plugin.json"]))
                 self.assertIn(f"**Development version:** `{expected}`", proposal.files["README.md"])
                 self.assertIn(f"## v{expected}\n", proposal.files["CHANGELOG.md"])
         with (patch.object(sys, "argv", ["release_prepare.py", "apply", "--increment", "invalid"]),
@@ -134,6 +141,16 @@ class PreparationTests(unittest.TestCase):
             release_prepare.main()
         self.assertEqual(2, error.exception.code)
         remote.assert_not_called()
+
+    def test_preparation_requires_committed_license_and_plugin(self):
+        self.plugin.unlink()
+        self.source = self.commit("Remove plugin")
+        with self.assertRaisesRegex(skills.SkillError, "plugin.json"):
+            self.propose()
+        (self.root / "LICENSE").unlink()
+        self.source = self.commit("Remove license")
+        with self.assertRaisesRegex(skills.SkillError, "LICENSE"):
+            self.propose()
 
     def test_independent_skill_release_selection_is_rejected(self):
         with self.assertRaises(skills.SkillError):
@@ -179,7 +196,7 @@ class PreparationTests(unittest.TestCase):
         result, errors, head, pull = hosted_apply(remote, previous, increment="minor")
         self.assertEqual(0, result, errors)
         self.assertEqual(f"{head} {source} {previous}", self.git("rev-list", "--parents", "-1", head))
-        self.assertEqual({"CHANGELOG.md", "README.md", "catalog.json"},
+        self.assertEqual({"CHANGELOG.md", "README.md", "catalog.json", ".codex-plugin/plugin.json"},
                          set(self.git("diff", "--name-only", source, head).splitlines()))
         _, prepared = versioning.baseline_snapshot(head)
         self.assertEqual(catalog | {"version": "0.2.0"}, prepared.catalog)
@@ -297,6 +314,7 @@ class PreparationTests(unittest.TestCase):
              "does not match its verified history"),
             ("catalog.json", proposal.files["catalog.json"].replace('"0.2.0"', '"0.2.1"'),
              "Catalog changes disagree"),
+            (".codex-plugin/plugin.json", self.plugin.read_text(), "plugin.json does not match"),
         ):
             with self.subTest(name=name, error=error):
                 bad = release_prepare.Proposal(proposal.candidate, proposal.files | {name: content}, "", "")

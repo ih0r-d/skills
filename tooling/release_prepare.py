@@ -135,10 +135,15 @@ def prepare_proposal(source: str, remote: GitHub, env: dict[str, str]) -> Propos
         if baseline is None:
             change = "initial"
         elif is_toolkit:
-            change = "changed" if baseline.snapshot.packages != snapshot.packages or (
-                baseline.snapshot.catalog["categories"] != snapshot.catalog["categories"]) else "unchanged"
+            changed = (baseline.snapshot.packages != snapshot.packages
+                       or baseline.snapshot.catalog["categories"] != snapshot.catalog["categories"]
+                       or baseline.snapshot.workflow_files != snapshot.workflow_files
+                       or baseline.snapshot.distribution_files != snapshot.distribution_files)
+            change = "changed" if changed else "unchanged"
         else:
-            change = "changed" if baseline.snapshot.packages[name].files != snapshot.packages[name].files else "unchanged"
+            changed = (baseline.snapshot.packages[name].files != snapshot.packages[name].files
+                       or baseline.snapshot.distribution_files != snapshot.distribution_files)
+            change = "changed" if changed else "unchanged"
         tag = next((t.tag for t in plan.targets if (t.skill or "toolkit") == name), "toolkit snapshot only")
         lines.append(f"| {name} | {published} | {old} | {new} | {change} | `{tag}` |")
     if history.toolkit:

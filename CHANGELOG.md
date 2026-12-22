@@ -6,6 +6,12 @@ This file records concise, user-facing toolkit changes by release.
 
 ## Unreleased
 
+- Coordinate one approved change across fresh Codex sessions from a source checkout. Review
+  each delegation, resume from saved evidence and account for reported tokens across roles.
+- Replay verifier evidence offline with optional Promptfoo tooling. Live rubric grading
+  requires separate disclosure and cost approval.
+- Include root `LICENSE` and `NOTICE` files in toolkit and standalone skill ZIPs when present.
+- Synchronize the Codex plugin version with the catalog during release preparation.
 - Add a portable change-delivery workflow with lead, implementer, and verifier roles. Run approved
   small edits in one session and use explicit approval, verification, and correction limits for
   consequential changes.

@@ -4,6 +4,10 @@ Opt in by giving the session this guide and the [contract](contract.json), along
 outcome and project task reference. Keep the toolkit source checkout or extracted toolkit ZIP
 together so the session can resolve the bundled files.
 
+The portable workflow uses the catalog, role briefs, skills and contract in the toolkit.
+The Python commands, automated delegation, tests and evaluation fixtures below require
+the matching source checkout. Claude Code native execution is experimental.
+
 Start in one session. Consult the contract for the current state and role. Open only the relevant
 role brief and installed or bundled skill. Resolve an unfamiliar skill ID through the
 [catalog](../../catalog.json). Project policy and client permissions govern execution.
@@ -307,8 +311,8 @@ is a lead input on each call. The loop does not schedule slices or persist polic
 
 ### Next single-file pilot fixture
 
-Use a fresh disposable repository with the `first_matches` stub in `after.py` and an
-unchanged copy of [the existing tests](../../evals/fixtures/code-review/test_first_matches.py).
+From the source checkout, use a fresh disposable repository with the `first_matches` stub
+in `after.py` and an unchanged copy of `evals/fixtures/code-review/test_first_matches.py`.
 Allow edits only to `after.py`. Require input-order prefix matching across the full input,
 truncation after filtering and an empty list for nonpositive limits. Use two criteria
 so the verifier can cite one probe per criterion. The first covers leading matches and

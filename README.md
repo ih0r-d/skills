@@ -74,6 +74,10 @@ control what the agent can change and check its work.
 
 ## Documentation
 
+The toolkit ZIP contains portable skills, role briefs, workflow contracts and optional verifier
+configuration. Use a source checkout for the installer, Agent Teams execution and Promptfoo
+evaluation. Claude Code native execution is experimental. Marketplace distribution is deferred.
+
 - [User guide](docs/user-guide.md) for installation, examples and troubleshooting.
 - [Client compatibility](docs/compatibility.md) for install locations, upgrades and migration.
 - [Change Delivery](workflows/change-delivery/README.md) for an optional workflow that tracks a
