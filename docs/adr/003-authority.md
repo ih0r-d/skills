@@ -4,6 +4,9 @@
 requirements for [Factory](002-factory.md). These are design conditions, not guarantees of the
 current clients. Require demonstrated controls before enabling consequential operations.
 
+Phase B supplies a [normalized policy digest](../factory.md#digest) for future binding.
+The loader assumes a protected snapshot. It cannot authenticate the snapshot or issue approval.
+
 ## Conditions the controller can enforce
 
 - Bind approval to immutable repository identity, base and candidate object IDs, operation, allowed

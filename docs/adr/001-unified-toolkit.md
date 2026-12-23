@@ -21,6 +21,6 @@ exercise both execution paths without invoking either client.
 
 Keep `skills/` fixed for plugin discovery and relative links. Preserve root metadata and platform
 files. Retain only compatibility entry points under legacy implementation paths. The source tree
-does not establish a wheel, service, additional release stream or plugin framework. Factory will be
-a peer component when authorized. [ADR 002](002-factory.md) and [ADR 003](003-authority.md) are
-proposals.
+does not establish a wheel, service, additional release stream or plugin framework.
+[ADR 002](002-factory.md) covers Factory configuration.
+[ADR 003](003-authority.md) covers proposed authorization controls.

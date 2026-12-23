@@ -1,0 +1,11 @@
+schema_version: 1
+kind: Project
+id: alpha
+repository: fictional-alpha-001
+scm: forge
+ci: runner
+dependency: updater
+policy:
+  scope: [packages/alpha]
+  max_tokens: 12000
+  ci_checks: [unit]

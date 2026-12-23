@@ -1,0 +1,11 @@
+schema_version: 1
+kind: Project
+id: beta
+repository: fictional-beta-001
+scm: forge
+ci: runner
+dependency: updater
+policy:
+  scope: [packages/beta]
+  max_tokens: 24000
+  ci_checks: [integration]

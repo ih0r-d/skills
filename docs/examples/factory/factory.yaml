@@ -1,0 +1,18 @@
+schema_version: 1
+kind: Factory
+id: sample
+providers:
+  scm: [forge]
+  ci: [runner]
+  dependency: [updater]
+policy:
+  operations: [dependency-update, lockfile-refresh]
+  capabilities: [read-only, workspace-write, structured-response]
+  scope: [packages, manifests]
+  denied_scope: [packages/private]
+  max_tokens: 50000
+  max_attempts: 4
+  verification: [independent-verification]
+  evidence: [revision-report]
+  ci_checks: [build]
+teams: [maintenance/team.yaml]

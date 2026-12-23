@@ -1,0 +1,12 @@
+schema_version: 1
+kind: Team
+id: maintenance
+roles: [lead, implementer, verifier]
+policy:
+  operations: [dependency-update]
+  capabilities: [read-only, workspace-write]
+  scope: [packages]
+  max_attempts: 2
+  verification: [dependency-review]
+  evidence: [change-report]
+projects: [alpha.yaml, beta.yaml]
