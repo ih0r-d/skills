@@ -84,7 +84,7 @@ Use slash-separated literal components made of
 ASCII letters, digits, underscores, periods and hyphens. Empty components, `.`, `..`, absolute
 paths, URLs, symlinks and multiply linked files are forbidden. Require regular files inside the
 root. Reject missing files, repeated files (including cycles), repeated IDs across the tree and
-multiple projects claiming the same SCM provider and immutable repository ID. Provider names
+multiple projects claiming the same SCM provider and configured repository locator. Provider names
 must identify stable trust domains. Detecting aliases across providers requires future integration.
 
 Load at most 128 files of 64 KiB each. Each is one UTF-8 YAML document with at most 2,048 nodes
@@ -103,8 +103,8 @@ names match `[a-z0-9][a-z0-9._-]{0,127}`. Each kind also requires the following 
   references Team files in `teams`.
 - `Team` lists nonempty Change Delivery `roles` and references Project files in `projects`.
   Roles identify existing briefs. They confer no execution authority.
-- `Project` binds an opaque immutable `repository` ID and one provider ID for each of `scm`,
-  `ci` and `dependency`. The caller must supply immutable identities. No lookup verifies them.
+- `Project` supplies an opaque `repository` locator and one provider ID for each of `scm`,
+  `ci` and `dependency`. Configure a stable repository ID. The loader cannot authenticate it.
 
 ## Policy resolution
 
@@ -136,6 +136,81 @@ The digest alone grants no authority. [ADR 003](adr/003-authority.md) requires f
 bind it to immutable repository identity, base and candidate revisions, operation and modification
 scope. No merge grant or independent verification bypass exists in the model. Lexical path checks
 and workspace permissions cannot establish confinement. Token limits cannot enforce runtime usage.
-Provider contracts and SQLite coordination remain future work.
+SQLite coordination remains future work.
 Authorization, protected evidence, credentials, independent verification execution, isolation,
 shared reservations and remote reconciliation remain outside this loader.
+
+## Provider ports
+
+[ADR 002](adr/002-factory.md#provider-composition) defines the composition boundary.
+Import the contracts from `toolkit.factory.providers`. The caller supplies one implementation
+per category. There is no adapter lookup in YAML. For example, given injected implementations
+and a loaded Project, this read checks declarations and resolves its configured locator.
+
+```python
+from toolkit.factory.providers import Operation, Ports
+
+ports = Ports(scm, ci, dependency)
+ports.require(project, Operation.DEPENDENCY_UPDATE)
+repository = ports.scm.resolve(project.repository)
+```
+
+`Ports.require` compares each category and configured name, requires candidate and changed-path
+reads, CI observations and support for the requested dependency operation. A binding mismatch
+raises `ValueError`. Check effective policy separately. These declarations neither authenticate
+providers nor authorize work. Provider capabilities are separate from native Teams capabilities.
+
+| Port | Read contract |
+| --- | --- |
+| `SCM` | Resolve a locator, enumerate candidate IDs, read current lifecycle and revisions, return all paths changed between those revisions including deletions and both rename paths. |
+| `CI` | Return observations for the requested checks with execution IDs, actual tested revisions, status, conclusion and optional opaque evidence references. |
+| `Dependency` | Describe a snapshot's dependency update or lockfile refresh, optional dependency or group, opaque current and proposed versions, and metadata provenance. |
+
+A `ProviderId` pairs category with configured trust domain. A `RepositoryId` adds an SCM-issued
+stable ID. A `CandidateId` adds a repository-local proposal ID that survives new revisions.
+A `Snapshot` binds that candidate to immutable base and head object IDs of no prescribed format.
+Names, URLs and moving branches cannot substitute for those IDs. Future adapters must verify
+the configured repository binding against trusted identity data. Consumers must compare returned
+identities and snapshots with their requests and recheck current state before effects or handoff.
+An unknown lifecycle cannot establish eligibility. Treat returned paths as untrusted metadata.
+
+Only authenticated provider metadata can be classified as `VERIFIED_PROVIDER`. Titles, labels,
+author names and descriptions remain untrusted. Unknown provenance cannot establish authenticity.
+Even verified metadata supplies no permission. Unsupported operations fail explicitly.
+
+### CI freshness
+
+Resolve every configured check through a trusted mapping to a `CheckId` containing the expected
+CI provider, workflow ID and stable job ID. Block unresolved or ambiguous mappings. Display
+names may repeat. Given a trusted snapshot and the complete tuple of required identities:
+
+```python
+from toolkit.factory.providers import checks_pass
+
+observations = ports.ci.observe(snapshot, required)
+passed = checks_pass(snapshot, required, observations)
+```
+
+Only a nonempty, unique set with exactly one completed success per check passes. Pending,
+running, absent, skipped, cancelled, failed and unknown results fail. Extra observations,
+ambiguous reruns, different snapshots and synthetic merge revisions also fail. Report the
+actual tested revision separately from the requested head. Never fill missing provenance
+from the request. Revalidate freshness at handoff. CI alone cannot satisfy independent verification.
+
+### Failure handling
+
+Adapters must return complete reads or raise `ProviderError` with a fixed `Failure` code.
+Never substitute empty results for partial retrieval. Suppress underlying exception chains
+and keep credentials, payloads and raw diagnostics out of errors and evidence references.
+
+- Unsupported requests and missing declared capabilities block dispatch.
+- Authentication, forbidden access, missing resources and permanent failures require correction.
+- Unavailability, rate limits and transient failures convey no retry permission.
+- Stale revisions and conflicts require fresh state and renewed checks.
+- Unknown or ambiguous outcomes block progress. If a future write might have taken effect,
+  reconcile against durable intent and provider state before any retry, including after timeouts
+  or interrupted responses. Escalate unresolved effects for human review.
+
+Phase E will pass bounded work to Agent Teams. Phase F will coordinate controller state and
+recovery. Phase G adapters must establish actual capabilities, provenance and completeness.
+No current port performs remote writes, scheduling, approval or merge.
