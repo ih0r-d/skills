@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 import re
 
 from toolkit.teams import claude, codex
-from toolkit.teams.contracts import record, text_set
 
 OPERATIONS = {"dependency-update", "lockfile-refresh"}
 CAPABILITIES = claude.CAPABILITIES | codex.CAPABILITIES
@@ -20,15 +19,6 @@ def local_path(value: str) -> str:
                    for part in value.split("/"))):
         raise ValueError("expected a literal relative path")
     return value
-
-
-def names(value, field: str, *, paths=False) -> Names:
-    items = text_set(value, field)
-    if paths:
-        return tuple(sorted(local_path(item) for item in items))
-    if any(not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,127}", item) for item in items):
-        raise ValueError(f"invalid identifier in {field}")
-    return tuple(sorted(items))
 
 
 def _covered(path: str, roots: Sequence[str]) -> bool:
@@ -78,12 +68,9 @@ class Policy:
 
 
 def resolve(data: dict, parent: Policy | None = None) -> Policy:
-    record(data, "policy")
-    if unknown := data.keys() - {field.name for field in fields(Policy)}:
-        raise ValueError(f"unknown policy fields {sorted(unknown)}")
-
+    """Resolve a structurally validated policy against its effective parent."""
     def entries(key):
-        return names(data.get(key, []), key, paths=key.endswith("scope"))
+        return tuple(sorted(data.get(key, ())))
 
     def accumulate(key):
         inherited = getattr(parent, key) if parent else ()

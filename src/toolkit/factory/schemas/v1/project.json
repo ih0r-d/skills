@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engineering-agent-skills.invalid/factory/v1/project.json",
+  "title": "Project configuration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "policy",
+    "repository",
+    "scm",
+    "ci",
+    "dependency"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "kind": {
+      "const": "Project"
+    },
+    "id": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "policy": {
+      "$ref": "common.json#/$defs/policy"
+    },
+    "repository": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "scm": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "ci": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "dependency": {
+      "$ref": "common.json#/$defs/identifier"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 # ADR 002 — Configuration-driven maintenance
 
 **Accepted in part** — Phase B implements [configuration and policy](../factory.md).
-The schema and storage technologies are approved for later phases. Execution remains proposed.
+Phase C adds structural schemas. Storage and execution remain future work.
 
 ## Ownership and configuration
 
@@ -20,12 +20,14 @@ owners, conflicting identities and unsupported versions. Intersect permissions, 
 limits and accumulate required checks. Reject attempted widening. Missing permission grants nothing.
 A worktree cannot authorize its own changes.
 
-Reuse PyYAML for bounded data-only YAML with duplicate keys rejected. Phase B checks fields
-and types directly. In Phase C use `jsonschema` with JSON Schema Draft 2020-12 documents in
-`factory/schemas/`. Resolve schema IDs from a bundled allowlist offline and reject unresolved or
-external fetches. Then validate cross-file references, policy narrowing, provider capabilities and
-budget consistency before effects. Keep real configurations and credential references under operator
-control outside tracked source. Use synthetic examples for tests.
+Compose bounded YAML with PyYAML before applying Draft 2020-12 with `jsonschema`.
+Keep hand-authored contracts in `src/toolkit/factory/schemas/v1/` beside `schema.py`.
+Relative references into shared definitions support local editor use. Runtime accepts only
+known resources and rewrites approved pointers to document fragments before validation.
+File-local editor hints carry no authority. Keep filesystem trust, contract compatibility,
+provider membership and inherited restrictions in Python. Test vocabulary and field agreement
+against the immutable models and Teams constants. Keep real configurations and credential
+references under operator control outside tracked source. Use synthetic examples for tests.
 
 ## Execution and recovery
 

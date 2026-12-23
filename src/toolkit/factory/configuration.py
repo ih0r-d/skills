@@ -16,12 +16,10 @@ import re
 import yaml
 
 from toolkit.teams.brief import CONTRACT
-from toolkit.teams.contracts import load_contract, record
+from toolkit.teams.contracts import load_contract
 from toolkit.validation import FrontmatterLoader, YAML_TAG, read_mapping, read_string
-from .policy import Names, Policy, _require_tuple, _require_type, local_path, names, resolve
-
-
-_VERSION = 1
+from .policy import Names, Policy, _require_tuple, _require_type, local_path, resolve
+from .schema import VERSION, validate
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,7 +35,7 @@ class Providers:
 @dataclass(frozen=True, slots=True)
 class Project:
     kind: str = field(default="Project", init=False)
-    schema_version: int = field(default=_VERSION, init=False)
+    schema_version: int = field(default=VERSION, init=False)
     id: str
     repository: str
     scm: str
@@ -53,7 +51,7 @@ class Project:
 @dataclass(frozen=True, slots=True)
 class Team:
     kind: str = field(default="Team", init=False)
-    schema_version: int = field(default=_VERSION, init=False)
+    schema_version: int = field(default=VERSION, init=False)
     id: str
     roles: Names
     policy: Policy
@@ -73,7 +71,7 @@ class Factory:
     policy: Policy
     teams: tuple[Team, ...]
     kind: str = field(default="Factory", init=False)
-    schema_version: int = field(default=_VERSION, init=False)
+    schema_version: int = field(default=VERSION, init=False)
 
     def __post_init__(self):
         _require_type(str, self.id)
@@ -119,17 +117,6 @@ def _decode(node):
     return read_string(node, "configuration")
 
 
-def _identifier(value, field):
-    return names([value], field)[0]
-
-
-_FIELDS = {
-    Factory: {"providers", "teams"},
-    Team: {"roles", "projects"},
-    Project: {"repository", "scm", "ci", "dependency"},
-}
-
-
 class _Snapshot:
     def __init__(self, root: Path):
         if not isinstance(root, Path) or not root.is_absolute() or root.is_symlink() or not root.is_dir():
@@ -160,24 +147,29 @@ class _Snapshot:
             raise ValueError(f"configuration too large: {path}")
         try:
             data = _decode(yaml.compose(raw.decode("utf-8"), Loader=_Loader))
-            record(data, model.__name__, {"kind", "schema_version", "id", "policy"} | _FIELDS[model])
-            if data["kind"] != model.__name__ or data["schema_version"] != _VERSION:
-                raise ValueError("unsupported kind or version")
-            identity = _identifier(data["id"], "id")
+            validate(data, model.__name__)
+            identity = data["id"]
             if identity in self.identities:
-                raise ValueError(f"duplicate identity {identity}")
+                raise ValueError("duplicate identity")
             self.identities.add(identity)
-        except (ValueError, yaml.YAMLError) as error:
-            raise ValueError(f"invalid configuration {path}: {error}") from error
+        except yaml.YAMLError as error:
+            issue = ("expected a single document" if isinstance(error, yaml.composer.ComposerError)
+                     else "error while parsing YAML")
+            raise ValueError(f"invalid configuration {path}: {issue}") from None
+        except ValueError as error:
+            issue = str(error)
+            if issue.startswith("Duplicate key"):
+                issue = "Duplicate key"
+            raise ValueError(f"invalid configuration {path}: {issue}") from None
         return path.parent, data
 
     def project(self, directory, reference, parent, providers):
         _, data = self.read(directory, reference, Project)
-        repository = _identifier(data["repository"], "repository")
+        repository = data["repository"]
         for descriptor in fields(providers):
             field = descriptor.name
             trusted = getattr(providers, field)
-            if _identifier(data[field], field) not in trusted:
+            if data[field] not in trusted:
                 raise ValueError(f"untrusted {field} provider")
         key = data["scm"], repository
         if key in self.repositories:
@@ -190,22 +182,22 @@ class _Snapshot:
 
     def team(self, directory, reference, parent, providers, known_roles):
         directory, data = self.read(directory, reference, Team)
-        roles = names(data["roles"], "roles")
-        if not roles or set(roles) - known_roles:
+        roles = tuple(sorted(data["roles"]))
+        if set(roles) - known_roles:
             raise ValueError("missing or unknown Change Delivery roles")
         policy = resolve(data["policy"], parent)
         projects = [self.project(directory, ref, policy, providers)
-                    for ref in names(data["projects"], "projects", paths=True)]
+                    for ref in sorted(data["projects"])]
         return Team(data["id"], roles, policy, tuple(sorted(projects, key=lambda item: item.id)))
 
     def factory(self, reference):
         directory, data = self.read(self.root, reference, Factory)
-        registry = record(data["providers"], "providers", {"scm", "ci", "dependency"})
-        providers = Providers(**{key: names(values, key) for key, values in registry.items()})
+        registry = data["providers"]
+        providers = Providers(**{key: tuple(sorted(values)) for key, values in registry.items()})
         policy = resolve(data["policy"])
         roles = set(load_contract(CONTRACT)["roles"])
         teams = [self.team(directory, ref, policy, providers, roles)
-                 for ref in names(data["teams"], "teams", paths=True)]
+                 for ref in sorted(data["teams"])]
         return Factory(data["id"], providers, policy, tuple(sorted(teams, key=lambda item: item.id)))
 
 

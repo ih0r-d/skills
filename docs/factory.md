@@ -19,6 +19,58 @@ assert alpha.policy.permits_path("packages/alpha/manifest")
 print(factory.digest)
 ```
 
+Run this example from the checkout root with the root Python 3.14 environment and
+both PyYAML and jsonschema available. The expected digest is
+`aa682542765936396f09085d950d7cb434356c4ccb11e4ca1854fbb9ca1ba323`.
+
+## Validation pipeline
+
+The loader applies the first three stages to each referenced file before using its fields.
+It resolves parent policy before descending into children and returns only a complete tree.
+
+| Stage | Responsibility |
+| --- | --- |
+| Trusted input | Python checks literal references, containment, file identity, cycles and size limits. |
+| YAML | PyYAML composition and strict decoding enforce node limits, key uniqueness, tags and scalar spelling. |
+| Draft 2020-12 | Each kind declares v1, required fields, closed objects, types, identifier and path syntax, list uniqueness, limits, operations, capabilities and required root controls. |
+| Cross-file checks | Python resolves references and checks identities, repository ownership, provider category membership and Change Delivery roles. |
+| Effective policy | Python checks narrowing, accumulates mandatory requirements and denials, normalizes scope and requires effective Project CI checks. |
+| Result | Frozen models enforce immutable field types. The Factory digest covers the normalized tree. |
+
+Schema validation cannot recover YAML syntax from decoded values. For example, JSON Schema
+accepts integral numbers such as `1.0` as integers, while the decoder rejects this spelling.
+Python also checks literal paths at filesystem and public policy boundaries, including calls
+without a YAML document. Policy resolution checks the native capability vocabulary, ceilings
+and mandatory controls on effective values. Direct model construction checks representation only.
+
+## Local schemas and editor support
+
+The trusted [v1 directory](../src/toolkit/factory/schemas/v1/) contains
+[Factory](../src/toolkit/factory/schemas/v1/factory.json),
+[Team](../src/toolkit/factory/schemas/v1/team.json) and
+[Project](../src/toolkit/factory/schemas/v1/project.json) schemas.
+Keep [common.json](../src/toolkit/factory/schemas/v1/common.json) alongside them.
+The loader selects by expected kind and supports only version 1. A new version needs an explicit
+loader change. On first use it checks the bundled schemas against the Draft 2020-12 metaschema,
+checks their identifiers and converts allowlisted sibling references into local fragments.
+Identifiers under `https://engineering-agent-skills.invalid/factory/v1/` are never fetched.
+Unknown references fail closed. Protect these files with the rest of the checkout.
+
+Use a YAML language server with Draft 2020-12 support for completion and inline diagnostics.
+The examples use file-local comments so arbitrary Project filenames work without editor settings.
+For your files, adjust the path relative to each YAML document, for example
+
+```yaml
+# yaml-language-server: $schema=../toolkit/src/toolkit/factory/schemas/v1/project.json
+```
+
+Alternatively associate each local schema with matching file patterns in your language server.
+Use associations when checkout locations vary. Editor support for sibling references and large
+integers varies. Run `load_factory` for authoritative checks. Comments never select runtime schemas
+or affect the digest. A data property named `$schema` is rejected. Structural errors report the
+first violation with file, expected kind, instance path and constraint, omitting input values.
+Schema conformance establishes no provenance, provider authenticity, confinement or authorization.
+
 ## Input boundary
 
 The operator supplies an absolute local directory and a relative Factory file. Protect the entire
@@ -84,6 +136,6 @@ The digest alone grants no authority. [ADR 003](adr/003-authority.md) requires f
 bind it to immutable repository identity, base and candidate revisions, operation and modification
 scope. No merge grant or independent verification bypass exists in the model. Lexical path checks
 and workspace permissions cannot establish confinement. Token limits cannot enforce runtime usage.
-Phase C adds schema validation, Phase D provider contracts and Phase F SQLite coordination.
+Provider contracts and SQLite coordination remain future work.
 Authorization, protected evidence, credentials, independent verification execution, isolation,
 shared reservations and remote reconciliation remain outside this loader.
