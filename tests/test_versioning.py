@@ -9,12 +9,11 @@ from pathlib import Path
 import sys
 import unittest
 
-TOOLING = Path(__file__).resolve().parents[1] / "tooling"
-sys.path.insert(0, str(TOOLING))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import skills
-import versioning
-from release_candidate import proposed_snapshot
+from toolkit import installer as skills
+from toolkit import versioning
+from toolkit.release.candidate import proposed_snapshot
 
 
 class UnifiedVersionTests(unittest.TestCase):

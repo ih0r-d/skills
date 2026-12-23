@@ -62,7 +62,7 @@ dependencies. With the maintainer tools and dependencies available, `UV_OFFLINE=
 complete suite offline. Hosted CI runs installer regressions on Ubuntu and verifies analyzer
 downloads by checksum. To check macOS compatibility, run **Check macOS compatibility** from the
 Actions tab once the workflow is available on the default branch. Its results are optional.
-[Validator configuration](tooling/spec/pyproject.toml) · [CI workflow](.github/workflows/validate.yml) ·
+[Validator configuration](tests/specification/pyproject.toml) · [CI workflow](.github/workflows/validate.yml) ·
 [macOS workflow](.github/workflows/macos-compatibility.yml)
 
 The Taskfile is the local interface for checks and explicit packaging commands. GitHub Actions runs

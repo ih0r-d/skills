@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from skills import SkillError
+from toolkit.installer import SkillError
 
 SHA = re.compile(r"[0-9a-f]{40}")
 REQUIRED_CI_JOBS = {"validate (ubuntu-latest, 3.10)", "static-checks"}

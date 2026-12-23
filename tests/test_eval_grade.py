@@ -12,11 +12,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import eval_grade
-import eval_pilot
-import skills
+from toolkit.evaluation import grade as eval_grade
+from toolkit.evaluation import pilot as eval_pilot
+from toolkit import installer as skills
 
 
 STATUS = "implement-small-status-label"

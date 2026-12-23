@@ -8,15 +8,18 @@ import subprocess
 import sys
 from unittest.mock import patch
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import eval_grade
-import eval_pilot
-import team_brief
-import team_execution
-import team_handoff
-import versioning
+from toolkit.evaluation import grade as eval_grade
+from toolkit.evaluation import pilot as eval_pilot
+from toolkit.teams import brief as team_brief
+from toolkit.teams import execution as team_execution
+from toolkit.teams import handoff as team_handoff
+from toolkit import versioning
+from toolkit.installer import REPOSITORY
+
+HERE = REPOSITORY / "evals/promptfoo"
 
 SKILL = "implement-small-status-label"
 VERIFIER = "verifier-confirmed"

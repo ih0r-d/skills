@@ -6,9 +6,9 @@ import json
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
-import skills
+from toolkit import installer as skills
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = skills.REPOSITORY
 KINDS = {"advance", "replan", "correction", "block", "resume"}
 OUTCOMES = ("passed", "failed", "blocked")
 PLAN_FIELDS = {"scope", "authority", "criteria"}

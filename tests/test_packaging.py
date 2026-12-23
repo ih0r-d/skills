@@ -18,17 +18,17 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 from zipfile import ZIP_STORED, ZipFile
 
-TOOLING = Path(__file__).resolve().parents[1] / "tooling"
-sys.path.insert(0, str(TOOLING))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
-import package_skills
-import skills
-import versioning
+from toolkit import packaging as package_skills
+from toolkit import installer as skills
+from toolkit import versioning
 
 
 class PortableDocumentationTests(unittest.TestCase):
     def test_role_and_workflow_links_resolve_inside_toolkit(self) -> None:
-        root = TOOLING.parent
+        root = ROOT
         snapshot = versioning.working_snapshot(skills.read_catalog())
         members = {"catalog.json", *snapshot.workflow_files, *snapshot.distribution_files}
         for package in snapshot.packages.values():
@@ -53,9 +53,12 @@ class PackagingTests(unittest.TestCase):
         self.root = self.workspace / "source checkout"
         tooling = self.root / "tooling"
         tooling.mkdir(parents=True)
-        for script in ("skills.py", "versioning.py", "package_skills.py"):
-            shutil.copyfile(TOOLING / script, tooling / script)
+        package = self.root / "src/toolkit"
+        package.mkdir(parents=True)
+        for name in ("__init__.py", "installer.py", "versioning.py", "packaging.py"):
+            shutil.copyfile(ROOT / "src/toolkit" / name, package / name)
         self.script = tooling / "package_skills.py"
+        shutil.copyfile(ROOT / "tooling/package_skills.py", self.script)
         self.output = self.workspace / "distribution output"
         self.env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
                     "GIT_ALLOW_PROTOCOL": "", "GIT_TERMINAL_PROMPT": "0"}

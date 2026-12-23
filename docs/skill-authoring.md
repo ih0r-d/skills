@@ -75,7 +75,7 @@ fallback.
   operations, and assets provide reusable deliverables. Hooks are separate event-driven callers.
   Scripts may be designed for future hook invocation, but a skill package must not install hooks,
   edit client configuration, or change global Git settings automatically.
-- Repository maintenance tools belong in `tooling/`, not inside portable skill packages. Bundled
+- Keep Python maintenance tools in `src/toolkit/` and shell helpers in `scripts/`. Bundled
   scripts and assets must work when the owning skill is installed alone.
 
 ## Workflow and resources

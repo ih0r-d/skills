@@ -10,11 +10,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-from team_brief import prepare_brief
-from team_codex import execute
-from team_handoff import advance
+from toolkit.teams.brief import prepare_brief
+from toolkit.teams.codex import execute
+from toolkit.teams.handoff import advance
 
 
 class DelegationFixture(unittest.TestCase):
@@ -38,7 +38,7 @@ class DelegationFixture(unittest.TestCase):
         self.exit_code = 0
         self.interrupt = None
         self.edit = lambda events: events
-        fake = patch("team_execution.subprocess.run", side_effect=self.client)
+        fake = patch("toolkit.teams.execution.subprocess.run", side_effect=self.client)
         self.run_client = fake.start()
         self.addCleanup(fake.stop)
 
@@ -201,7 +201,7 @@ class CodexDelegationTests(DelegationFixture):
         self.assertNotIn("proposal", report)
 
     def test_missing_result_still_reserves_attempt(self):
-        with patch("team_execution.save", side_effect=OSError("disk full")), self.assertRaises(OSError):
+        with patch("toolkit.teams.execution.save", side_effect=OSError("disk full")), self.assertRaises(OSError):
             self.launch()
         with self.assertRaisesRegex(ValueError, "reserved"):
             self.launch()

@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-import skills
+from toolkit import installer as skills
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = skills.REPOSITORY
 CASE_DIR = ROOT / "evals" / "cases"
 FIXTURES = ROOT / "evals" / "fixtures"
 FIELDS = {"id", "skill", "fixture", "prompt", "expected", "avoid_skills"}

@@ -9,3 +9,4 @@ __pycache__/
 /BACKLOG.md
 /TEST-SCENARIO.md
 /tooling/promptfoo/node_modules/
+/evals/promptfoo/node_modules/

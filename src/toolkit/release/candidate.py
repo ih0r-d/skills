@@ -7,13 +7,13 @@ import hashlib
 import json
 import re
 
-import changelog
-import generate_readme
-import versioning
-from release_plan import (
+from . import changelog
+from toolkit import documentation as generate_readme
+from toolkit import versioning
+from .plan import (
     PLUGIN_MANIFEST, Plan, PREPARATION_HEADER, Target, preparation_metadata, target_from_tag, verify_preparation_source,
 )
-from skills import SkillError, unique_catalog_keys, version_parts
+from toolkit.installer import SkillError, unique_catalog_keys, version_parts
 
 EMPTY = "No user-facing changes in this release."
 HEADING = re.compile(r"^## (\S+)$", re.MULTILINE)
@@ -147,7 +147,7 @@ def release_metadata_files(candidate: Candidate, snapshot: versioning.Snapshot) 
 
 
 def frozen_history(candidate: Candidate, history):
-    from release import History
+    from .publish import History
 
     ancestors = set(versioning.git("rev-list", candidate.source).decode().splitlines())
     expected = {tag for tag, record in history.published.items() if record.commit in ancestors}
@@ -164,7 +164,7 @@ def frozen_history(candidate: Candidate, history):
 
 def changes_for(target: Target, source: str, snapshot: versioning.Snapshot, history, *,
                 notes: str | None = None) -> str:
-    from release import published_before
+    from .publish import published_before
 
     baseline = published_before(target, source, history)
     changes = notes or changelog.render_changes(

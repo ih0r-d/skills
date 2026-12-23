@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-from workflow_contracts import load_contract, validate_contract, validate_trace, validate_transition
+from toolkit.teams.contracts import load_contract, validate_contract, validate_trace, validate_transition
 
 CONTRACT = ROOT / "workflows" / "change-delivery" / "contract.json"
 

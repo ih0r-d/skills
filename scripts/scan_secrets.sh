@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (( $# > 1 )); then
-  printf 'Usage: bash tooling/scan_secrets.sh [REV]\n' >&2
+  printf 'Usage: bash scripts/scan_secrets.sh [REV]\n' >&2
   exit 2
 fi
 if ! command -v gitleaks >/dev/null || [[ "$(gitleaks version)" != 8.30.0 ]]; then

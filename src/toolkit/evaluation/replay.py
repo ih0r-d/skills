@@ -5,14 +5,15 @@ import json
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import skills
-import team_coordinator
-import team_execution as native
-import team_handoff
-from team_brief import CONTRACT, response_schema
-from workflow_contracts import load_contract, validate_trace
+from toolkit import installer as skills
+from toolkit.teams import coordinator as team_coordinator
+from toolkit.teams import execution as native
+from toolkit.teams import handoff as team_handoff
+from toolkit.teams.brief import CONTRACT, response_schema
+from toolkit.teams.contracts import load_contract, validate_trace
 
 
 def digest(path):

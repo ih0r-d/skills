@@ -9,9 +9,9 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import eval_codex
+from toolkit.evaluation import codex as eval_codex
 
 
 def counts(n=1):

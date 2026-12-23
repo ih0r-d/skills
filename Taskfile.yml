@@ -19,7 +19,7 @@ tasks:
   validate:spec:
     desc: Validate YAML and run the pinned Agent Skills checks and tests
     cmds:
-      - bash tooling/check.sh spec
+      - bash scripts/check.sh spec
 
   test:
     desc: Run all offline tests
@@ -34,7 +34,7 @@ tasks:
   eval:promptfoo:
     desc: Run the two optional Promptfoo fixtures sequentially
     silent: true
-    dir: tooling/promptfoo
+    dir: evals/promptfoo
     cmds:
       - |
         set -eu
@@ -50,36 +50,36 @@ tasks:
     desc: Replay a native verifier with optional Promptfoo rubric assertions
     silent: true
     cmds:
-      - python3 -B tooling/promptfoo/evaluate.py {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.evaluation.evaluate {{.CLI_ARGS}}
 
   eval:plan:
     desc: List pilot scenarios and prompts for manual comparisons
     cmds:
-      - python3 -B tooling/eval_pilot.py {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.evaluation.pilot {{.CLI_ARGS}}
 
   eval:prepare:
     desc: Prepare a fresh disposable pilot workspace from pinned local commits
     silent: true
     cmds:
-      - python3 -B tooling/eval_pilot.py prepare {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.evaluation.pilot prepare {{.CLI_ARGS}}
 
   eval:grade:
     desc: Grade a stopped attempt or verify a private evidence archive
     silent: true
     cmds:
-      - python3 -B tooling/eval_grade.py {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.evaluation.grade {{.CLI_ARGS}}
 
   eval:collect:
     desc: Import offline Codex rollout or usage evidence
     silent: true
     cmds:
-      - python3 -B tooling/eval_codex.py {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.evaluation.codex {{.CLI_ARGS}}
 
   eval:compare:
     desc: Compare two offline benchmark conditions as JSON or Markdown
     silent: true
     cmds:
-      - python3 -B tooling/eval_compare.py {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.evaluation.compare {{.CLI_ARGS}}
 
   format:markdown:
     desc: Format Markdown files
@@ -95,77 +95,77 @@ tasks:
     desc: Run static analysis and security checks
     cmds:
       - task: syntax:check
-      - bash tooling/check.sh quality
+      - bash scripts/check.sh quality
 
   syntax:check:
     desc: Check tooling, compatibility wrappers, and fixture shell syntax
     cmds:
-      - bash tooling/check.sh syntax
+      - bash scripts/check.sh syntax
 
   docs:check:
     desc: Check generated README catalog, local Markdown links, and anchors
     cmds:
-      - bash tooling/check.sh docs
+      - bash scripts/check.sh docs
 
   docs:generate:
     desc: Regenerate the README skill catalog from catalog.json and skill metadata
     cmds:
-      - uv run --project tooling/spec --locked --no-python-downloads python -B tooling/generate_readme.py
+      - PYTHONPATH="$PWD/src" uv run --project tests/specification --locked --no-python-downloads python -B -m toolkit.documentation
 
   version:
     desc: Show the toolkit development version
     cmds:
-      - python3 -B tooling/versioning.py show
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.versioning show
 
   version:check:
     desc: Check the unified catalog version and an optional toolkit release baseline
     cmds:
-      - python3 -B tooling/versioning.py check {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.versioning check {{.CLI_ARGS}}
 
   version:diff:
     desc: Compare a Git baseline with the working tree
     cmds:
-      - python3 -B tooling/versioning.py diff {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.versioning diff {{.CLI_ARGS}}
 
   version:bump:
     desc: Preview or apply a unified toolkit and skill version increment
     cmds:
-      - python3 -B tooling/versioning.py bump {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.versioning bump {{.CLI_ARGS}}
 
   package:toolkit:
     desc: Build the versioned toolkit ZIP from a Git revision
     cmds:
-      - python3 -B tooling/package_skills.py build toolkit {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.packaging build toolkit {{.CLI_ARGS}}
 
   package:skills:
     desc: Build standalone skill ZIPs at the unified toolkit version
     cmds:
-      - python3 -B tooling/package_skills.py build skills {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.packaging build skills {{.CLI_ARGS}}
 
   package:all:
     desc: Build standalone ZIPs for every skill at the unified toolkit version
     cmds:
-      - python3 -B tooling/package_skills.py build skills --all-skills {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.packaging build skills --all-skills {{.CLI_ARGS}}
 
   package:combined:
     desc: Build toolkit and selected skill ZIPs at the unified toolkit version
     cmds:
-      - python3 -B tooling/package_skills.py build combined {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.packaging build combined {{.CLI_ARGS}}
 
   package:verify:
     desc: Verify a generated batch against its Git source revision
     cmds:
-      - python3 -B tooling/package_skills.py verify {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.packaging verify {{.CLI_ARGS}}
 
   package:clean:
     desc: Remove only the files in a verified generated batch
     cmds:
-      - python3 -B tooling/package_skills.py clean {{.CLI_ARGS}}
+      - PYTHONPATH="$PWD/src" python3 -B -m toolkit.packaging clean {{.CLI_ARGS}}
 
   security:secrets:
     desc: Scan the Git history of HEAD or an explicit revision with Gitleaks
     cmds:
-      - bash tooling/scan_secrets.sh {{.CLI_ARGS}}
+      - bash scripts/scan_secrets.sh {{.CLI_ARGS}}
 
   ci:
     desc: Run all required quality gates

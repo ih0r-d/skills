@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCANNER = Path(__file__).resolve().parents[1] / "tooling/scan_secrets.sh"
+SCANNER = Path(__file__).resolve().parents[1] / "scripts/scan_secrets.sh"
 GITLEAKS = shutil.which("gitleaks")
 
 

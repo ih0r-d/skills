@@ -14,8 +14,8 @@ import stat
 import subprocess
 import tempfile
 
-import eval_pilot
-import skills
+from . import pilot as eval_pilot
+from toolkit import installer as skills
 
 REGRESSIONS = {"existing behavior regression", "existing JSON output", "invalid format exit status",
                "automation wrapper exit status", "AM-1 preserved behavior", "default JSON", "explicit JSON"}
@@ -241,7 +241,7 @@ def verify(archive):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="eval_grade.py", description=__doc__)
     parser.add_argument("directory", type=Path, help="Preparation directory, team fixture directory or evidence archive")
     parser.add_argument("--image", help="Trusted local Docker image ID (sha256:...)")
     parser.add_argument("--team-status", action="store_true", help="Grade a standalone status.py directory")

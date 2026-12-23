@@ -11,12 +11,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import changelog
-import release_candidate
-import skills
-import versioning
+from toolkit.release import changelog
+from toolkit.release import candidate as release_candidate
+from toolkit import installer as skills
+from toolkit import versioning
 
 
 class ChangelogTests(unittest.TestCase):

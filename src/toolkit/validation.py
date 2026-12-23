@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 from yaml.nodes import MappingNode, Node, ScalarNode
 
-import skills
+from toolkit import installer as skills
 
 
 YAML_TAG = "tag:yaml.org,2002:"

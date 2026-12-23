@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-import eval_codex
+from . import codex as eval_codex
 
 CONDITIONS = ("no-skills", "baseline", "candidate")
 VARIABLES = {"execution_mode", "prompt_sha256", "skill_revision", "toolkit_version"}
@@ -202,7 +202,7 @@ def markdown(report):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="eval_compare.py", description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args(argv)

@@ -12,10 +12,10 @@ import shutil
 import sys
 import tempfile
 
-import evaluation_cases
-import package_skills
-import skills
-import versioning
+from . import cases as evaluation_cases
+from toolkit import packaging as package_skills
+from toolkit import installer as skills
+from toolkit import versioning
 
 PILOT = evaluation_cases.ROOT / "evals/pilot"
 
@@ -319,7 +319,7 @@ def prepare(scenario: Scenario, args: argparse.Namespace) -> Path:
 
 def prepare_main(argv: list[str]) -> int:
     available = scenarios()
-    parser = argparse.ArgumentParser(description="Prepare one disposable offline pilot attempt.")
+    parser = argparse.ArgumentParser(prog="eval_pilot.py", description="Prepare one disposable offline pilot attempt.")
     parser.add_argument("--scenario", required=True, choices=available)
     parser.add_argument("--comparison-id", required=True)
     parser.add_argument("--attempt-id", required=True)
@@ -342,7 +342,7 @@ def prepare_main(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     available = scenarios()
-    parser = argparse.ArgumentParser(description="List pilot scenarios for optional manual A/B comparisons.")
+    parser = argparse.ArgumentParser(prog="eval_pilot.py", description="List pilot scenarios for optional manual A/B comparisons.")
     parser.add_argument("--scenario", action="append", choices=available, help="Select a case (repeat to select several)")
     parser.add_argument("--details", action="store_true", help="Print the exact prompt for each selected case")
     parser.add_argument("--baseline", help="Full commit ID of the selected toolkit baseline")

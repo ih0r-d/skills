@@ -7,37 +7,45 @@ ID. Package boundaries are the owning skill directory, including its `SKILL.md` 
 references, scripts, and assets. [Toolkit scope](../SCOPE.md) ·
 [Skill Authoring Standard](skill-authoring.md)
 
-| Path                         | Responsibility                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `catalog.json` and `skills/` | Unified release version, category membership, and portable packages              |
-| `agents/` and `workflows/`   | Portable role briefs and opt-in workflow contracts                                |
-| `tooling/`                   | Repository installer and maintainer utilities                                    |
-| `scripts/` and `.scripts/`   | Compatibility entrypoints for existing installer callers                         |
-| `tests/`                     | Offline regression and specification tests                                       |
-| `evals/`                     | Routing cases, fixtures, and manual behavior verification                        |
-| `docs/` and `templates/`     | User and maintainer guides, plus opt-in authoring examples                        |
-| `Taskfile.yml`               | Local commands for validation, versioning, and packaging                         |
+| Path                         | Responsibility                                                          |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `catalog.json` and `skills/` | Unified release version, category membership, and portable packages     |
+| `agents/` and `workflows/`   | Portable role briefs and opt-in workflow contracts                      |
+| `src/toolkit/`               | Python implementation and shared token accounting                       |
+| `tooling/`                   | Public CLI launchers and installer symlink                              |
+| `scripts/` and `.scripts/`   | Shell checks and installer compatibility entry points                   |
+| `tests/`                     | Offline regression and specification tests                              |
+| `evals/`                     | Routing cases, fixtures, and manual behavior verification               |
+| `docs/` and `templates/`     | User and maintainer guides, plus opt-in authoring examples              |
+| `Taskfile.yml`               | Local commands for validation, versioning, and packaging                |
 | `.github/workflows/`         | Required Ubuntu CI, optional manual macOS checks, and release workflows |
 
 ## Approved direction
 
 [ADR 001](adr/001-unified-toolkit.md) establishes one module-first Python source tree under
-`src/toolkit/`. The tables describe the current checkout. The [Phase A.5 migration plan](migration.md)
-maps each implementation and compatibility entry point. Proposed decisions cover
-[Factory integration](adr/002-factory.md) and [authorization and evidence](adr/003-authority.md).
+`src/toolkit/`. The tables describe the current checkout. The
+[Phase A.5 migration plan](migration.md) maps each implementation and compatibility entry point.
+Proposed decisions cover [Factory integration](adr/002-factory.md) and
+[authorization and evidence](adr/003-authority.md).
 
 ## Tooling ownership
 
-| Tool                                                      | Responsibility                                                                                       |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `tooling/skills.py`                                       | Standard-library installer and offline catalog, layout, and resource validation                      |
-| `tooling/versioning.py`                                   | Unified version increments and offline Git comparisons against toolkit releases                      |
-| `tooling/package_skills.py`                               | Deterministic ZIP batches and verification against committed Git content                             |
-| `tooling/release.py` and `tooling/github_release.py`      | Release planning, verified artifact transfer, and gated GitHub publication                           |
-| `tooling/validate_yaml.py` and `tooling/spec/`            | Repository YAML and skill frontmatter checks using the pinned upstream validator and dependency lock |
-| `tooling/generate_readme.py`                              | Generate or check the README catalog and inventory from repository metadata                          |
-| `tooling/evaluation_cases.py` and `tooling/eval_pilot.py` | Load and validate offline evaluation cases, plan manual comparisons, and grade pilot fixtures        |
-| `tooling/check.sh`                                        | Shared specification, syntax, static analysis, and documentation commands for Task and CI            |
+| Tool                                                   | Responsibility                                                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `src/toolkit/installer.py`                             | Standard-library installer and offline catalog, layout, and resource validation                      |
+| `src/toolkit/versioning.py`                            | Unified version increments and offline Git comparisons against toolkit releases                      |
+| `src/toolkit/packaging.py`                             | Deterministic ZIP batches and verification against committed Git content                             |
+| `src/toolkit/release/`                                 | Release planning, verified artifact transfer, and gated GitHub publication                           |
+| `src/toolkit/validation.py` and `tests/specification/` | Repository YAML and skill frontmatter checks using the pinned upstream validator and dependency lock |
+| `src/toolkit/documentation.py`                         | Generate or check the README catalog and inventory from repository metadata                          |
+| `src/toolkit/teams/`                                   | Change Delivery contracts, native adapters, coordination and evidence                                |
+| `src/toolkit/evaluation/` and `evals/promptfoo/`       | Offline cases, pilot preparation, grading, comparison and optional Promptfoo replay                  |
+| `scripts/check.sh`                                     | Shared specification, syntax, static analysis, and documentation commands for Task and CI            |
+
+From the trusted checkout root, use Task or run modules directly with Python 3.10+, for example
+`PYTHONPATH="$PWD/src" python3 -B -m toolkit.versioning show`. No editable installation is required.
+Public launchers resolve their own checkout. Keep the installer self-contained so a dereferenced
+copy at `tooling/skills.py` works alongside the catalog and skills without optional dependencies.
 
 The installer reads packages from its own checkout and writes to the selected project or user
 directory. It leaves project instructions and workflow adapters alone. See

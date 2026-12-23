@@ -13,13 +13,13 @@ import sys
 import tempfile
 import time
 
-import changelog
-import package_skills as packaging
-import release_candidate
-import versioning
-from github_release import GitHub, GitHubError, RETRY_DELAYS, SHA
-from release_plan import Plan, Target, plan_for_revision, target_from_tag, verify_main_revision
-from skills import SkillError, version_parts
+from . import changelog
+from toolkit import packaging
+from . import candidate as release_candidate
+from toolkit import versioning
+from .github import GitHub, GitHubError, RETRY_DELAYS, SHA
+from .plan import Plan, Target, plan_for_revision, target_from_tag, verify_main_revision
+from toolkit.installer import SkillError, version_parts
 
 ASSETS = "assets"
 NOTES = "notes.md"

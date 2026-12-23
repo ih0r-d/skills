@@ -6,9 +6,9 @@ import json
 import re
 import uuid
 
-from team_brief import ROOT, response_schema
-from team_execution import account, decode
-from workflow_contracts import nonempty, record
+from .brief import ROOT, response_schema
+from .execution import account, decode
+from .contracts import nonempty, record
 
 CAPABILITIES = frozenset({"fresh-session", "structured-response", "read-only", "workspace-write",
                           "model", "reasoning_effort", "json-schema"})
