@@ -5,6 +5,9 @@ requirements for [Factory](002-factory.md). These are design conditions, not gua
 current clients. Require demonstrated controls before enabling consequential operations.
 
 Phase B supplies a [normalized policy digest](../factory.md#digest) for future binding.
+Phase D supplies identity and revision fields for these bindings. Include the trusted provider
+identities, candidate ID and applicable verification requirements in future approval. Authenticate
+provider responses and pin the resolved repository independently of the configured locator.
 The loader assumes a protected snapshot. It cannot authenticate the snapshot or issue approval.
 
 ## Conditions the controller can enforce

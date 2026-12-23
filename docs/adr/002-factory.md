@@ -1,7 +1,8 @@
 # ADR 002 — Configuration-driven maintenance
 
 **Accepted in part** — Phase B implements [configuration and policy](../factory.md).
-Phase C adds structural schemas. Storage and execution remain future work.
+Phase C adds structural schemas and Phase D adds [provider ports](../factory.md#provider-ports).
+Storage and execution remain future work.
 
 ## Ownership and configuration
 
@@ -29,16 +30,27 @@ provider membership and inherited restrictions in Python. Test vocabulary and fi
 against the immutable models and Teams constants. Keep real configurations and credential
 references under operator control outside tracked source. Use synthetic examples for tests.
 
+## Provider composition
+
+Inject SCM, CI and dependency implementations explicitly through `Ports` in
+`src/toolkit/factory/providers.py`. One Project needs three distinct bindings even when their
+configured names coincide. Compare declared identities and capabilities before reads. Keep the
+configuration digest independent of resolved resources and live observations.
+
+Phase D exposes reads only. Change Delivery can return a proposal for human review without
+remote publication. Before adding any correction write, require a specific approved effect,
+conditional base and head checks on the identified repository and candidate, and a durable
+operation ID. Distinguish confirmed success, rejection, stale state, conflict and uncertain
+effects. Reconcile uncertain effects before replay. No port grants approval or merge authority.
+
 ## Execution and recovery
 
 The proposed Maintenance Controller belongs in `controller.py`, with durable coordination in
 `storage.py`. Add a registry only for concrete lookup needs and group provider modules as they grow.
 
-Define separate capability contracts for SCM (read immutable revisions and manage proposals), CI
-(retrieve check identity, revision and result) and dependency providers (read candidate updates and
-provenance). Reference integrations are GitHub, GitHub Actions and Renovate respectively. Normalize
-provider identifiers, evidence and retry outcomes at each boundary. Reject missing capabilities
-before dispatch. Do not grant providers merge authority.
+Phase E will connect the existing Teams handoff to the maintenance workflow. Phase F owns
+controller coordination and recovery. Phase G will supply concrete adapters with GitHub for SCM,
+GitHub Actions for CI and Renovate for dependency metadata as initial targets.
 
 One controller admits a candidate, reserves work, issues a bounded Change Delivery brief and
 delegates through the existing Teams interface. Preserve explicit client selection, authorization,
