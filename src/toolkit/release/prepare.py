@@ -15,17 +15,17 @@ import sys
 import tempfile
 import time
 
-import changelog
-from github_release import GitHub, GitHubError, RETRY_DELAYS, SHA
-import release
-from release_candidate import (
+from . import changelog
+from .github import GitHub, GitHubError, RETRY_DELAYS, SHA
+from . import publish as release
+from .candidate import (
     Candidate, proposed_snapshot, read_candidate, release_metadata_files, render, require_published_preparation,
     source_file, verify,
 )
-from release_plan import PREPARATION_FILES, Plan, verify_preparation_source
-import skills
-from skills import SkillError, version_parts
-import versioning
+from .plan import PREPARATION_FILES, Plan, verify_preparation_source
+from toolkit import installer as skills
+from toolkit.installer import SkillError, version_parts
+from toolkit import versioning
 
 BRANCH = "release/prepare"
 REF = f"refs/heads/{BRANCH}"

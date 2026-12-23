@@ -42,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          revision=$(python3 -B tooling/release.py resolve)
+          revision=$(PYTHONPATH="$PWD/src" python3 -B -m toolkit.release.publish resolve)
           printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
 
   prepare:
@@ -60,12 +60,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install checksum-verified git-cliff
-        run: bash tooling/install_git_cliff.sh
+        run: bash scripts/install_git_cliff.sh
       - name: Prepare verified batches and release notes
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_REVISION: ${{ needs.resolve.outputs.revision }}
-        run: python3 -B tooling/release.py prepare "$RUNNER_TEMP/release-bundle"
+        run: PYTHONPATH="$PWD/src" python3 -B -m toolkit.release.publish prepare "$RUNNER_TEMP/release-bundle"
       - name: Record validation status
         run: printf '%s\n' 'Verified Ubuntu validation and static checks from the main push CI run for the exact source commit.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload verified release bundle
@@ -108,4 +108,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_REVISION: ${{ needs.resolve.outputs.revision }}
           RELEASE_PUBLISH: 'true'
-        run: python3 -B tooling/release.py publish "$RUNNER_TEMP/release-bundle"
+        run: PYTHONPATH="$PWD/src" python3 -B -m toolkit.release.publish publish "$RUNNER_TEMP/release-bundle"

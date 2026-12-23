@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-from team_brief import prepare_brief
+from toolkit.teams.brief import prepare_brief
 
 
 class TeamBriefTests(unittest.TestCase):

@@ -15,7 +15,7 @@ import subprocess
 import sys
 from typing import Any
 
-import skills
+from toolkit import installer as skills
 
 INCREMENTS = ("major", "minor", "patch")
 WORKFLOW_ROOTS = ("agents", "workflows")

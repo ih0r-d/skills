@@ -8,9 +8,9 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-import skills
+from toolkit import installer as skills
 
 
 class SkillValidationTests(unittest.TestCase):

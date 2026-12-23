@@ -5,8 +5,8 @@ from pathlib import Path
 import subprocess
 
 from test_team_execution import MultiClientFixture
-from team_coordinator import run, step
-from team_handoff import advance
+from toolkit.teams.coordinator import run, step
+from toolkit.teams.handoff import advance
 
 
 class CoordinatorTests(MultiClientFixture):

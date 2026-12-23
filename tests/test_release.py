@@ -17,13 +17,12 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-TOOLING = Path(__file__).resolve().parents[1] / "tooling"
-sys.path.insert(0, str(TOOLING))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import github_release
-import release
-import skills
-import versioning
+from toolkit.release import github as github_release
+from toolkit.release import publish as release
+from toolkit import installer as skills
+from toolkit import versioning
 
 
 class FakeGitHub:

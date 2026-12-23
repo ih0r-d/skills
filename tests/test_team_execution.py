@@ -8,9 +8,9 @@ import uuid
 from unittest.mock import patch
 
 from test_team_codex import DelegationFixture
-from team_brief import prepare_brief, response_schema
-from team_execution import execute, main
-from team_handoff import advance
+from toolkit.teams.brief import prepare_brief, response_schema
+from toolkit.teams.execution import execute, main
+from toolkit.teams.handoff import advance
 
 
 class MultiClientFixture(DelegationFixture):

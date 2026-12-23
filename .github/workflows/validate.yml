@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.10'
       - name: Run platform validation
-        run: bash tooling/check.sh platform
+        run: bash scripts/check.sh platform
 
   static-checks:
     permissions:
@@ -47,7 +47,7 @@ jobs:
           enable-cache: false
 
       - name: Validate the Agent Skills specification and repository YAML
-        run: bash tooling/check.sh spec
+        run: bash scripts/check.sh spec
 
       - name: Install checksum-verified analyzers
         working-directory: ${{ runner.temp }}
@@ -82,10 +82,10 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
           export PATH="$RUNNER_TEMP/quality-bin:$PATH"
-          bash tooling/scan_secrets.sh "$SOURCE_REVISION"
+          bash scripts/scan_secrets.sh "$SOURCE_REVISION"
 
       - name: Check shell wrappers and GitHub Actions
-        run: PATH="$RUNNER_TEMP/quality-bin:$PATH" bash tooling/check.sh quality
+        run: PATH="$RUNNER_TEMP/quality-bin:$PATH" bash scripts/check.sh quality
 
       - name: Check local Markdown links and anchors
-        run: PATH="$RUNNER_TEMP/quality-bin:$PATH" bash tooling/check.sh docs
+        run: PATH="$RUNNER_TEMP/quality-bin:$PATH" bash scripts/check.sh docs

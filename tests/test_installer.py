@@ -17,9 +17,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-import skills
+from toolkit import installer as skills
 
 COMMAND = [sys.executable, str(ROOT / "tooling/skills.py")]
 
@@ -487,7 +487,7 @@ class InstallerTests(unittest.TestCase):
         installer = checkout / "tooling/skills.py"
         installer.parent.mkdir()
         shutil.copy2(ROOT / "tooling/skills.py", installer)
-        command = [sys.executable, str(installer)]
+        command = [sys.executable, "-ISB", str(installer)]
         options = ["--agent", "all", "--skill", "review-code"]
         installed = subprocess.run(
             command + ["install", *options],
@@ -512,7 +512,7 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue((moved / target).is_symlink())
             self.assertFalse((moved / target).exists())
         subprocess.run(
-            [sys.executable, str(moved / checkout_path / "tooling/skills.py"), "uninstall", *options],
+            [sys.executable, "-ISB", str(moved / checkout_path / "tooling/skills.py"), "uninstall", *options],
             cwd=moved,
             capture_output=True,
             check=True,

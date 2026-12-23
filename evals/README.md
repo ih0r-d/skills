@@ -32,7 +32,7 @@ part of regular CI.
 Run `task eval:check` to validate the case schema, catalog coverage, routing expectations, and
 fixture paths. The same task checks fixture behavior and exercises the deterministic pilot graders
 with known source. The Java grader check runs when a local Java 11+ JDK is available.
-[Evaluation cases and fixtures](cases/) · [Deterministic pilot graders](../tooling/eval_pilot.py)
+[Evaluation cases and fixtures](cases/) · [Deterministic pilot graders](../src/toolkit/evaluation/pilot.py)
 
 These checks establish fixture ground truth and package consistency. Claims about skill selection,
 reference use, authorization adherence, or engineering outcomes require observations from an actual
@@ -42,15 +42,15 @@ agent session. Evaluation commands work offline and have no credential or model 
 
 From a trusted Git checkout, use npm and a supported Node.js release (22.22.2+ on 22,
 24.15.0+ on 24, or 26+). Only dependency installation needs registry access on a cold cache.
-The [lockfile](../tooling/promptfoo/package-lock.json) pins Promptfoo 0.128.0 and its dependencies.
+The [lockfile](promptfoo/package-lock.json) pins Promptfoo 0.128.0 and its dependencies.
 Skill installation, native execution and deterministic CI require no Promptfoo installation.
 
 ```sh
-npm ci --prefix tooling/promptfoo --ignore-scripts --no-audit --no-fund
+npm ci --prefix evals/promptfoo --ignore-scripts --no-audit --no-fund
 task eval:promptfoo
 ```
 
-The [configuration](../tooling/promptfoo/promptfooconfig.yaml) runs two fixture IDs serially.
+The [configuration](promptfoo/promptfooconfig.yaml) runs two fixture IDs serially.
 The [Python provider](https://www.promptfoo.dev/docs/providers/python/) returns the native
 verdict and evidence metadata. The [Python assertion](https://www.promptfoo.dev/docs/configuration/expected-outputs/python/)
 checks the expected verdict for that ID. No client, model, credentials or judge is needed.
@@ -60,7 +60,7 @@ checks the expected verdict for that ID. No client, model, credentials or judge 
   and scope grading, then verifies the archive. Like the offline grader tests, this uses a
   fixture-only local executor. It accepts only the pinned synthetic CLI and wrapper bytes.
   Review the hashes when changing those sources. Live candidates still require isolated grading.
-- `verifier-confirmed` replays the [synthetic status review](../tooling/promptfoo/verifier.json)
+- `verifier-confirmed` replays the [synthetic status review](promptfoo/verifier.json)
   from [handoff tests](../tests/test_team_handoff.py). The existing brief builder and handoff
   validator must propose `complete` with matching independent confirmation. The original trace
   stays at `verify`. The proposal does not approve a transition or establish live isolation.
@@ -103,7 +103,7 @@ and make no quality claims about the actual report.
 
 For existing evidence, point `--trace` at a stopped single-slice trace with its complete sibling
 `.codex-runs` directory for either client. The last verifier must be pending or followed by its
-immediate lead decision. Use a matching toolkit revision. The [provider](../tooling/promptfoo/replay.py)
+immediate lead decision. Use a matching toolkit revision. The [provider](../src/toolkit/evaluation/replay.py)
 checks the contract, assignment, read-only invocation, session, response, candidate, native counters,
 proposal and recorded confirmation using the native parsers and coordinator recovery. It reads
 the original artifacts without executing the recorded command, approving anything or writing to them.
@@ -123,7 +123,7 @@ Replay cannot prove workspace contents, actual isolation or the truth of observa
 - `hybrid` reports the mandatory native assertion alongside all four rubric scores.
   Every assertion must pass. A high average cannot cancel a failed check.
 
-The [rubrics](../tooling/promptfoo/evaluate.py) apply the [verifier role](../agents/verifier/ROLE.md)
+The [rubrics](../src/toolkit/evaluation/evaluate.py) apply the [verifier role](../agents/verifier/ROLE.md)
 to instruction adherence, engineering quality of the evidence, completeness and unnecessary
 complexity. The judge receives the candidate identifier, criteria, allowed probes, boundary and
 observations. Evaluate the report only. No source tree or native event log is supplied to the judge.
@@ -135,7 +135,7 @@ already includes the verifier. Inspect `gradingResult.componentResults` for each
 score, reason, rubric, judge configuration and `tokensUsed`. The mock reports 15 simulated
 tokens per rubric. Never add judge usage to the native allowance or infer spend from missing
 counters. A grader error signals unavailable evidence. Ignore its placeholder score.
-The [judge provider](../tooling/promptfoo/judge.mjs) requires a boolean verdict, matching 0/1
+The [judge provider](promptfoo/judge.mjs) requires a boolean verdict, matching 0/1
 score and nonempty reason. Missing or malformed replies fail the evaluation.
 
 Live grading requires explicit authorization for cost and disclosure of the report. Inspect
@@ -202,7 +202,7 @@ environment equal. Keep evaluation criteria and graders outside the agent worksp
   before drawing conclusions. Treat a single pair as a smoke test.
   [Agent Skills evaluation guidance](https://agentskills.io/skill-creation/evaluating-skills)
 
-The Java and Python graders in [eval_pilot.py](../tooling/eval_pilot.py) accept an isolated command
+The Java and Python graders in [pilot.py](../src/toolkit/evaluation/pilot.py) accept an isolated command
 executor supplied by the caller. Run candidate code only in a disposable test environment without
 network or credentials. The automated checks use known fixture and test sources.
 

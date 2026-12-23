@@ -2,11 +2,11 @@ description: Offline skill and verifier fixtures
 prompts:
   - '{{scenario}}'
 providers:
-  - file://fixtures.py
+  - file://../../src/toolkit/evaluation/fixtures.py
 defaultTest:
   assert:
     - type: python
-      value: file://fixtures.py
+      value: file://../../src/toolkit/evaluation/fixtures.py
 tests:
   - vars:
       scenario: implement-small-status-label

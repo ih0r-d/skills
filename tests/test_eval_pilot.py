@@ -16,13 +16,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import eval_pilot
-import evaluation_cases
-import skills
-import versioning
-from workflow_contracts import load_contract, validate_trace
+from toolkit.evaluation import pilot as eval_pilot
+from toolkit.evaluation import cases as evaluation_cases
+from toolkit import installer as skills
+from toolkit import versioning
+from toolkit.teams.contracts import load_contract, validate_trace
 
 
 # Allow for JVM startup on shared CI runners while keeping fixture commands bounded.

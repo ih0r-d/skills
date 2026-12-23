@@ -14,10 +14,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-import evaluation_cases
-import skills
+from toolkit.evaluation import cases as evaluation_cases
+from toolkit import installer as skills
 EVALS = Path(__file__).resolve().parents[1] / "evals"
 FIXTURES = EVALS / "fixtures"
 

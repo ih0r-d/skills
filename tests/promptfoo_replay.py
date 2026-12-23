@@ -1,13 +1,15 @@
 """Optional integration test. Run directly after installing the pinned Promptfoo CLI."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
+SOURCE = str(Path(__file__).resolve().parents[1] / "src")
+sys.path.insert(0, SOURCE)
 
-from promptfoo import replay
+from toolkit.evaluation import replay
 
 
 def fixture(outcome):
@@ -17,8 +19,9 @@ def fixture(outcome):
 
 def check(trace, mode, model, expected):
     digest = replay.digest(trace)
-    run = subprocess.run([sys.executable, "-B", "tooling/promptfoo/evaluate.py", "--trace", trace,
+    run = subprocess.run([sys.executable, "-B", "-m", "toolkit.evaluation.evaluate", "--trace", trace,
                           "--mode", mode, "--model", model, "--digest", digest], text=True,
+                         env={**os.environ, "PYTHONPATH": SOURCE},
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
     assert replay.digest(trace) == digest
     assert run.returncode == (0 if expected == "passed" else 100), run.stdout

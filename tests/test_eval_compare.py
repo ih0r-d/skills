@@ -10,9 +10,9 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-import eval_compare
+from toolkit.evaluation import compare as eval_compare
 
 
 class ComparisonTests(unittest.TestCase):

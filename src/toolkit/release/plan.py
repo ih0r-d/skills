@@ -6,9 +6,9 @@ from dataclasses import dataclass
 import json
 import re
 
-import package_skills as packaging
-import versioning
-from skills import PRODUCT_NAME, SkillError, valid_name, version_parts
+from toolkit import packaging
+from toolkit import versioning
+from toolkit.installer import PRODUCT_NAME, SkillError, valid_name, version_parts
 
 PREPARATION_HEADER = "<!-- release-preparation-v1 "
 PLUGIN_MANIFEST = ".codex-plugin/plugin.json"

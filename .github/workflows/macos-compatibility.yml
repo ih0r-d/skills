@@ -20,4 +20,4 @@ jobs:
         with:
           python-version: '3.13'
       - name: Run platform validation
-        run: bash tooling/check.sh platform
+        run: bash scripts/check.sh platform

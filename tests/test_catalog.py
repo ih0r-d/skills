@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import skills
+from toolkit import installer as skills
 
 APPROVED_PUBLIC_CATALOG = {
     "software-engineering": {"implement", "prototype", "review-code", "refactor-code"},

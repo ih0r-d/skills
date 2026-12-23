@@ -8,10 +8,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import evaluation_cases
-import skills
+from toolkit.evaluation import cases as evaluation_cases
+from toolkit import installer as skills
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = skills.REPOSITORY
 README = ROOT / "README.md"
 BEGIN = "<!-- BEGIN GENERATED SKILL CATALOG -->"
 END = "<!-- END GENERATED SKILL CATALOG -->"
@@ -56,7 +56,7 @@ def replace_generated_section(readme: str, generated: str) -> str:
 
 
 def load_catalog_content() -> tuple[dict[str, Any], dict[str, int]]:
-    import validate_yaml
+    from toolkit import validation as validate_yaml
 
     try:
         catalog = skills.read_catalog()

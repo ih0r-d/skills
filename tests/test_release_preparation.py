@@ -12,15 +12,15 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import package_skills as packaging
-import release
-import release_candidate
-import release_prepare
-import skills
-import versioning
-from generate_readme import BEGIN, END
+from toolkit import packaging
+from toolkit.release import publish as release
+from toolkit.release import candidate as release_candidate
+from toolkit.release import prepare as release_prepare
+from toolkit import installer as skills
+from toolkit import versioning
+from toolkit.documentation import BEGIN, END
 from test_release import FakeGitHub
 
 
@@ -48,7 +48,7 @@ def hosted_apply(remote, previous, increment="patch"):
            "GITHUB_SHA": source, "GITHUB_REPOSITORY": remote.repository, "GH_TOKEN": remote.token,
            "PREPARE_APPLY": "true", "PREPARE_VERSIONS": "toolkit=major"}
     with (patch.dict(os.environ, env, clear=True), patch.object(sys, "argv", [
-            "tooling/release_prepare.py", "apply", "--increment", increment]),
+            release_prepare.__file__, "apply", "--increment", increment]),
             patch.object(release_prepare, "GitHub", return_value=remote),
             patch.object(remote, "require_source_ci", create=True) as require_ci,
             patch.object(remote, "preparation_pulls", return_value=[], create=True),
@@ -135,7 +135,7 @@ class PreparationTests(unittest.TestCase):
                                  json.loads(proposal.files[".codex-plugin/plugin.json"]))
                 self.assertIn(f"**Development version:** `{expected}`", proposal.files["README.md"])
                 self.assertIn(f"## v{expected}\n", proposal.files["CHANGELOG.md"])
-        with (patch.object(sys, "argv", ["release_prepare.py", "apply", "--increment", "invalid"]),
+        with (patch.object(sys, "argv", [release_prepare.__file__, "apply", "--increment", "invalid"]),
               patch.object(release_prepare, "GitHub") as remote, redirect_stderr(StringIO()),
               self.assertRaises(SystemExit) as error):
             release_prepare.main()

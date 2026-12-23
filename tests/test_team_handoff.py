@@ -10,10 +10,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tooling"))
+sys.path.insert(0, str(ROOT / "src"))
 
-from team_brief import attempt_id, prepare_brief, response_schema
-from team_handoff import advance, check_brief, ingest
+from toolkit.teams.brief import attempt_id, prepare_brief, response_schema
+from toolkit.teams.handoff import advance, check_brief, ingest
 
 
 class HandoffTests(unittest.TestCase):
@@ -430,11 +430,11 @@ class HandoffTests(unittest.TestCase):
         approved = advance(path, **inputs)["proposal_id"]
         before = path.read_bytes()
         for target, error in (("os.fsync", OSError("full")), ("os.replace", KeyboardInterrupt())):
-            with patch("team_handoff." + target, side_effect=error), self.assertRaises(type(error)):
+            with patch("toolkit.teams.handoff." + target, side_effect=error), self.assertRaises(type(error)):
                 advance(path, approve=approved, **inputs)
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(list(path.parent.iterdir()), [path])
-        with patch("team_handoff.os.fsync", side_effect=lambda fd: path.write_bytes(before + b" ")):
+        with patch("toolkit.teams.handoff.os.fsync", side_effect=lambda fd: path.write_bytes(before + b" ")):
             with self.assertRaisesRegex(ValueError, "trace changed"):
                 advance(path, approve=approved, **inputs)
         self.assertEqual(path.read_bytes(), before + b" ")

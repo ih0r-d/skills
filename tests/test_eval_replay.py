@@ -8,8 +8,8 @@ import tempfile
 from unittest.mock import patch
 
 from test_team_execution import MultiClientFixture
-from promptfoo import replay
-from team_handoff import ingest, proposal
+from toolkit.evaluation import replay
+from toolkit.teams.handoff import ingest, proposal
 
 
 class ReplayTests(MultiClientFixture):
@@ -37,7 +37,7 @@ class ReplayTests(MultiClientFixture):
         before = replay.digest(self.path)
         with self.assertRaisesRegex(ValueError, "digest"):
             replay.replay(self.path, "0" * 64)
-        with patch("team_handoff.advance", side_effect=AssertionError):
+        with patch("toolkit.teams.handoff.advance", side_effect=AssertionError):
             result = replay.replay(self.path, before)
         self.assertEqual(self.run_client.call_count, 2)
         self.assertEqual(replay.digest(self.path), before)
