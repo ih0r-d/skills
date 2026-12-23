@@ -19,6 +19,13 @@ references, scripts, and assets. [Toolkit scope](../SCOPE.md) ·
 | `Taskfile.yml`               | Local commands for validation, versioning, and packaging                         |
 | `.github/workflows/`         | Required Ubuntu CI, optional manual macOS checks, and release workflows |
 
+## Approved direction
+
+[ADR 001](adr/001-unified-toolkit.md) establishes one module-first Python source tree under
+`src/toolkit/`. The tables describe the current checkout. The [Phase A.5 migration plan](migration.md)
+maps each implementation and compatibility entry point. Proposed decisions cover
+[Factory integration](adr/002-factory.md) and [authorization and evidence](adr/003-authority.md).
+
 ## Tooling ownership
 
 | Tool                                                      | Responsibility                                                                                       |
