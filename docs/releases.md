@@ -151,5 +151,5 @@ references against the published tag and confirm the manifest's unified version 
 [Marketplace](https://github.com/ih0r-d/marketplace) · [Packaging guide](packaging.md)
 
 Run release regression coverage locally with
-`python3 -B -m unittest discover -s tests -p 'test_release*.py' -v`. These tests use disposable Git
-repositories and mocked GitHub operations; they do not publish a release.
+`uv run --locked python -B -m unittest discover -s tests -p 'test_release*.py' -v`.
+These tests use disposable Git repositories and mocked GitHub operations. They do not publish a release.

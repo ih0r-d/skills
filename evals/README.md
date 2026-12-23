@@ -6,6 +6,8 @@ the prompt, expected skill, skills to avoid, optional fixture, and observable ac
 Maintainers cover both positive activation and near misses that use similar terms for a different
 outcome.
 
+For local tasks, follow the [Python 3.14 and uv setup](../CONTRIBUTING.md#verify-changes).
+
 ## Evaluation levels
 
 The current cases and commands support four complementary levels without requiring four separate
@@ -87,11 +89,11 @@ uses the existing fake clients and creates disposable native evidence. It accept
 `failed` or `blocked` followed by `codex` or `claude`. Replay never starts a native client.
 
 ```sh
-trace=$(python3 -B tests/test_eval_replay.py passed codex)
+trace=$(uv run --locked python -B tests/test_eval_replay.py passed codex)
 task eval:replay -- --trace "$trace"
 task eval:replay -- --trace "$trace" --mode model
 task eval:replay -- --trace "$trace" --mode hybrid
-python3 -B tests/promptfoo_replay.py
+uv run --locked python -B tests/promptfoo_replay.py
 ```
 
 The last command checks eight real Promptfoo CLI runs using mocks, including expected failures.
@@ -389,7 +391,8 @@ replan. The validator checks consistency of supplied records. The fixture grader
 probes. Live routing, approval judgment and total token cost still require a measured client run.
 
 Run `task eval:check` for the existing graders and
-`python3 -B -m unittest discover -s tests -p test_workflow_contracts.py` for trace regressions.
+`uv run --locked python -B -m unittest discover -s tests -p test_workflow_contracts.py`
+for trace regressions.
 
 #### Recovery and delegation smoke test
 

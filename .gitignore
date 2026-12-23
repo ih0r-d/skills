@@ -3,6 +3,7 @@
 __pycache__/
 *.py[cod]
 /.cache/
+/.venv/
 /.eval-results/
 /dist/
 .DS_Store
