@@ -132,7 +132,7 @@ class FactoryTests(unittest.TestCase):
             set_limit(2**63 - 1)
             self.assertEqual(getattr(self.load().policy, key), 2**63 - 1)
             for value, diagnostic in (
-                (2**63, "invalid or expanded"), ('"42"', "invalid or expanded"),
+                (2**63, "maximum"), ('"42"', "expected integer"),
                 ("042", "unsigned decimal"), ("+42", "unsigned decimal"),
                 ("0x2a", "unsigned decimal"), ("4.2", "YAML string"),
             ):

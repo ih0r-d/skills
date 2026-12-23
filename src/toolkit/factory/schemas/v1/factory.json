@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engineering-agent-skills.invalid/factory/v1/factory.json",
+  "title": "Factory configuration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "policy",
+    "providers",
+    "teams"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "kind": {
+      "const": "Factory"
+    },
+    "id": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "policy": {
+      "$ref": "common.json#/$defs/policy",
+      "type": "object",
+      "required": [
+        "max_tokens",
+        "max_attempts",
+        "verification",
+        "evidence"
+      ],
+      "properties": {
+        "verification": {
+          "type": "array",
+          "contains": {
+            "const": "independent-verification"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1
+        }
+      }
+    },
+    "providers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scm",
+        "ci",
+        "dependency"
+      ],
+      "properties": {
+        "scm": {
+          "$ref": "common.json#/$defs/names"
+        },
+        "ci": {
+          "$ref": "common.json#/$defs/names"
+        },
+        "dependency": {
+          "$ref": "common.json#/$defs/names"
+        }
+      }
+    },
+    "teams": {
+      "$ref": "common.json#/$defs/paths"
+    }
+  }
+}

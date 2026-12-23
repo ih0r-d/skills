@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../../src/toolkit/factory/schemas/v1/factory.json
 schema_version: 1
 kind: Factory
 id: sample

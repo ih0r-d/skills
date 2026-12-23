@@ -38,13 +38,16 @@ layer. [Authorization and evidence](adr/003-authority.md) remain future work.
 | `src/toolkit/release/`                                 | Release planning, verified artifact transfer, and gated GitHub publication                           |
 | `src/toolkit/validation.py` and `tests/specification/` | Repository YAML and skill frontmatter checks using the root uv environment                           |
 | `src/toolkit/documentation.py`                         | Generate or check the README catalog and inventory from repository metadata                          |
-| `src/toolkit/factory/`                                | Offline YAML hierarchy, restrictive policy resolution and effective configuration digest             |
+| `src/toolkit/factory/`                                | Offline YAML hierarchy, v1 schemas, restrictive policy and effective configuration digest             |
 | `src/toolkit/teams/`                                   | Change Delivery contracts, native adapters, coordination and evidence                                |
 | `src/toolkit/evaluation/` and `evals/promptfoo/`       | Offline cases, pilot preparation, grading, comparison and optional Promptfoo replay                  |
 | `scripts/check.sh`                                     | Shared specification, syntax, static analysis, and documentation commands for Task and CI            |
 
 Use [Task and uv with Python 3.14](../CONTRIBUTING.md#verify-changes) for development.
-The root uv project supplies validation tools and PyYAML for Factory. The toolkit remains checkout-first.
+Factory uses PyYAML and jsonschema in the root uv environment. Its
+[offline validation pipeline](factory.md#validation-pipeline) owns the Draft 2020-12 resources
+under `src/toolkit/factory/schemas/v1/`. Other entry points remain independent of jsonschema.
+The toolkit remains checkout-first.
 From the trusted checkout root, run standard-library modules with Python 3.10+, for example
 `PYTHONPATH="$PWD/src" python3 -B -m toolkit.versioning show`. No editable installation is required.
 Public launchers resolve their own checkout. Keep the installer self-contained so a dereferenced

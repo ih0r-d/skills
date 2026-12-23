@@ -3,7 +3,11 @@ name = "engineering-agent-skills-validation"
 # Virtual validation environment only. Product versions live in catalog.json.
 version = "0.0.0"
 requires-python = "==3.14.*"
-dependencies = ["PyYAML==6.0.4", "skills-ref"]
+dependencies = [
+    "jsonschema==4.26.0",
+    "PyYAML==6.0.4",
+    "skills-ref",
+]
 
 [tool.uv]
 package = false
