@@ -2,11 +2,11 @@
 set -euo pipefail
 
 cd -- "$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-runner=(uv run --project tests/specification --locked --no-python-downloads)
+runner=(uv run --locked --no-python-downloads)
 
 case "${1:-}" in
   platform)
-    python3 -B tooling/skills.py validate
+    python3 -ISB tooling/skills.py validate
     python3 -B -m unittest discover -s tests -v
     bash scripts/check.sh syntax
     ;;

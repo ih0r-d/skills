@@ -37,14 +37,16 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.13.9'
           require-checksums: true
           enable-cache: false
+
+      - name: Run platform checks with the development interpreter
+        run: |
+          uv python install
+          uv run --locked --no-python-downloads bash scripts/check.sh platform
 
       - name: Validate the Agent Skills specification and repository YAML
         run: bash scripts/check.sh spec
