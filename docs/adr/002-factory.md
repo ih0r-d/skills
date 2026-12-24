@@ -48,7 +48,8 @@ effects. Reconcile uncertain effects before replay. No port grants approval or m
 The proposed Maintenance Controller belongs in `controller.py`, with durable coordination in
 `storage.py`. Add a registry only for concrete lookup needs and group provider modules as they grow.
 
-Phase E will connect the existing Teams handoff to the maintenance workflow. Phase F owns
+Phase E connects maintenance to the [offline Teams handoff](../factory.md#maintenance-handoff).
+Live dispatch remains disabled in Factory. Phase F owns
 controller coordination and recovery. Phase G will supply concrete adapters with GitHub for SCM,
 GitHub Actions for CI and Renovate for dependency metadata as initial targets.
 

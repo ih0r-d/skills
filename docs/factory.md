@@ -211,6 +211,83 @@ and keep credentials, payloads and raw diagnostics out of errors and evidence re
   reconcile against durable intent and provider state before any retry, including after timeouts
   or interrupted responses. Escalate unresolved effects for human review.
 
-Phase E will pass bounded work to Agent Teams. Phase F will coordinate controller state and
+Phase E prepares bounded Teams briefs. Phase F will coordinate controller state and
 recovery. Phase G adapters must establish actual capabilities, provenance and completeness.
 No current port performs remote writes, scheduling, approval or merge.
+
+## Maintenance handoff
+
+Phase E provides an offline bridge in `toolkit.factory.delivery`. Factory imports the existing
+Teams interfaces. Both standalone Teams clients keep their existing behavior.
+
+1. Construct `Delivery` from a protected, loaded Factory, project ID, independently pinned
+   source snapshot and permitted operation. The lead supplies the task, exact file paths,
+   authority description, workspace, explicit client and model, authorized probes and any
+   additional required capabilities. Never copy candidate text into these controls.
+2. Use `delivery.start(gates)` with the lead's Teams gate records. The single slice binds the
+   Factory digest, repository, proposal, base and head, operation and assignment inputs.
+   Retain the binding with the protected trace. The slice hash supplies no authorization.
+3. Call `delivery.brief(trace, history=..., current=..., metadata=..., remaining_tokens=...)`
+   with a fresh open candidate, matching verified-provider metadata and a known positive
+   token balance. Local work starts at the source head. Teams uses the implementation
+   revision as its candidate. Corrections change that revision while retaining the source
+   snapshot. Verification, evidence and CI requirements become separate review criteria.
+4. Use `delivery.preview(path, trace, **context)` with those same keyword arguments and the
+   existing Teams trace file outside the workspace. Factory only calls execution in preview
+   mode. It never launches a client.
+5. Supply the admitted `Attempt` separately to `delivery.propose(trace, attempt, history=...,
+   current=..., metadata=...)`. Include verifier `confirmation` and targeted `correction`
+   when applicable. This returns only a Teams transition proposal with its proposal ID.
+   The lead inspects and records the decision through Teams `handoff.advance` with the
+   matching approval. Resume through the same interface with a lead resolution.
+6. After recording completion, read `ReviewedProposal(delivery, path, approve=..., history=...,
+   current=..., metadata=...)` using the approved completion proposal ID and full history.
+   This read replays the trace, including implementation and independent review evidence.
+   It neither records a decision nor consumes another attempt. The result is for human
+   disposition only. It grants no execution, publication or merge authority.
+
+### Evidence and accounting
+
+Supply a protected history tuple in trace order, initially empty. For each recorded outcome
+from execute or verify include one of the following entries. Resume rows need no entry.
+
+- `Attempt` carries the selected client, additional required capabilities, exact original
+  brief (including its token allowance), separately authorized execution or review ID,
+  response and lead-confirmed implementation revision. Factory checks the original request
+  against its assignment and trace prefix, replays Teams ingestion and compares the complete
+  recorded proposal including its ID. Retain the original evidence unchanged.
+- A Teams-valid implementation interruption can have no revision. It must report blocked
+  checks, issues, evidence and no edits. It consumes an attempt and can only block.
+  Verification and completion require a confirmed revision.
+- For an admitted interruption without a response, retain the original request and supply
+  the recorded blocker proposal ID as `Attempt.interruption_id`. The lead blocker carries
+  the authorized ID in `attempt_id`. An unresolved reservation prevents further admission.
+- For a pause before reservation use `BeforeDispatch(blocker_id)` with the matching lead
+  blocker proposal ID. These lead blockers use the previous slice, dependencies, completed
+  list, gates and unchanged correction count, with no delegate handoff fields.
+
+Only admitted attempts count against the ceiling. State entry, pre-dispatch pauses, resume
+and replay do not consume attempts. A fresh delegation after resume needs fresh authorization.
+The final permitted response can still be inspected and recorded at the ceiling. Preserve
+outstanding reservations and never omit attempts when supplying history. Factory cannot
+discover missing external reservations or settle costs. Phase F owns durable accounting.
+
+### Limits and assumptions
+
+One assignment uses one client and model, the implement and review-code skills, and literal
+files within effective scope. Both roles and the lead must be configured. The capability
+allowlist must cover fresh-session, structured-response, model, workspace-write, read-only
+and all additional requirements. The configuration example above intentionally remains
+insufficient for this preflight. Teams also enforces its own correction limit.
+The validated result constructor and proposal IDs cannot authenticate the lead or evidence.
+
+Use only protected Teams traces built from validated handoffs. The caller must supply all
+applicable gates, trusted probes and an accurate remaining balance. The bridge checks declared
+bindings and Teams review evidence. It cannot authenticate approvals, prove verifier isolation,
+enforce resource consumption or establish filesystem confinement. A passing review criterion
+cannot establish remote CI success. Recheck actual CI for the applicable revision separately.
+Source-head evidence cannot verify a local correction.
+
+Consequential execution stays disabled pending [authority controls](adr/003-authority.md).
+Phase F owns admission, binding revalidation, reservations and recovery. Phase G owns authenticated
+identity resolution, provider capabilities, complete observations and provenance.

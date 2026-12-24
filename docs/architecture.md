@@ -26,7 +26,8 @@ references, scripts, and assets. [Toolkit scope](../SCOPE.md) ·
 `src/toolkit/`. The tables describe the current checkout. The
 [Phase A.5 migration plan](migration.md) maps each implementation and compatibility entry point.
 [ADR 002](adr/002-factory.md) records the approved [Factory configuration](factory.md)
-layer and [read-only provider ports](factory.md#provider-ports).
+layer and [read-only provider ports](factory.md#provider-ports). Factory imports Teams for
+[offline maintenance handoff](factory.md#maintenance-handoff). Teams remains independently usable.
 [Authorization and evidence](adr/003-authority.md) remain future work.
 
 ## Tooling ownership
@@ -39,7 +40,7 @@ layer and [read-only provider ports](factory.md#provider-ports).
 | `src/toolkit/release/`                                 | Release planning, verified artifact transfer, and gated GitHub publication                           |
 | `src/toolkit/validation.py` and `tests/specification/` | Repository YAML and skill frontmatter checks using the root uv environment                           |
 | `src/toolkit/documentation.py`                         | Generate or check the README catalog and inventory from repository metadata                          |
-| `src/toolkit/factory/`                                | Offline configuration, policy, digest and read-only maintenance provider ports                      |
+| `src/toolkit/factory/`                                | Offline configuration, policy, digest, provider reads and Teams handoff                            |
 | `src/toolkit/teams/`                                   | Change Delivery contracts, native adapters, coordination and evidence                                |
 | `src/toolkit/evaluation/` and `evals/promptfoo/`       | Offline cases, pilot preparation, grading, comparison and optional Promptfoo replay                  |
 | `scripts/check.sh`                                     | Shared specification, syntax, static analysis, and documentation commands for Task and CI            |
