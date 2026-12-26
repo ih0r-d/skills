@@ -122,8 +122,6 @@ def proposed_snapshot(snapshot: versioning.Snapshot, versions: dict[str, str]) -
 
 
 def release_metadata_files(candidate: Candidate, snapshot: versioning.Snapshot) -> dict[str, str]:
-    if "LICENSE" not in snapshot.distribution_files:
-        raise SkillError("Release preparation requires a committed LICENSE")
     if not versioning.git("ls-tree", candidate.source, "--", PLUGIN_MANIFEST).startswith(b"100644 blob "):
         raise SkillError(f"Expected a regular {PLUGIN_MANIFEST} in the release source")
     plugin = json.loads(source_file(candidate.source, PLUGIN_MANIFEST), object_pairs_hook=unique_catalog_keys)
