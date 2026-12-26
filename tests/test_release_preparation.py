@@ -76,7 +76,6 @@ class PreparationTests(unittest.TestCase):
         }))
         self.git("init", "-q", "-b", "main")
         self.git("remote", "add", "origin", "https://github.com/example/skills.git")
-        (self.root / "LICENSE").write_text("Fixture distribution terms\n")
         self.plugin = self.root / ".codex-plugin/plugin.json"
         self.plugin.parent.mkdir()
         self.plugin.write_text('{"name":"fixture","version":"0.1.0","skills":"./skills/"}\n')
@@ -142,14 +141,10 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(2, error.exception.code)
         remote.assert_not_called()
 
-    def test_preparation_requires_committed_license_and_plugin(self):
+    def test_preparation_requires_committed_plugin(self):
         self.plugin.unlink()
         self.source = self.commit("Remove plugin")
         with self.assertRaisesRegex(skills.SkillError, "plugin.json"):
-            self.propose()
-        (self.root / "LICENSE").unlink()
-        self.source = self.commit("Remove license")
-        with self.assertRaisesRegex(skills.SkillError, "LICENSE"):
             self.propose()
 
     def test_independent_skill_release_selection_is_rejected(self):
@@ -205,7 +200,7 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual({"v0.1.0": baseline}, remote.tags)
         self.assertEqual([], remote.events)
 
-    def test_prepared_candidate_verifies_catalog_and_generated_files(self):
+    def test_prepared_candidate_verifies_catalog_and_generated_files_without_license(self):
         proposal = self.propose()
         commit = release_prepare.make_commit(proposal, None)
         _, snapshot = versioning.baseline_snapshot(commit)

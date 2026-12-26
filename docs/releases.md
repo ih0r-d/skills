@@ -95,10 +95,9 @@ assets and stop for inspection if the release is published or any identity diffe
 
 ## Distribution approval
 
-**Publication is blocked.** No license has been selected. Keep `RELEASE_PUBLICATION_ENABLED`
-disabled until maintainers confirm contributor permissions, decide on redistribution terms
-and record approval for the reviewed source and payload. Release preparation currently
-requires a committed `LICENSE` file.
+A root `LICENSE` is optional for preparation and publication. Packaging includes it when
+committed. Keep `RELEASE_PUBLICATION_ENABLED` disabled until maintainers confirm contributor
+permissions, decide on redistribution terms and record approval for the reviewed source and payload.
 
 The history review through `1cab29a` found one author identity on all changes under
 `skills/`, `agents/` and `workflows/`. A second human identity added the initial README
