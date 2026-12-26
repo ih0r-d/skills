@@ -136,7 +136,7 @@ The digest alone grants no authority. [ADR 003](adr/003-authority.md) requires f
 bind it to immutable repository identity, base and candidate revisions, operation and modification
 scope. No merge grant or independent verification bypass exists in the model. Lexical path checks
 and workspace permissions cannot establish confinement. Token limits cannot enforce runtime usage.
-SQLite coordination remains future work.
+The [local ledger](#local-controller-storage) provides storage primitives only.
 Authorization, protected evidence, credentials, independent verification execution, isolation,
 shared reservations and remote reconciliation remain outside this loader.
 
@@ -291,3 +291,76 @@ Source-head evidence cannot verify a local correction.
 Consequential execution stays disabled pending [authority controls](adr/003-authority.md).
 Phase F owns admission, binding revalidation, reservations and recovery. Phase G owns authenticated
 identity resolution, provider capabilities, complete observations and provenance.
+
+## Local controller storage
+
+Phase F1 supplies `toolkit.factory.storage` for trusted controller code on one POSIX host
+with SQLite 3.37 or later. Use standard-library SQLite on a local filesystem with reliable
+locking, shared memory and durable synchronization. The operator must establish these
+properties and exclude network mounts, repositories, archives and delegate workspaces.
+
+- Call `initialize(root, workspaces=paths)` once with an absolute, new directory under an
+  existing trusted parent. Supply all delegate workspace directories as a tuple of existing
+  Paths. An empty tuple means there are none. Initialization creates `controller.sqlite3`
+  and an empty `evidence/` directory. A failure can leave a partial root or, after schema
+  commit, a valid ledger. Inspect the root and use validated reopening to establish its
+  state. Never blindly retry initialization or delete the root to recover from an error.
+- Use `with open_existing(root, workspaces=paths) as store` for subsequent access. Opening
+  requires the existing files, WAL mode, schema version 1, matching schema definitions,
+  integrity checks and valid foreign keys. A missing or unrecognized ledger stops access.
+  Future migrations need an explicit versioned procedure separate from configuration versions.
+- Use `with store.transaction()` for short local writes. Supply trusted SQL with positional
+  placeholders to `store.execute(sql, parameters)`. Parameters are a tuple of strings,
+  nonnegative signed 64-bit integers or nulls. Python booleans are rejected before binding.
+  SQL must never come from delegates or provider payloads.
+
+SQLite's authorizer restricts the public transaction body to ledger data operations,
+selected functions and read-only connection diagnostics. The transaction manager alone
+issues transaction control. Savepoints, setting changes, schema changes and database
+attachments are denied. Statement caching is disabled across authorization contexts.
+These checks guard against accidental controller misuse. Python code with direct access
+to the connection remains trusted.
+
+Each connection verifies that trusted schema is off, foreign keys are on and synchronization
+is FULL. WAL permits concurrent readers.
+`BEGIN IMMEDIATE` serializes writers before they read balances. Successful exit commits.
+Exceptions roll back active transactions. Constraint violations raise `sqlite3.IntegrityError`.
+Lock contention raises `Busy` after SQLite's bounded wait (five-second timeout). Other storage
+failures raise `StorageError`. Never hold a transaction across external calls. A failed commit
+requires inspection before repeating work. SQLite cannot establish external effects.
+
+### Ledger invariants
+
+- Operations retain the source provider, repository, candidate, base, head and operation key
+  across repeated requests. One unresolved operation per provider repository and candidate
+  may exist across revisions. Only reviewed and stale are terminal for this index. Keep
+  unresolved effects uncertain until reconciled, even if the source has changed.
+- Approvals carry issuer, scope, subject, validity and protected evidence references.
+  Attempts bind the operation, approval subject and Teams state entry. Only one unsettled
+  attempt per operation is allowed. Future controller logic must enforce approval purpose
+  and consumption. Transitions bind sequence, proposal, approval and
+  applicable attempt. Evidence references cannot cross operations. No deletion cascades.
+- STRICT tables check states and preserve integer input types with ANY and explicit checks.
+  Per-operation ceilings grant no shared balance. Each explicitly established
+  `budget_accounts` row identifies a Factory, Team or Project scope and its limits.
+  One `reservation_allocations` link per attempt and account associates the same attempt
+  charge, token hold and eventual usage with each applicable pool. Factory configuration v1
+  does not define pools or membership. No automatic creation, renewal or replenishment occurs.
+- F3 must atomically enforce all applicable limits, preserve admitted attempt charges even
+  after confirmed non-dispatch and require proof before releasing unused tokens. Unknown
+  usage or effects block unsafe admission. Never automatically retry an uncertain effect.
+
+### Protection and recovery limits
+
+Storage checks ownership, private directory and file modes (0700 and 0600), path components,
+repository markers at the root and its ancestors, symlinks and database or sidecar hard links.
+Workspace checks compare paths and existing filesystem identities in both directions.
+Use a trusted principal and protected ancestors. These checks cannot detect every filesystem,
+ACL, path race or undeclared workspace. Permissions do not isolate same-principal delegates.
+Database records and hashes confer no approval authenticity or evidence provenance.
+
+Preserve unresolved operations, evidence and replay-prevention records. Cleanup requires
+explicit operator action. Planned backups use SQLite's online backup API coordinated with
+protected evidence snapshots. Validate integrity and reconcile outstanding obligations after
+restore before admitting work. F1 provides no backup, pruning, evidence publication, admission,
+execution or recovery service.
