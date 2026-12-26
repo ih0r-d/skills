@@ -55,7 +55,7 @@ control what the agent can change and check its work.
 
 <!-- BEGIN GENERATED SKILL CATALOG -->
 
-**Development version:** `0.6.0`
+**Development version:** `0.6.1`
 
 **Inventory:** 24 skills · 6 categories · 95 references · 9 assets · 1 script · 223 evaluation cases.
 

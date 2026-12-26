@@ -1,10 +1,10 @@
 # Changelog
 
-<!-- release-preparation-v1 {"baselines":{"analyze-incident/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","analyze-performance/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","clarify-requirements/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","debug/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","deploy/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","design-system/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","handoff/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","implement/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","maintain-build/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","maintain-containers/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","manage-ci-cd/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","manage-git/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","plan-work/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","refactor-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","release-software/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-architecture/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-security/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","test-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","v0.2.0":"7c46506fadbb188cf3b54640c92b2ea240395ac0","write-docs/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","write-spec/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f"},"source":"2c65746362cd35550ed169593137f8f644d05a94","versions":{"toolkit":"0.3.0"}} -->
+<!-- release-preparation-v1 {"baselines":{"analyze-incident/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","analyze-performance/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","clarify-requirements/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","debug/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","deploy/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","design-system/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","handoff/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","implement/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","maintain-build/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","maintain-containers/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","manage-ci-cd/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","manage-git/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","plan-work/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","refactor-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","release-software/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-architecture/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","review-security/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","test-code/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","v0.2.0":"7c46506fadbb188cf3b54640c92b2ea240395ac0","v0.3.0":"1a4d873712a6aa83e52c16a5b75279f2849ede70","write-docs/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f","write-spec/v0.1.0":"d0862b67c150ace89687ff1d1cde65f0defcdf0f"},"source":"df8abc721b375042f916093b6f99ae8a70848044","versions":{"toolkit":"0.6.1"}} -->
 
 This file records concise, user-facing toolkit changes by release.
 
-## Unreleased
+## v0.6.1
 
 - Coordinate one approved change across fresh Codex sessions from a source checkout. Review
   each delegation, resume from saved evidence and account for reported tokens across roles.
@@ -26,6 +26,10 @@ This file records concise, user-facing toolkit changes by release.
 - Check infrastructure design, security, tests, CI approvals and GitOps reconciliation with the
   existing architecture, testing and delivery skills.
 - Check generated documentation, diagrams and runbooks with `write-docs`.
+
+### Added skills
+
+- `manage-infrastructure`
 
 ## v0.3.0
 
