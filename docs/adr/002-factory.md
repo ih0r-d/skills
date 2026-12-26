@@ -2,7 +2,7 @@
 
 **Accepted in part** — Phase B implements [configuration and policy](../factory.md).
 Phase C adds structural schemas and Phase D adds [provider ports](../factory.md#provider-ports).
-Storage and execution remain future work.
+Phase F1 supplies the [local ledger](../factory.md#local-controller-storage). Execution remains disabled.
 
 ## Ownership and configuration
 
@@ -59,11 +59,12 @@ trace, handoff, verifier and resume semantics. Teams must run without Factory. S
 authority, ambiguous effects, exhausted limits or failed verification. Return a reviewed proposal to
 a human for merge.
 
-Phase F will use local SQLite through standard-library `sqlite3` without an ORM on a single host.
+Phase F1 uses local SQLite through standard-library `sqlite3` without an ORM on a single host.
 Persist operation identity, revision, phase, reservation,
 attempt, external IDs and evidence digests. Keep existing filesystem evidence separately protected.
 Commit intent before external calls. On restart reconcile pending intents against provider state and
 verified evidence before advancing or releasing reservations. Block uncertain outcomes for review.
 Database transactions cannot make remote operations atomic. Keep state, secrets and evidence outside
-source, candidate workspaces and archives. Storage location, retention, recovery and access policy
-need approval. See [authorization and evidence](003-authority.md).
+source, candidate workspaces and archives. Use an operator-selected private local root. Preserve
+unresolved evidence and replay records. Require explicit cleanup and reconciliation after restore.
+See [authorization and evidence](003-authority.md).

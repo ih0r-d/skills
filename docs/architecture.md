@@ -28,6 +28,8 @@ references, scripts, and assets. [Toolkit scope](../SCOPE.md) ·
 [ADR 002](adr/002-factory.md) records the approved [Factory configuration](factory.md)
 layer and [read-only provider ports](factory.md#provider-ports). Factory imports Teams for
 [offline maintenance handoff](factory.md#maintenance-handoff). Teams remains independently usable.
+Factory owns the [single-host SQLite ledger](factory.md#local-controller-storage) in
+`storage.py`. Only the storage foundation exists. Controller admission and recovery remain future work.
 [Authorization and evidence](adr/003-authority.md) remain future work.
 
 ## Tooling ownership
