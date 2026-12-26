@@ -1,0 +1,10 @@
+schema_version: 1
+kind: Project
+id: skills
+execution: manual
+repository: "1467313829"
+scm: github
+ci: github-actions
+dependency: dependabot
+policy:
+  ci_checks: ["426695343"]

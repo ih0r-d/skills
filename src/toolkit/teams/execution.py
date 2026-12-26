@@ -132,7 +132,7 @@ def admit(path, trace, brief):
 
 
 def execute(path, brief, *, client, authorize, write=False, timeout=900, required=(),
-            preview=False, expected_trace=None):
+            preview=False, expected_trace=None, environment_keys=None):
     """Run one brief. Adapters supply capabilities, invocation and read_turn."""
     adapter = adapter_for(client)
     if timeout <= 0:
@@ -182,7 +182,10 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
         try:
             with events.open("xb") as stdout, (run / "stderr.log").open("xb") as stderr:
                 try:
-                    process = subprocess.run(command, input=prompt, cwd=workspace, stdout=stdout,
+                    env = None if environment_keys is None else {
+                        key: os.environ[key] for key in environment_keys if key in os.environ
+                    }
+                    process = subprocess.run(command, input=prompt, cwd=workspace, stdout=stdout, env=env,
                                              stderr=stderr, timeout=timeout, check=False)
                     report["exit_code"] = process.returncode
                     if process.returncode < 0:

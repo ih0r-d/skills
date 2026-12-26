@@ -15,7 +15,8 @@ from .handoff import CANDIDATE_REQUIRED, advance, ingest, proposal
 from .contracts import load_contract, nonempty, record, validate_trace
 
 
-def step(path, *, client, authorize=None, write=False, required=(), timeout=900, **options):
+def step(path, *, client, authorize=None, write=False, required=(), timeout=900,
+         environment_keys=None, **options):
     """Rebuild the request on every call. Only an exact preview ID permits launch."""
     path = path.resolve(strict=True)
     trace = decode(path.read_bytes())
@@ -26,6 +27,8 @@ def step(path, *, client, authorize=None, write=False, required=(), timeout=900,
     if write and not needs_write:
         raise ValueError("verifier cannot receive write authority")
     request = dict(client=client, timeout=timeout, required=sorted(set(required)), expected_trace=trace)
+    if environment_keys is not None:
+        request["environment_keys"] = sorted(environment_keys)
     identity = json.dumps([str(path), str(Path(brief["workspace"]).resolve()), brief, request],
                           sort_keys=True, separators=(",", ":"), allow_nan=False)
     delegation_id = hashlib.sha256(identity.encode()).hexdigest()

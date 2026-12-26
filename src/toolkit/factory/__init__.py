@@ -1,4 +1,4 @@
-"""Offline Factory configuration."""
+"""Factory configuration and policy."""
 
 from .configuration import Factory, Project, Providers, Team, load_factory
 from .policy import Policy

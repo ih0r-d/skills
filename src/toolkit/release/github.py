@@ -60,6 +60,7 @@ class GitHub:
                 if not error.transient or delay is None:
                     raise
                 time.sleep(delay)
+        return None
 
     def _send(self, request: Request, path: str, missing_ok: bool) -> Any:
         operation = f"{request.get_method()} {path}"

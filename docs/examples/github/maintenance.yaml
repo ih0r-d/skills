@@ -1,0 +1,6 @@
+schema_version: 1
+kind: Team
+id: maintenance
+roles: [lead, implementer, verifier]
+policy: {}
+projects: [skills.yaml]
