@@ -1,4 +1,4 @@
-# Offline Factory configuration
+# Factory configuration and execution
 
 Use the trusted toolkit checkout and its Python 3.14 uv environment with `src` on
 `PYTHONPATH`. The [fictional Factory](examples/factory/factory.yaml) delegates to a
@@ -21,7 +21,7 @@ print(factory.digest)
 
 Run this example from the checkout root with the root Python 3.14 environment and
 both PyYAML and jsonschema available. The expected digest is
-`aa682542765936396f09085d950d7cb434356c4ccb11e4ca1854fbb9ca1ba323`.
+`29be5c8bf6863bf18681ddb327bb487b9a0106e88ca11fc0d6785e06f3666e16`.
 
 ## Validation pipeline
 
@@ -104,7 +104,7 @@ names match `[a-z0-9][a-z0-9._-]{0,127}`. Each kind also requires the following 
 - `Team` lists nonempty Change Delivery `roles` and references Project files in `projects`.
   Roles identify existing briefs. They confer no execution authority.
 - `Project` supplies an opaque `repository` locator and one provider ID for each of `scm`,
-  `ci` and `dependency`. Configure a stable repository ID. The loader cannot authenticate it.
+  `ci` and `dependency`. Configure a stable repository ID. The loader cannot authenticate it. Optional Project `execution` selects `manual` (default) or `automatic` and contributes to the digest.
 
 ## Policy resolution
 
@@ -132,235 +132,72 @@ allowances. Hash the UTF-8 encoding of compact, key-sorted JSON from the entire 
 with SHA-256. Paths to configuration files, comments, declaration order and redundant inherited
 requirements have no effect. Changes to sibling projects also invalidate the Factory digest.
 
-The digest alone grants no authority. [ADR 003](adr/003-authority.md) requires future approval to
-bind it to immutable repository identity, base and candidate revisions, operation and modification
-scope. No merge grant or independent verification bypass exists in the model. Lexical path checks
-and workspace permissions cannot establish confinement. Token limits cannot enforce runtime usage.
-The [local ledger](#local-controller-storage) provides storage primitives only.
-Authorization, protected evidence, credentials, independent verification execution, isolation,
-shared reservations and remote reconciliation remain outside this loader.
+The digest identifies the effective configuration. Authorization comes from the operator.
 
-## Provider ports
+## Dependabot workflow
 
-[ADR 002](adr/002-factory.md#provider-composition) defines the composition boundary.
-Import the contracts from `toolkit.factory.providers`. The caller supplies one implementation
-per category. There is no adapter lookup in YAML. For example, given injected implementations
-and a loaded Project, this read checks declarations and resolves its configured locator.
+The [GitHub example](examples/github/factory.yaml) selects [maintenance](examples/github/maintenance.yaml)
+and [skills](examples/github/skills.yaml). Use this with the existing Dependabot Actions group in
+`ih0r-d/skills`. Supply one open, non-draft, same-repository Dependabot PR against main. Pin the
+numeric repository and Validate workflow IDs in trusted configuration. Independently establish
+the PR number and full base and head SHAs. Factory accepts one direct child commit changing only
+existing action pins in `.github/workflows/validate.yml`. Other updates require separate review.
 
-```python
-from toolkit.factory.providers import Operation, Ports
+The Validate push run must belong to Dependabot on that exact head. Both `static-checks` and
+`validate (ubuntu-latest, 3.10)` must succeed once. Ambiguous runs, reruns, skipped jobs and
+synthetic merge results block delivery. Inspect the action revisions independently before approval.
 
-ports = Ports(scm, ci, dependency)
-ports.require(project, Operation.DEPENDENCY_UPDATE)
-repository = ports.scm.resolve(project.repository)
-```
+### Operator setup
 
-`Ports.require` compares each category and configured name, requires candidate and changed-path
-reads, CI observations and support for the requested dependency operation. A binding mismatch
-raises `ValueError`. Check effective policy separately. These declarations neither authenticate
-providers nor authorize work. Provider capabilities are separate from native Teams capabilities.
+- Run from a trusted checkout. Use a dedicated sandboxed Codex environment with a trusted PATH,
+  HOME and CODEX_HOME, no external tools or repository credentials and protected state inaccessible
+  to delegates. Factory passes only these environment variables and LANG. The operator must verify
+  confinement and client settings before granting execution. See [authority](adr/003-authority.md).
+- Use an absolute disposable workspace containing only the base workflow at its relative path.
+  For Codex repository detection use a subdirectory of a clean disposable Git repository.
+  Never run candidate scripts. Keep the private operator-owned 0700 state directory outside
+  repositories and workspaces. Use the same directory on restart and preserve all reservations.
+- For private reads or API rate limits pass a read-only GitHub token directly to `run`. Keep
+  it out of the environment and trace. Set the client approval source to the real authorization
+  record and include all other applicable Teams gates. Approval IDs bind inputs and cannot
+  authenticate a caller. Only the trusted lead invokes this API.
 
-| Port | Read contract |
-| --- | --- |
-| `SCM` | Resolve a locator, enumerate candidate IDs, read current lifecycle and revisions, return all paths changed between those revisions including deletions and both rename paths. |
-| `CI` | Return observations for the requested checks with execution IDs, actual tested revisions, status, conclusion and optional opaque evidence references. |
-| `Dependency` | Describe a snapshot's dependency update or lockfile refresh, optional dependency or group, opaque current and proposed versions, and metadata provenance. |
-
-A `ProviderId` pairs category with configured trust domain. A `RepositoryId` adds an SCM-issued
-stable ID. A `CandidateId` adds a repository-local proposal ID that survives new revisions.
-A `Snapshot` binds that candidate to immutable base and head object IDs of no prescribed format.
-Names, URLs and moving branches cannot substitute for those IDs. Future adapters must verify
-the configured repository binding against trusted identity data. Consumers must compare returned
-identities and snapshots with their requests and recheck current state before effects or handoff.
-An unknown lifecycle cannot establish eligibility. Treat returned paths as untrusted metadata.
-
-Only authenticated provider metadata can be classified as `VERIFIED_PROVIDER`. Titles, labels,
-author names and descriptions remain untrusted. Unknown provenance cannot establish authenticity.
-Even verified metadata supplies no permission. Unsupported operations fail explicitly.
-
-### CI freshness
-
-Resolve every configured check through a trusted mapping to a `CheckId` containing the expected
-CI provider, workflow ID and stable job ID. Block unresolved or ambiguous mappings. Display
-names may repeat. Given a trusted snapshot and the complete tuple of required identities:
+With the operator values above, preview the assignment using Python from the root uv environment
+with `PYTHONPATH=src`.
 
 ```python
-from toolkit.factory.providers import checks_pass
+from toolkit.factory import load_factory
+from toolkit.factory.delivery import run
 
-observations = ports.ci.observe(snapshot, required)
-passed = checks_pass(snapshot, required, observations)
+factory = load_factory("factory.yaml", trusted_root=config_root)
+gate = dict(status="approved", action="dependency-update",
+            scope=".github/workflows/validate.yml",
+            target=f"1467313829/{number}/{base}/{head}", source=approval_record)
+args = dict(factory=factory, team="maintenance", project="skills",
+            repository="ih0r-d/skills", number=number, base=base, head=head,
+            workspace=workspace, state=state, model=model,
+            gates={"client-approval": gate})
+preview = run(**args)
 ```
 
-Only a nonempty, unique set with exactly one completed success per check passes. Pending,
-running, absent, skipped, cancelled, failed and unknown results fail. Extra observations,
-ambiguous reruns, different snapshots and synthetic merge revisions also fail. Report the
-actual tested revision separately from the requested head. Never fill missing provenance
-from the request. Revalidate freshness at handoff. CI alone cannot satisfy independent verification.
+### Decisions and recovery
 
-### Failure handling
+- Manual mode pauses before each delegation. After inspecting the preview pass
+  `authorize=preview["preview"]["delegation_id"]` to `run(**args, ...)`. Inspect the implementation
+  proposal and pass its `proposal_id` as `approve` to preview the read-only verifier.
+  Authorize the verifier separately.
+- Automatic mode accepts `authorize=preview["assignment"]` only after the lead grants both
+  bounded launches and the intervening transition. It reproduces the pin edits, checks the
+  workspace against the head bytes and dispatches a fresh verifier. There is no background worker.
+- Both modes stop for independent confirmation. Verify the session and isolation externally.
+  Supply the Teams `confirmation` mapping with `session`, `isolation` (`fresh-session`),
+  `source` and `read_only_source`. Inspect the resulting proposal. For completion, repeat
+  that confirmation with `approve` set to the exact completion proposal ID. A completed result
+  identifies the reviewed PR, revisions, CI run and review. Only a human can decide to merge.
+- Reinvoke with the same inputs and no decision to recover. Stop on exceptions, failed or
+  blocked results, unknown usage, changed inputs or unfinished evidence. Reconcile before further
+  action. Never delete evidence to force a retry. Teams limits attempts and accounts for reported
+  usage after each call. Hard token caps require external enforcement.
 
-Adapters must return complete reads or raise `ProviderError` with a fixed `Failure` code.
-Never substitute empty results for partial retrieval. Suppress underlying exception chains
-and keep credentials, payloads and raw diagnostics out of errors and evidence references.
-
-- Unsupported requests and missing declared capabilities block dispatch.
-- Authentication, forbidden access, missing resources and permanent failures require correction.
-- Unavailability, rate limits and transient failures convey no retry permission.
-- Stale revisions and conflicts require fresh state and renewed checks.
-- Unknown or ambiguous outcomes block progress. If a future write might have taken effect,
-  reconcile against durable intent and provider state before any retry, including after timeouts
-  or interrupted responses. Escalate unresolved effects for human review.
-
-Phase E prepares bounded Teams briefs. Phase F will coordinate controller state and
-recovery. Phase G adapters must establish actual capabilities, provenance and completeness.
-No current port performs remote writes, scheduling, approval or merge.
-
-## Maintenance handoff
-
-Phase E provides an offline bridge in `toolkit.factory.delivery`. Factory imports the existing
-Teams interfaces. Both standalone Teams clients keep their existing behavior.
-
-1. Construct `Delivery` from a protected, loaded Factory, project ID, independently pinned
-   source snapshot and permitted operation. The lead supplies the task, exact file paths,
-   authority description, workspace, explicit client and model, authorized probes and any
-   additional required capabilities. Never copy candidate text into these controls.
-2. Use `delivery.start(gates)` with the lead's Teams gate records. The single slice binds the
-   Factory digest, repository, proposal, base and head, operation and assignment inputs.
-   Retain the binding with the protected trace. The slice hash supplies no authorization.
-3. Call `delivery.brief(trace, history=..., current=..., metadata=..., remaining_tokens=...)`
-   with a fresh open candidate, matching verified-provider metadata and a known positive
-   token balance. Local work starts at the source head. Teams uses the implementation
-   revision as its candidate. Corrections change that revision while retaining the source
-   snapshot. Verification, evidence and CI requirements become separate review criteria.
-4. Use `delivery.preview(path, trace, **context)` with those same keyword arguments and the
-   existing Teams trace file outside the workspace. Factory only calls execution in preview
-   mode. It never launches a client.
-5. Supply the admitted `Attempt` separately to `delivery.propose(trace, attempt, history=...,
-   current=..., metadata=...)`. Include verifier `confirmation` and targeted `correction`
-   when applicable. This returns only a Teams transition proposal with its proposal ID.
-   The lead inspects and records the decision through Teams `handoff.advance` with the
-   matching approval. Resume through the same interface with a lead resolution.
-6. After recording completion, read `ReviewedProposal(delivery, path, approve=..., history=...,
-   current=..., metadata=...)` using the approved completion proposal ID and full history.
-   This read replays the trace, including implementation and independent review evidence.
-   It neither records a decision nor consumes another attempt. The result is for human
-   disposition only. It grants no execution, publication or merge authority.
-
-### Evidence and accounting
-
-Supply a protected history tuple in trace order, initially empty. For each recorded outcome
-from execute or verify include one of the following entries. Resume rows need no entry.
-
-- `Attempt` carries the selected client, additional required capabilities, exact original
-  brief (including its token allowance), separately authorized execution or review ID,
-  response and lead-confirmed implementation revision. Factory checks the original request
-  against its assignment and trace prefix, replays Teams ingestion and compares the complete
-  recorded proposal including its ID. Retain the original evidence unchanged.
-- A Teams-valid implementation interruption can have no revision. It must report blocked
-  checks, issues, evidence and no edits. It consumes an attempt and can only block.
-  Verification and completion require a confirmed revision.
-- For an admitted interruption without a response, retain the original request and supply
-  the recorded blocker proposal ID as `Attempt.interruption_id`. The lead blocker carries
-  the authorized ID in `attempt_id`. An unresolved reservation prevents further admission.
-- For a pause before reservation use `BeforeDispatch(blocker_id)` with the matching lead
-  blocker proposal ID. These lead blockers use the previous slice, dependencies, completed
-  list, gates and unchanged correction count, with no delegate handoff fields.
-
-Only admitted attempts count against the ceiling. State entry, pre-dispatch pauses, resume
-and replay do not consume attempts. A fresh delegation after resume needs fresh authorization.
-The final permitted response can still be inspected and recorded at the ceiling. Preserve
-outstanding reservations and never omit attempts when supplying history. Factory cannot
-discover missing external reservations or settle costs. Phase F owns durable accounting.
-
-### Limits and assumptions
-
-One assignment uses one client and model, the implement and review-code skills, and literal
-files within effective scope. Both roles and the lead must be configured. The capability
-allowlist must cover fresh-session, structured-response, model, workspace-write, read-only
-and all additional requirements. The configuration example above intentionally remains
-insufficient for this preflight. Teams also enforces its own correction limit.
-The validated result constructor and proposal IDs cannot authenticate the lead or evidence.
-
-Use only protected Teams traces built from validated handoffs. The caller must supply all
-applicable gates, trusted probes and an accurate remaining balance. The bridge checks declared
-bindings and Teams review evidence. It cannot authenticate approvals, prove verifier isolation,
-enforce resource consumption or establish filesystem confinement. A passing review criterion
-cannot establish remote CI success. Recheck actual CI for the applicable revision separately.
-Source-head evidence cannot verify a local correction.
-
-Consequential execution stays disabled pending [authority controls](adr/003-authority.md).
-Phase F owns admission, binding revalidation, reservations and recovery. Phase G owns authenticated
-identity resolution, provider capabilities, complete observations and provenance.
-
-## Local controller storage
-
-Phase F1 supplies `toolkit.factory.storage` for trusted controller code on one POSIX host
-with SQLite 3.37 or later. Use standard-library SQLite on a local filesystem with reliable
-locking, shared memory and durable synchronization. The operator must establish these
-properties and exclude network mounts, repositories, archives and delegate workspaces.
-
-- Call `initialize(root, workspaces=paths)` once with an absolute, new directory under an
-  existing trusted parent. Supply all delegate workspace directories as a tuple of existing
-  Paths. An empty tuple means there are none. Initialization creates `controller.sqlite3`
-  and an empty `evidence/` directory. A failure can leave a partial root or, after schema
-  commit, a valid ledger. Inspect the root and use validated reopening to establish its
-  state. Never blindly retry initialization or delete the root to recover from an error.
-- Use `with open_existing(root, workspaces=paths) as store` for subsequent access. Opening
-  requires the existing files, WAL mode, schema version 1, matching schema definitions,
-  integrity checks and valid foreign keys. A missing or unrecognized ledger stops access.
-  Future migrations need an explicit versioned procedure separate from configuration versions.
-- Use `with store.transaction()` for short local writes. Supply trusted SQL with positional
-  placeholders to `store.execute(sql, parameters)`. Parameters are a tuple of strings,
-  nonnegative signed 64-bit integers or nulls. Python booleans are rejected before binding.
-  SQL must never come from delegates or provider payloads.
-
-SQLite's authorizer restricts the public transaction body to ledger data operations,
-selected functions and read-only connection diagnostics. The transaction manager alone
-issues transaction control. Savepoints, setting changes, schema changes and database
-attachments are denied. Statement caching is disabled across authorization contexts.
-These checks guard against accidental controller misuse. Python code with direct access
-to the connection remains trusted.
-
-Each connection verifies that trusted schema is off, foreign keys are on and synchronization
-is FULL. WAL permits concurrent readers.
-`BEGIN IMMEDIATE` serializes writers before they read balances. Successful exit commits.
-Exceptions roll back active transactions. Constraint violations raise `sqlite3.IntegrityError`.
-Lock contention raises `Busy` after SQLite's bounded wait (five-second timeout). Other storage
-failures raise `StorageError`. Never hold a transaction across external calls. A failed commit
-requires inspection before repeating work. SQLite cannot establish external effects.
-
-### Ledger invariants
-
-- Operations retain the source provider, repository, candidate, base, head and operation key
-  across repeated requests. One unresolved operation per provider repository and candidate
-  may exist across revisions. Only reviewed and stale are terminal for this index. Keep
-  unresolved effects uncertain until reconciled, even if the source has changed.
-- Approvals carry issuer, scope, subject, validity and protected evidence references.
-  Attempts bind the operation, approval subject and Teams state entry. Only one unsettled
-  attempt per operation is allowed. Future controller logic must enforce approval purpose
-  and consumption. Transitions bind sequence, proposal, approval and
-  applicable attempt. Evidence references cannot cross operations. No deletion cascades.
-- STRICT tables check states and preserve integer input types with ANY and explicit checks.
-  Per-operation ceilings grant no shared balance. Each explicitly established
-  `budget_accounts` row identifies a Factory, Team or Project scope and its limits.
-  One `reservation_allocations` link per attempt and account associates the same attempt
-  charge, token hold and eventual usage with each applicable pool. Factory configuration v1
-  does not define pools or membership. No automatic creation, renewal or replenishment occurs.
-- F3 must atomically enforce all applicable limits, preserve admitted attempt charges even
-  after confirmed non-dispatch and require proof before releasing unused tokens. Unknown
-  usage or effects block unsafe admission. Never automatically retry an uncertain effect.
-
-### Protection and recovery limits
-
-Storage checks ownership, private directory and file modes (0700 and 0600), path components,
-repository markers at the root and its ancestors, symlinks and database or sidecar hard links.
-Workspace checks compare paths and existing filesystem identities in both directions.
-Use a trusted principal and protected ancestors. These checks cannot detect every filesystem,
-ACL, path race or undeclared workspace. Permissions do not isolate same-principal delegates.
-Database records and hashes confer no approval authenticity or evidence provenance.
-
-Preserve unresolved operations, evidence and replay-prevention records. Cleanup requires
-explicit operator action. Planned backups use SQLite's online backup API coordinated with
-protected evidence snapshots. Validate integrity and reconcile outstanding obligations after
-restore before admitting work. F1 provides no backup, pruning, evidence publication, admission,
-execution or recovery service.
+Run `uv run --locked python -B -m unittest discover -s tests/specification -p test_factory_delivery.py -v`
+for disposable integration tests with simulated GitHub reads and Codex events.

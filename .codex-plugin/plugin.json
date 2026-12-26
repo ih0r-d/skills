@@ -1,6 +1,6 @@
 {
   "name": "skills",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Engineering workflows for AI coding agents.",
   "skills": "./skills/",
   "author": {

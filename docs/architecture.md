@@ -25,12 +25,9 @@ references, scripts, and assets. [Toolkit scope](../SCOPE.md) ·
 [ADR 001](adr/001-unified-toolkit.md) establishes one module-first Python source tree under
 `src/toolkit/`. The tables describe the current checkout. The
 [Phase A.5 migration plan](migration.md) maps each implementation and compatibility entry point.
-[ADR 002](adr/002-factory.md) records the approved [Factory configuration](factory.md)
-layer and [read-only provider ports](factory.md#provider-ports). Factory imports Teams for
-[offline maintenance handoff](factory.md#maintenance-handoff). Teams remains independently usable.
-Factory owns the [single-host SQLite ledger](factory.md#local-controller-storage) in
-`storage.py`. Only the storage foundation exists. Controller admission and recovery remain future work.
-[Authorization and evidence](adr/003-authority.md) remain future work.
+[Factory](factory.md) resolves named Teams and Projects and checks Dependabot updates against
+GitHub. It uses [Teams](adr/002-factory.md) for coordination, evidence and recovery.
+[Authority boundaries](adr/003-authority.md) include operator responsibilities.
 
 ## Tooling ownership
 
@@ -42,7 +39,7 @@ Factory owns the [single-host SQLite ledger](factory.md#local-controller-storage
 | `src/toolkit/release/`                                 | Release planning, verified artifact transfer, and gated GitHub publication                           |
 | `src/toolkit/validation.py` and `tests/specification/` | Repository YAML and skill frontmatter checks using the root uv environment                           |
 | `src/toolkit/documentation.py`                         | Generate or check the README catalog and inventory from repository metadata                          |
-| `src/toolkit/factory/`                                | Offline configuration, policy, digest, provider reads and Teams handoff                            |
+| `src/toolkit/factory/`                                | Policy, Dependabot validation and bounded Codex execution                                          |
 | `src/toolkit/teams/`                                   | Change Delivery contracts, native adapters, coordination and evidence                                |
 | `src/toolkit/evaluation/` and `evals/promptfoo/`       | Offline cases, pilot preparation, grading, comparison and optional Promptfoo replay                  |
 | `scripts/check.sh`                                     | Shared specification, syntax, static analysis, and documentation commands for Task and CI            |

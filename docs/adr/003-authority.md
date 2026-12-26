@@ -1,14 +1,9 @@
 # ADR 003 — Authorization, execution and evidence
 
-**Proposed** — Phase A.2 Critical and High findings translated into admission and recovery
-requirements for [Factory](002-factory.md). These are design conditions, not guarantees of the
-current clients. Require demonstrated controls before enabling consequential operations.
-
-Phase B supplies a [normalized policy digest](../factory.md#digest) for future binding.
-Phase D supplies identity and revision fields for these bindings. Include the trusted provider
-identities, candidate ID and applicable verification requirements in future approval. Authenticate
-provider responses and pin the resolved repository independently of the configured locator.
-The loader assumes a protected snapshot. It cannot authenticate the snapshot or issue approval.
+[Factory](../factory.md#dependabot-workflow) handles one local reproduction and review. The
+operator authenticates configuration, approval and isolation evidence. Teams enforces explicit
+launch IDs, separate review sessions and lead confirmation. GitHub access is read-only. The
+conditions below also cover broader deployments and remote effects outside this workflow.
 
 ## Conditions the controller can enforce
 

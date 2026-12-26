@@ -1,0 +1,16 @@
+schema_version: 1
+kind: Factory
+id: example
+providers:
+  scm: [github]
+  ci: [github-actions]
+  dependency: [dependabot]
+policy:
+  operations: [dependency-update]
+  capabilities: [model, fresh-session, structured-response, workspace-write, read-only, sandbox]
+  scope: [.github/workflows/validate.yml]
+  max_tokens: 50000
+  max_attempts: 2
+  verification: [independent-verification]
+  evidence: [revision-report]
+teams: [maintenance.yaml]

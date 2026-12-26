@@ -28,6 +28,7 @@
     "policy": {
       "$ref": "common.json#/$defs/policy"
     },
+    "execution": {"enum": ["manual", "automatic"], "default": "manual"},
     "repository": {
       "$ref": "common.json#/$defs/identifier"
     },

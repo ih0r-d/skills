@@ -20,7 +20,7 @@ from toolkit.factory import Factory, Policy, Project, Providers, Team, load_fact
 from toolkit.factory.policy import CAPABILITIES, OPERATIONS
 
 EXAMPLES = ROOT / "docs/examples/factory"
-DIGEST = "aa682542765936396f09085d950d7cb434356c4ccb11e4ca1854fbb9ca1ba323"
+DIGEST = "29be5c8bf6863bf18681ddb327bb487b9a0106e88ca11fc0d6785e06f3666e16"
 
 
 class SchemaTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class SchemaTests(unittest.TestCase):
             doc = schema._validators()[model.__name__].schema
             keys = {field.name for field in fields(model)}
             self.assertEqual(keys, set(doc["properties"]))
-            self.assertEqual(keys, set(doc["required"]))
+            self.assertEqual(keys - {"execution"}, set(doc["required"]))
             self.assertEqual(model.__name__, doc["properties"]["kind"]["const"])
             self.assertEqual(schema.VERSION, doc["properties"]["schema_version"]["const"])
         providers = schema._validators()["Factory"].schema["properties"]["providers"]

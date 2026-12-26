@@ -42,9 +42,10 @@ class Project:
     ci: str
     dependency: str
     policy: Policy
+    execution: str = "manual"
 
     def __post_init__(self):
-        _require_type(str, self.id, self.repository, self.scm, self.ci, self.dependency)
+        _require_type(str, self.id, self.repository, self.scm, self.ci, self.dependency, self.execution)
         _require_type(Policy, self.policy)
 
 
@@ -178,7 +179,8 @@ class _Snapshot:
         policy = resolve(data["policy"], parent)
         if not policy.ci_checks:
             raise ValueError("project requires CI checks")
-        return Project(data["id"], repository, data["scm"], data["ci"], data["dependency"], policy)
+        return Project(data["id"], repository, data["scm"], data["ci"], data["dependency"], policy,
+                       data.get("execution", "manual"))
 
     def team(self, directory, reference, parent, providers, known_roles):
         directory, data = self.read(directory, reference, Team)
