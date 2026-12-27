@@ -25,8 +25,8 @@ references, scripts, and assets. [Toolkit scope](../SCOPE.md) ·
 [ADR 001](adr/001-unified-toolkit.md) establishes one module-first Python source tree under
 `src/toolkit/`. The tables describe the current checkout. The
 [Phase A.5 migration plan](migration.md) maps each implementation and compatibility entry point.
-[Factory](factory.md) resolves named Teams and Projects and checks Dependabot updates against
-GitHub. It uses [Teams](adr/002-factory.md) for coordination, evidence and recovery.
+[Factory](factory.md) routes local engineering tasks through named Teams and Projects and
+checks Dependabot updates against GitHub. It uses [Teams](adr/002-factory.md) for coordination, evidence and recovery.
 [Authority boundaries](adr/003-authority.md) include operator responsibilities.
 
 ## Tooling ownership
@@ -39,7 +39,7 @@ GitHub. It uses [Teams](adr/002-factory.md) for coordination, evidence and recov
 | `src/toolkit/release/`                                 | Release planning, verified artifact transfer, and gated GitHub publication                           |
 | `src/toolkit/validation.py` and `tests/specification/` | Repository YAML and skill frontmatter checks using the root uv environment                           |
 | `src/toolkit/documentation.py`                         | Generate or check the README catalog and inventory from repository metadata                          |
-| `src/toolkit/factory/`                                | Policy, Dependabot validation and bounded Codex execution                                          |
+| `src/toolkit/factory/`                                | Policy, local tasks, independent checks and Dependabot validation                                          |
 | `src/toolkit/teams/`                                   | Change Delivery contracts, native adapters, coordination and evidence                                |
 | `src/toolkit/evaluation/` and `evals/promptfoo/`       | Offline cases, pilot preparation, grading, comparison and optional Promptfoo replay                  |
 | `scripts/check.sh`                                     | Shared specification, syntax, static analysis, and documentation commands for Task and CI            |
@@ -48,7 +48,7 @@ Use [Task and uv with Python 3.14](../CONTRIBUTING.md#verify-changes) for develo
 Factory uses PyYAML and jsonschema in the root uv environment. Its
 [offline validation pipeline](factory.md#validation-pipeline) owns the Draft 2020-12 resources
 under `src/toolkit/factory/schemas/v1/`. Other entry points remain independent of jsonschema.
-The toolkit remains checkout-first.
+The [Factory wheel](factory.md#install-and-register-a-project) includes its runtime resources and CLI.
 From the trusted checkout root, run standard-library modules with Python 3.10+, for example
 `PYTHONPATH="$PWD/src" python3 -B -m toolkit.versioning show`. No editable installation is required.
 Public launchers resolve their own checkout. Keep the installer self-contained so a dereferenced

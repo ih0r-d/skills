@@ -8,7 +8,7 @@ import re
 
 from toolkit.teams import claude, codex
 
-OPERATIONS = {"dependency-update", "lockfile-refresh"}
+OPERATIONS = {"dependency-update", "lockfile-refresh", "engineering"}
 CAPABILITIES = claude.CAPABILITIES | codex.CAPABILITIES
 Names = tuple[str, ...]
 

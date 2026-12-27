@@ -26,6 +26,10 @@
     "policy": {
       "$ref": "common.json#/$defs/policy"
     },
+    "model": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"},
+    "reasoning_effort": {"enum": ["low", "medium", "high", "xhigh"]},
+    "client": {"enum": ["codex", "claude"]},
+    "verifier": {"enum": ["codex", "claude"]},
     "roles": {
       "$ref": "common.json#/$defs/names",
       "minItems": 1

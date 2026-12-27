@@ -43,9 +43,16 @@ class Project:
     dependency: str
     policy: Policy
     execution: str = "manual"
+    checkout: str = ""
+    checks: tuple[Names, ...] = ()
+    accounting: str = "total"
+    delivery: str = "inspect"
 
     def __post_init__(self):
-        _require_type(str, self.id, self.repository, self.scm, self.ci, self.dependency, self.execution)
+        _require_type(str, self.id, self.repository, self.scm, self.ci, self.dependency, self.execution,
+                      self.checkout)
+        _require_tuple(tuple, self.checks)
+        _require_tuple(str, *self.checks)
         _require_type(Policy, self.policy)
 
 
@@ -57,9 +64,14 @@ class Team:
     roles: Names
     policy: Policy
     projects: tuple[Project, ...]
+    client: str = ""
+    verifier: str = ""
+    model: str = ""
+    reasoning_effort: str = ""
 
     def __post_init__(self):
         _require_type(str, self.id)
+        _require_type(str, self.client, self.verifier, self.model, self.reasoning_effort)
         _require_tuple(str, self.roles)
         _require_type(Policy, self.policy)
         _require_tuple(Project, self.projects)
@@ -71,11 +83,13 @@ class Factory:
     providers: Providers
     policy: Policy
     teams: tuple[Team, ...]
+    isolation: str = "system"
     kind: str = field(default="Factory", init=False)
     schema_version: int = field(default=VERSION, init=False)
 
     def __post_init__(self):
         _require_type(str, self.id)
+        _require_type(str, self.isolation)
         _require_type(Providers, self.providers)
         _require_type(Policy, self.policy)
         _require_tuple(Team, self.teams)
@@ -126,6 +140,7 @@ class _Snapshot:
         self.files = set()
         self.identities = set()
         self.repositories = set()
+        self.checkouts = set()
 
     def read(self, directory, reference, model):
         path = directory
@@ -179,8 +194,23 @@ class _Snapshot:
         policy = resolve(data["policy"], parent)
         if not policy.ci_checks:
             raise ValueError("project requires CI checks")
+        checkout = data.get("checkout", "")
+        commands = data.get("checks", {})
+        if checkout or commands:
+            if (not checkout or set(commands) != set(policy.ci_checks)
+                    or (data["scm"], data["ci"], data["dependency"]) != ("git", "local", "none")):
+                raise ValueError("local projects require checkout, git/local/none and all configured checks")
+            if (str(Path(checkout).resolve()) != checkout or checkout in self.checkouts
+                    or self.root.is_relative_to(checkout) or Path(checkout).is_relative_to(self.root)):
+                raise ValueError("expected unique canonical checkout outside configuration ancestry")
+            self.checkouts.add(checkout)
+            for argv in commands.values():
+                if not Path(argv[0]).is_absolute() or any(chr(0) in arg for arg in argv):
+                    raise ValueError("checks require absolute executable paths and literal arguments")
         return Project(data["id"], repository, data["scm"], data["ci"], data["dependency"], policy,
-                       data.get("execution", "manual"))
+                       data.get("execution", "manual"), checkout,
+                       tuple((key, *commands[key]) for key in sorted(commands)),
+                       data.get("accounting", "total"), data.get("delivery", "inspect"))
 
     def team(self, directory, reference, parent, providers, known_roles):
         directory, data = self.read(directory, reference, Team)
@@ -190,7 +220,35 @@ class _Snapshot:
         policy = resolve(data["policy"], parent)
         projects = [self.project(directory, ref, policy, providers)
                     for ref in sorted(data["projects"])]
-        return Team(data["id"], roles, policy, tuple(sorted(projects, key=lambda item: item.id)))
+        client, verifier = data.get("client", ""), data.get("verifier", "")
+        if verifier and not client:
+            raise ValueError("verifier requires client")
+        required = {"lead", "implementer"}
+        if verifier:
+            required.add("verifier")
+        if client and not required <= set(roles):
+            raise ValueError("missing local execution roles")
+        for project in projects:
+            if not project.checkout:
+                continue
+            p = project.policy
+            needed = {"fresh-session", "structured-response", "workspace-write"}
+            if verifier:
+                needed.add("read-only")
+            if "codex" in (client, verifier):
+                needed.update(("sandbox", "shell"))
+            if "claude" in (client, verifier):
+                needed.add("json-schema")
+            needed.update(k for k in ("model", "reasoning_effort") if k in data)
+            if missing := needed.difference(p.capabilities):
+                raise ValueError(f"{project.id}: {client} {verifier} requires capabilities {sorted(missing)}")
+            if (not client or "engineering" not in p.operations
+                    or p.max_attempts < 1 + bool(verifier) or not p.max_tokens or not p.scope):
+                raise ValueError("insufficient local execution permissions or budget")
+            if p.verification != ("independent-verification",) or p.evidence != ("revision-report",):
+                raise ValueError("unsupported local verification or evidence requirement")
+        return Team(data["id"], roles, policy, tuple(sorted(projects, key=lambda item: item.id)),
+                    client, verifier, data.get("model", ""), data.get("reasoning_effort", ""))
 
     def factory(self, reference):
         directory, data = self.read(self.root, reference, Factory)
@@ -200,7 +258,14 @@ class _Snapshot:
         roles = set(load_contract(CONTRACT)["roles"])
         teams = [self.team(directory, ref, policy, providers, roles)
                  for ref in sorted(data["teams"])]
-        return Factory(data["id"], providers, policy, tuple(sorted(teams, key=lambda item: item.id)))
+        for team in teams:
+            for project in team.projects:
+                for _, executable, *_ in project.checks:
+                    path = Path(executable).resolve()
+                    if path.is_relative_to(self.root) or any(path.is_relative_to(p) for p in self.checkouts):
+                        raise ValueError("check executable must be independent of projects and state")
+        return Factory(data["id"], providers, policy, tuple(sorted(teams, key=lambda item: item.id)),
+                       data.get("isolation", "system"))
 
 
 def load_factory(reference: str, *, trusted_root: Path) -> Factory:

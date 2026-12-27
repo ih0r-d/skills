@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 from toolkit import installer as skills
 from .handoff import advance, check_brief
@@ -93,7 +94,7 @@ def attempt_path(path, trace):
     return evidence_root(path) / hashlib.sha256(json.dumps([name, state, ordinal]).encode()).hexdigest()
 
 
-def history(path):
+def history(path, managed=False):
     """Read the tightest recorded balance without creating an attempt."""
     root = evidence_root(path)
     balance = None
@@ -108,7 +109,7 @@ def history(path):
         remaining = previous.get("remaining_after")
         if previous.get("status") != "completed" or type(remaining) is not int:
             raise ValueError("unresolved execution or unavailable usage")
-        if remaining <= 0:
+        if remaining <= 0 and not managed:
             raise ValueError("token budget exhausted")
         check_usage(previous)
         check_files(prior)
@@ -117,7 +118,7 @@ def history(path):
     return balance, sessions
 
 
-def admit(path, trace, brief):
+def admit(path, trace, brief, managed=False):
     """One directory per state entry, independent of changes to settings or allowance."""
     balance = brief["remaining_tokens"]
     if balance is None:
@@ -125,14 +126,56 @@ def admit(path, trace, brief):
     run = attempt_path(path, trace)
     if run.exists():
         raise ValueError("attempt already reserved; reconcile existing evidence")
-    remaining, sessions = history(path)
-    if remaining is not None and balance > remaining:
+    remaining, sessions = history(path, managed)
+    if not managed and remaining is not None and balance > remaining:
         raise ValueError("allowance exceeds remaining budget")
     return run, sessions
 
 
+def live(command, events, prompt, timeout, **options):
+    """Tail only complete native event records. Never print tool arguments or output."""
+    labels = {"thread.started": "Session started", "turn.started": "Turn started",
+              "command_execution": "Shell", "file_change": "File edit", "turn.completed": "Turn completed"}
+    start = time.monotonic()
+    heartbeat = start
+    with events.open("rb") as stream, subprocess.Popen(command, stdin=subprocess.PIPE, **options) as process:
+        try:
+            while True:
+                try:
+                    process.communicate(prompt, timeout=0.3)
+                except subprocess.TimeoutExpired:
+                    prompt = None
+                    if time.monotonic() - heartbeat >= 15:
+                        heartbeat = time.monotonic()
+                        print(f"  Client running  {heartbeat-start:.0f}s", file=sys.stderr, flush=True)
+                    if time.monotonic() - start > timeout:
+                        raise subprocess.TimeoutExpired(command, timeout)
+                while True:
+                    offset = stream.tell()
+                    line = stream.readline()
+                    if not line.endswith(b"\n"):
+                        stream.seek(offset)
+                        break
+                    try:
+                        event = decode(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(event, dict):
+                        continue
+                    key = event.get("type")
+                    if key == "item.completed" and isinstance(event.get("item"), dict):
+                        key = event["item"].get("type")
+                    if isinstance(key, str) and key in labels:
+                        print(f"  {labels[key]}  {time.monotonic()-start:.1f}s", file=sys.stderr, flush=True)
+                if process.returncode is not None:
+                    return process
+        except BaseException:
+            process.kill()
+            raise
+
+
 def execute(path, brief, *, client, authorize, write=False, timeout=900, required=(),
-            preview=False, expected_trace=None, environment_keys=None):
+            preview=False, expected_trace=None, environment_keys=None, managed=False, launch=None):
     """Run one brief. Adapters supply capabilities, invocation and read_turn."""
     adapter = adapter_for(client)
     if timeout <= 0:
@@ -158,19 +201,22 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
             raise ValueError("only implementers require --allow-write")
         permission = "workspace-write" if write else "read-only"
         needed = {"fresh-session", "structured-response", permission, *brief["settings"], *required}
-        attach_schema = None if write else getattr(adapter, "attach_review_schema", None)
+        attach_schema = None if write and not managed else getattr(adapter, "attach_review_schema", None)
         capabilities = adapter.CAPABILITIES | {"json-schema"} if attach_schema else adapter.CAPABILITIES
         missing = needed - capabilities
         if missing:
             raise ValueError(f"{client} unsupported capabilities: {sorted(missing)}")
-        command, prompt, controls = adapter.invocation(brief, workspace, write)
-        run, sessions = admit(path, trace, brief)
+        native = {"native": True} if managed and client == "codex" else {}
+        command, prompt, controls = adapter.invocation(brief, workspace, write, **native)
+        run, sessions = admit(path, trace, brief, managed)
         if preview:
             return dict(permission=permission, required=sorted(needed))
         run.parent.mkdir(mode=0o700, exist_ok=True)
         run.mkdir(mode=0o700)
         if attach_schema:
             attach_schema(command, brief, run)
+        if launch:
+            command = [*launch, *command[1:]]
         save(run / "request.json", {"client": client, "command": command, "brief": brief,
                                     "timeout": timeout, "required": sorted(needed)})
         report = dict(client=client, permission=permission, controls=controls, fresh_requested=True,
@@ -185,13 +231,23 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
                     env = None if environment_keys is None else {
                         key: os.environ[key] for key in environment_keys if key in os.environ
                     }
-                    process = subprocess.run(command, input=prompt, cwd=workspace, stdout=stdout, env=env,
-                                             stderr=stderr, timeout=timeout, check=False)
+                    options = dict(cwd=workspace, stdout=stdout, env=env, stderr=stderr)
+                    if launch:
+                        print(f"Events {events}  Stderr {run / 'stderr.log'}", file=sys.stderr, flush=True)
+                        process = live(command, events, prompt, timeout, **options)
+                    else:
+                        process = subprocess.run(command, input=prompt, timeout=timeout, check=False, **options)
                     report["exit_code"] = process.returncode
                     if process.returncode < 0:
                         report.update(status="interrupted", interruption=f"signal {-process.returncode}")
                 except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
                     report.update(status="interrupted", interruption=type(error).__name__)
+            if launch and report["exit_code"] and events.stat().st_size == 0:
+                log = run / "stderr.log"
+                with log.open("rb") as stream:
+                    denied = b"Operation not permitted" in stream.read(4096)
+                hint = "check sandbox runtime permissions" if denied else "check client authentication and runtime"
+                raise ValueError(f"{client} startup failed (exit {report['exit_code']}), {hint}. See {log}")
             response = adapter.read_turn(events, report)
             if report["exit_code"] != 0:
                 raise ValueError(f"{client} did not exit successfully")
@@ -210,6 +266,8 @@ def execute(path, brief, *, client, authorize, write=False, timeout=900, require
             report.update(status="completed", proposal=proposal)
         except (ValueError, OSError, skills.SkillError) as error:
             report["error"] = str(error)
+            if "sandbox_denial" in report:
+                report["error"] = f"{report['sandbox_denial']}. {error}"
         finally:
             save(run / "result.json", report)
         return report

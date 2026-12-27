@@ -22,6 +22,8 @@ if SOURCE.parts[-3:] == ("src", "toolkit", "installer.py"):
 elif SOURCE.parts[-2:] == ("tooling", "skills.py"):
     # Standalone copies of the public installer retain the legacy path.
     REPOSITORY = SOURCE.parents[1]
+elif SOURCE.parts[-2:] == ("toolkit", "installer.py") and (SOURCE.parent / "resources").is_dir():
+    REPOSITORY = SOURCE.parent / "resources"
 else:
     raise RuntimeError(f"Unexpected installer path: {SOURCE}")
 SKILLS = REPOSITORY / "skills"

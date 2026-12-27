@@ -16,7 +16,7 @@ from .contracts import load_contract, nonempty, record, validate_trace
 
 
 def step(path, *, client, authorize=None, write=False, required=(), timeout=900,
-         environment_keys=None, **options):
+         environment_keys=None, managed=False, launch=None, **options):
     """Rebuild the request on every call. Only an exact preview ID permits launch."""
     path = path.resolve(strict=True)
     trace = decode(path.read_bytes())
@@ -27,6 +27,10 @@ def step(path, *, client, authorize=None, write=False, required=(), timeout=900,
     if write and not needs_write:
         raise ValueError("verifier cannot receive write authority")
     request = dict(client=client, timeout=timeout, required=sorted(set(required)), expected_trace=trace)
+    if launch:
+        request["launch"] = launch
+    if managed:
+        request["managed"] = True
     if environment_keys is not None:
         request["environment_keys"] = sorted(environment_keys)
     identity = json.dumps([str(path), str(Path(brief["workspace"]).resolve()), brief, request],
@@ -44,7 +48,7 @@ def step(path, *, client, authorize=None, write=False, required=(), timeout=900,
     return dict(delegation_id=delegation_id, brief=brief, **report)
 
 
-def recover(path, trace, summary):
+def recover(path, trace, summary, managed=False):
     """Match reservations to state entries and replay recorded handoffs in trace order."""
     root = evidence_root(path)
     runs = set(root.iterdir()) if root.exists() else set()
@@ -73,7 +77,7 @@ def recover(path, trace, summary):
             summary.update(remaining_tokens=None, tokens_used=None)
         else:
             spent = check_usage(result)
-            if balance is not None and result["remaining_before"] > balance:
+            if not managed and balance is not None and result["remaining_before"] > balance:
                 raise ValueError("recorded allowance exceeds previous balance")
             balance = result["remaining_after"]
             summary["tokens_used"] += spent
@@ -112,7 +116,7 @@ def recover(path, trace, summary):
 
 
 def run(path, *, max_delegations, token_allowance, delegation=None, authorize=None, write=False,
-        candidate=None, confirmation=None, correction=None, approve=None):
+        candidate=None, confirmation=None, correction=None, approve=None, managed=False):
     """Consume one lead decision, then run to the next gate. Limits cover the entire trace."""
     summary = dict(status="blocked")
     try:
@@ -130,7 +134,7 @@ def run(path, *, max_delegations, token_allowance, delegation=None, authorize=No
             state = trace[-1]["to"]
             summary = dict(status="blocked", state=state, remaining_tokens=token_allowance,
                            tokens_used=0, corrections=trace[-1]["corrections_after"])
-            pending = recover(path, trace, summary)
+            pending = recover(path, trace, summary, managed)
             if state == "complete":
                 return dict(summary, status="completed")
             if state == "blocked":
@@ -153,6 +157,8 @@ def run(path, *, max_delegations, token_allowance, delegation=None, authorize=No
                 continue
             if any(value is not None for value in (approve, candidate, confirmation, correction)):
                 raise ValueError("no pending handoff")
+            if managed and delegation is None:
+                return dict(summary, status="paused", reason="Factory budget decision")
             if not summary["remaining_tokens"]:
                 return dict(summary, reason="token budget exhausted")
             if summary["delegations"] >= max_delegations:

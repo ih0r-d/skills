@@ -1,5 +1,200 @@
 # Factory configuration and execution
 
+## Install and register a project
+
+Factory runs scoped engineering changes in a persistent Git worktree. Each issue has a branch
+for human review. The source checkout, its index and uncommitted files stay out of the
+agent workspace. The separate [Dependabot API](#dependabot-workflow) retains its GitHub-specific
+authorization and CI checks.
+
+Install from a trusted checkout using uv. The package selects Python 3.14, declares PyYAML
+and jsonschema, and bundles its catalog, Skills, role briefs, workflow contract and schemas.
+Git and the selected native clients must be available on a trusted absolute PATH.
+
+```sh
+uv tool install /absolute/path/to/engineering-agent-skills
+factory --help
+```
+
+If uv's tool directory is missing from PATH, run `uv tool update-shell` and restart the shell.
+For a one-off invocation use `uvx --from /absolute/path/to/engineering-agent-skills factory --help`.
+For an offline machine, provision the Python interpreter and uv cache first or supply the wheel
+and all its dependencies locally. From the checkout, `uv build` produces the distribution.
+The package version comes from `catalog.json`. Reinstall a changed checkout with
+`uv tool install --reinstall /absolute/path/to/engineering-agent-skills`.
+
+### Shell completion
+
+Add the appropriate line to the indicated startup file. For Zsh, initialize completion with
+`autoload -Uz compinit && compinit` first if your shell setup hasn't done so.
+
+| Shell | File | Setup |
+| --- | --- | --- |
+| Zsh | `~/.zshrc` | `eval "$(factory completion zsh)"` |
+| Bash | `~/.bashrc` | `eval "$(factory completion bash)"` |
+| Fish | `~/.config/fish/config.fish` | `factory completion fish \| source` |
+
+Press Tab after `factory run ` to select a Team, then a Project. For `status` and `results`
+completion lists Teams, Projects and local issues. For `resume` it suggests resumable issues and their recorded
+next action. It reads local configuration and status without calling Git, clients, checks
+or models. Suggestions are advisory. Execution revalidates the assignment and prerequisites.
+
+### Register a project
+
+```sh
+factory register platform api "$HOME/projects/api" \
+  --client codex --mode manual --scope src --scope tests --tokens 50000 \
+  --check '/opt/checks/api-acceptance'
+factory validate
+factory run platform api 'Reject empty usernames and add a regression test' \
+  --file src/users.py --file tests/test_users.py
+```
+
+Substitute your Git root, allowed paths and trusted acceptance executable. Supply a check that
+can evaluate this task independently. Factory splits the command into arguments once at
+registration. Each check runs without a shell in its own fresh copy of the candidate, with
+only PATH inherited, a 900-second timeout and success defined by exit code zero. A command
+that runs candidate code can execute arbitrary instructions. Use a trusted check and a
+dedicated environment. Review [isolation](#isolation-and-prerequisites) before running tasks.
+
+Registration creates a new private `~/.factory` directory. Use `factory --root /absolute/path`
+before any subcommand to choose another. Preserve this directory across restarts. The three
+generated YAML files are the editable configuration. To add another Project, copy
+`project.yaml` under a new name, change its globally unique ID, repository ID, canonical
+checkout and checks, and append its filename to `team.yaml` under `projects`. Add Teams
+similarly through `factory.yaml` under `teams`. Keep the configuration and all check
+executables outside registered repositories. Revalidate after edits.
+
+- A Team selects `client: codex` or `client: claude`. A single writer is the default.
+  Add `--verifier claude` or `--verifier codex` during registration to request a second,
+  fresh read-only session. When editing YAML also include the verifier role, the necessary
+  capabilities and at least two attempts. The operator acts as lead.
+- Local Projects use `git`, `local` and `none` as SCM, CI and dependency provider IDs.
+  Set `checks` to a mapping of every effective CI check name to a literal array of strings
+  beginning with an absolute executable. Local checks provide independent verification
+  according to their actual coverage. The local workflow supports the
+  `independent-verification` and `revision-report` requirements. It makes no remote CI claim.
+- Grant the `engineering` operation explicitly. Each repeated `--file` selects an exact file
+  within policy, including new files. Choose project paths using the literal syntax below.
+  Register a main checkout with trusted local Git configuration and no custom filters.
+  Factory creates a branch at HEAD, including for previews. It refuses existing branches and
+  worktree paths. Symlinks and submodules in the working set are unsupported.
+
+## Isolation and prerequisites
+
+Factory configuration controls the boundary. Registration defaults to `isolation: system` in
+`factory.yaml`. Pin the mechanism with `register --isolation sandbox-exec` on macOS or
+`--isolation bubblewrap` on Linux. System selection requires the corresponding platform
+mechanism. Linux needs `bwrap` and working namespaces. Unsupported systems, mismatches and
+failed probes block execution. No unsandboxed fallback is available.
+
+`factory validate` checks registered local Git revisions, configured client executables and
+help flags, check executables and sandbox behavior. A manual preview needs only the checkout,
+configuration and Git. Approval checks prerequisites again. Fix a missing prerequisite and
+resume the same paused assignment. Claude Code is experimental and its bare mode needs
+`ANTHROPIC_API_KEY`. Clients receive PATH, HOME and LANG, plus CODEX_HOME for Codex or
+ANTHROPIC_API_KEY for Claude. Preflight cannot guarantee a valid provider session or quota.
+Factory never substitutes another client.
+
+Factory launches Codex directly with a private CODEX_HOME and a native named permission
+profile. It links existing auth.json for login, disables apps, plugins, hooks, web search
+and delegation, and requires an empty MCP server list. Before dispatch, codex sandbox runs
+a real shell probe with the profile. The agent can read the worktree and bundled instructions.
+Writer access covers only approved files. Review has no file writes. Direct writes may be
+necessary because temporary sibling files are forbidden. The trusted client itself needs
+provider access. Never run inside a second Seatbelt sandbox. Claude and acceptance checks
+use the OS wrapper. Checks run on their own copies with network restrictions.
+Factory omits repository-provided `.agents`, `.codex`, `.claude`, `.mcp.json`,
+`.claude-plugin` and `.codex-plugin` entries using Git skip-worktree entries.
+These paths stay in the index and outside edit scope. Factory selects Skills from its installed package.
+
+For native Codex tools outside the minimal profile, set `FACTORY_TOOLCHAIN_READ` to a
+colon-separated list of trusted absolute paths for binaries, libraries and required public
+runtime configuration. Include symlink directories and resolved dependencies as needed.
+Keep the same setting through approval and review. Factory records resolved paths in the
+assignment and grants read access only. Never include secrets or writable project directories.
+The home directory, registered checkouts and Factory state cannot be granted this way.
+
+This is a targeted filesystem boundary. Other readable host files and services may remain
+accessible. Use a dedicated account or VM without unrelated secrets. Protect the executable
+search path, binaries, configuration, state, client credentials and repository externally.
+Independent session checks depend on trustworthy clients and protected evidence. Token accounting
+detects overspend after execution. A hard cap requires external enforcement.
+See [authority](adr/003-authority.md).
+
+### Retry failed acceptance
+
+If the implementation completed and acceptance failed, use the same issue, including for
+older failed assignments. For an offline npm check with a trusted local cache, run
+
+```sh
+factory status platform api LOCAL-001
+FACTORY_NPM_CACHE="$HOME/.npm" factory resume platform api LOCAL-001 check
+```
+
+Each check gets a private home, temporary directory and offline npm cache. Setting
+`FACTORY_NPM_CACHE` authorizes copying only its `_cacache` directory into each disposable
+runtime. Use a dedicated cache if it contains private packages. The original cache and home
+stay hidden except for the registered executable. Install runtime tools outside the home.
+
+Factory verifies the original base, handoff, evidence, scope and candidate before retrying.
+For inspection without a reviewer, untracked top-level `node_modules` and `dist` directories
+outside the assigned files can stay in place if the remaining tree matches the saved digest.
+Each attempt writes new numbered logs. A retry never launches a model, even in automatic mode.
+It pauses before configured review. An overrun can still return exit 1 with verification
+passed and a pending delivery or review gate. Use the reported next action and authorize
+any needed budget separately.
+
+## Authorization, results and logs
+
+Manual mode prompts for approval in a terminal. Use --preview to pause explicitly.
+The global --json option or redirected stdout returns the assignment without approval.
+Progress uses stderr. A Team can set model and reasoning_effort for its writer through
+register --model and --reasoning-effort. Omit --file only for a scope consisting entirely
+of existing exact files. Directory scopes and new files require explicit paths. Review the task,
+revision, scope, clients, checks and policy. Use the issue printed by Factory.
+
+```sh
+factory status platform api LOCAL-001
+factory results platform api LOCAL-001
+factory resume platform api LOCAL-001
+```
+
+Resume approves the next action. Append `implement`, `check`, `review`, `confirm` or `deliver` to
+require that specific step. Manual mode pauses before optional review and confirmation.
+Automatic mode continues through authorized steps. Both preserve the worktree on failure.
+Use `git -C "$worktree" status`, `git -C "$worktree" diff` and `git -C "$worktree" log -1`
+with the reported path. Worktrees live under `$root/worktrees/<team>/<project>/<issue>-<slug>`.
+The default `delivery: inspect` leaves changes unstaged. Register with `--delivery commit`
+to authorize a local commit after checks and optional review. Configure repository-local Git
+identity first. Factory never merges, pushes, resets or removes the worktree.
+
+The default `accounting: total` counts input and output. Register with `--accounting uncached`
+to count uncached input plus output. Without a cache breakdown all input counts.
+This is a scheduling measure, unrelated to price or subscription quota. Provider usage stays
+in evidence. Accounting after a turn cannot enforce a preemptive hard limit. A valid handoff
+still receives deterministic checks. Exhaustion stops further model calls. To cover an overrun
+and continue the pending step, run e.g. `factory resume platform api LOCAL-001 --add-tokens 30000`.
+The extension increases the original allowance. It does not repeat implementation.
+
+- JSON goes to stdout. Launches announce log locations on stderr.
+  Execution failures exit 1, blocked requests exit 2. Successful queries exit 0.
+  During execution, `status` reports the run directory. Inspect
+  `$root/$id/evidence/trace.json.codex-runs/*/{events.jsonl,stderr.log,result.json}`
+  for either client and `$root/$id/evidence/check-*.log` for check output.
+  Protect all records as sensitive data.
+- Repeat an identical request to retrieve its state. Resume only the returned `next` action.
+  Assignment IDs bind the root, configuration, task, paths and HEAD. Changed configuration
+  or HEAD blocks an old launch. Each task has its own budget. An altered request is a new
+  authorization decision. Missing usage, client failures, rejected reviews and
+  failed checks stop execution. A pending operation without a live lock requires manual
+  reconciliation. Preserve evidence and investigate possible effects before authorizing
+  new work. There is no blind retry or automatic repair.
+- A run lock serializes approvals. Factory checks state ownership and permissions, digests
+  and the recorded decision before resuming. A failed preflight leaves the task paused.
+
+## Configuration example
+
 Use the trusted toolkit checkout and its Python 3.14 uv environment with `src` on
 `PYTHONPATH`. The [fictional Factory](examples/factory/factory.yaml) delegates to a
 [maintenance Team](examples/factory/maintenance/team.yaml). It restricts updates to dependency
@@ -21,7 +216,7 @@ print(factory.digest)
 
 Run this example from the checkout root with the root Python 3.14 environment and
 both PyYAML and jsonschema available. The expected digest is
-`29be5c8bf6863bf18681ddb327bb487b9a0106e88ca11fc0d6785e06f3666e16`.
+`e3eafeaf43ae12cd1bab7500a1322dc98ebeeaaff3efd36fa0d11c11ea0a5d1d`.
 
 ## Validation pipeline
 
@@ -114,7 +309,7 @@ fails even when another restriction would prevent the action.
 
 | Field | Rule |
 | --- | --- |
-| `operations` | Subset of effective parent operations. V1 recognizes `dependency-update` and `lockfile-refresh` only. |
+| `operations` | Subset of effective parent operations. V1 recognizes `engineering`, `dependency-update` and `lockfile-refresh`. |
 | `capabilities` | Subset of parent capabilities drawn from existing native Teams capability names. Actual client support must be checked later. |
 | `denied_operations` | Union across levels. Remove denials from the local allowlist before inheritance. |
 | `scope` | Each requested path must be an allowed parent path or descendant. Match case-sensitive whole components. No globs. |

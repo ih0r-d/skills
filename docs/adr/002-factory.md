@@ -16,6 +16,14 @@ owners, conflicting identities and unsupported versions. Intersect permissions, 
 limits and accumulate required checks. Reject attempted widening. Missing permission grants nothing.
 A worktree cannot authorize its own changes.
 
-The protected Teams trace and its evidence directory are the only execution state. The operator
-supplies a stable private location and enforces [isolation and authority](003-authority.md).
+For local engineering tasks the CLI binds each request to a Git worktree and uses Teams for
+agent calls and handoff validation. A private assignment directory adds the request, decisions,
+status, base manifest and independent check evidence. A single writer needs no reviewer call
+when the operator supplies independent acceptance checks. An optional verifier adds a separate
+session and confirmation gate. The controller owns both paths without an agent planner.
+
+The operator supplies a stable private location and selects the isolation policy. Factory probes
+the platform sandbox before execution. Automatic runs use this evidence and the session checks
+to confirm a passing review. Manual runs require explicit lead decisions. See
+[isolation and authority](003-authority.md).
 Standalone Teams clients remain independent of Factory.
