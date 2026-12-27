@@ -4,6 +4,12 @@
 
 This file records concise, user-facing toolkit changes by release.
 
+## Unreleased
+
+- Install the Factory CLI to run scoped local changes in isolated Git worktrees, review results
+  and resume interrupted checks with named Teams and Projects.
+- Keep release preparation titles and commit subjects aligned when reusing the bot branch.
+
 ## v0.6.1
 
 - Coordinate one approved change across fresh Codex sessions from a source checkout. Review
