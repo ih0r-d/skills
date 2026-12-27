@@ -233,12 +233,12 @@ def make_commit(proposal: Proposal, head: str | None) -> str:
             blob = versioning.git("hash-object", "-w", "--stdin", input_data=content.encode()).decode().strip()
             versioning.git("update-index", "--add", "--cacheinfo", f"100644,{blob},{name}", overrides=env)
         tree = versioning.git("write-tree", overrides=env).decode().strip()
-        if head and versioning.git("rev-parse", f"{head}^{{tree}}").decode().strip() == tree:
+        # A previous squash may leave an old bot commit outside main. Including it
+        # as a parent makes its subject eligible for the next squash message.
+        if head and versioning.git("show", "-s", "--format=%T%n%P%n%s", head).decode().splitlines() == [
+                tree, source, proposal.candidate.commit_message]:
             return head
-        parents = ["-p", source]
-        if head and versioning.git("rev-list", "-1", f"{source}..{head}"):
-            parents.extend(["-p", head])
-        return versioning.git("-c", "commit.gpgSign=false", "commit-tree", tree, *parents,
+        return versioning.git("-c", "commit.gpgSign=false", "commit-tree", tree, "-p", source,
                               "-m", proposal.candidate.commit_message, "-m", COMMIT_MARKER, overrides=env).decode().strip()
 
 
@@ -321,8 +321,7 @@ def apply(proposal: Proposal, remote: GitHub, env: dict[str, str]) -> str:
     if branch_tip(remote) != head:
         raise SkillError("The preparation branch changed concurrently. Inspect it and retry.")
     if commit != head:
-        if head:
-            versioning.git("merge-base", "--is-ancestor", head, commit)
+        # Replace only the verified bot branch, leased to the exact tip checked above.
         git_transport(remote, ["push", "--atomic", "--no-follow-tags", "--no-mirror",
                                f"--force-with-lease={REF}:{head or ''}", "--", "origin", f"{commit}:{REF}"])
     if branch_tip(remote) != commit:
@@ -342,7 +341,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["preview", "apply"], nargs="?", default="preview")
     parser.add_argument("--rev", help="Require this exact main revision")
-    parser.add_argument("--increment", choices=versioning.INCREMENTS, default="patch")
+    parser.add_argument("--increment", choices=(*versioning.INCREMENTS, "keep"), default="patch")
     parser.add_argument("--report", type=Path, help="Create a new preview report directory")
     args = parser.parse_args()
     env = dict(os.environ)

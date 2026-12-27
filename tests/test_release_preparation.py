@@ -124,6 +124,13 @@ class PreparationTests(unittest.TestCase):
                          proposal.files.keys())
         self.assertEqual("0.1.0", skills.read_catalog(self.root / "catalog.json")["version"])
 
+    def test_prepare_already_bumped_catalog(self):
+        result, errors, head, pull = hosted_apply(FakeGitHub(self.source), None, increment="keep")
+        self.assertEqual(0, result, errors)
+        title = "chore(release): prepare v0.1.0"
+        self.assertEqual(title, pull.args[0]["title"])
+        self.assertEqual(title, self.git("show", "-s", "--format=%s", head))
+
     def test_increment_choice_and_invalid_dispatch(self):
         for increment, expected in (("patch", "0.1.1"), ("minor", "0.2.0"), ("major", "1.0.0")):
             with self.subTest(increment=increment):
@@ -190,7 +197,10 @@ class PreparationTests(unittest.TestCase):
 
         result, errors, head, pull = hosted_apply(remote, previous, increment="minor")
         self.assertEqual(0, result, errors)
-        self.assertEqual(f"{head} {source} {previous}", self.git("rev-list", "--parents", "-1", head))
+        title = "chore(release): prepare v0.2.0"
+        self.assertEqual(title, pull.args[0]["title"])
+        self.assertEqual(f"{head} {source}", self.git("rev-list", "--parents", "-1", head))
+        self.assertEqual(title, self.git("log", "--no-merges", "--format=%s", f"{source}..{head}"))
         self.assertEqual({"CHANGELOG.md", "README.md", "catalog.json", ".codex-plugin/plugin.json"},
                          set(self.git("diff", "--name-only", source, head).splitlines()))
         _, prepared = versioning.baseline_snapshot(head)

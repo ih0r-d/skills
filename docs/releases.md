@@ -8,6 +8,7 @@ Hosted preparation and publication use the job's GitHub token.
 
 From protected `main`, run **Prepare release pull request** after push CI passes on the dispatch
 commit. Choose **patch**, **minor** or **major** using the [versioning policy](versioning.md).
+Choose **keep** when the catalog already contains the intended unpublished version.
 The workflow verifies CI and derives the version from the catalog. It updates `catalog.json`,
 the README, the changelog and `.codex-plugin/plugin.json` together in one preparation pull
 request. Land reviewed distribution files on the source branch before preparation.
@@ -15,7 +16,9 @@ request. Land reviewed distribution files on the source branch before preparatio
 Under **Settings → Actions → General**, confirm GitHub Actions can create pull requests. A
 preparation PR created or updated with the workflow token can show **Approve workflows to run**.
 An authorized maintainer can approve those validation runs from the PR. Review the generated
-metadata, notes, and required checks, then merge through branch protection. The preparation diff
+metadata, notes, and required checks. Preparation replaces the verified bot branch under a Git
+lease so the PR contains one commit. Check that the PR title, commit subject and final squash
+subject all say `chore(release): prepare v<VERSION>` for the target catalog version before merging. The preparation diff
 must remain based on the reviewed `main` commit. If `main` advances, prepare again for the new tip
 after its push CI passes.
 [GitHub token trigger rules](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)

@@ -12,6 +12,7 @@ on:
           - patch
           - minor
           - major
+          - keep
 
 permissions: {}
 
