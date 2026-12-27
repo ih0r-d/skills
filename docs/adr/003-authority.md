@@ -1,8 +1,9 @@
 # ADR 003 — Authorization, execution and evidence
 
-[Factory](../factory.md#dependabot-workflow) handles one local reproduction and review. The
-operator authenticates configuration, approval and isolation evidence. Teams enforces explicit
-launch IDs, separate review sessions and lead confirmation. GitHub access is read-only. The
+[Factory](../factory.md#dependabot-workflow) supports GitHub reproduction and [local engineering tasks](../factory.md#authorization-results-and-logs). The
+operator protects configuration and approval authority. Teams enforces launch IDs and separate
+review sessions. Factory enforces [local sandbox checks](../factory.md#isolation-and-prerequisites)
+and records the confirmation source. GitHub access is read-only. The
 conditions below also cover broader deployments and remote effects outside this workflow.
 
 ## Conditions the controller can enforce

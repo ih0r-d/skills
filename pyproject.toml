@@ -1,16 +1,44 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
 [project]
-name = "engineering-agent-skills-validation"
-# Virtual validation environment only. Product versions live in catalog.json.
-version = "0.0.0"
+name = "engineering-agent-factory"
+dynamic = ["version"]
 requires-python = "==3.14.*"
 dependencies = [
     "jsonschema==4.26.0",
     "PyYAML==6.0.4",
-    "skills-ref",
 ]
 
+[project.scripts]
+factory = "toolkit.factory.cli:main"
+
+[tool.hatch.version]
+path = "catalog.json"
+pattern = '"version":\s*"(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.sdist]
+include = ["src/toolkit", "catalog.json", "agents", "skills", "workflows/change-delivery"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/toolkit"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"catalog.json" = "toolkit/resources/catalog.json"
+"agents" = "toolkit/resources/agents"
+"skills" = "toolkit/resources/skills"
+"workflows/change-delivery" = "toolkit/resources/workflows/change-delivery"
+
+[dependency-groups]
+dev = ["skills-ref"]
+
 [tool.uv]
-package = false
+cache-keys = [
+    { file = "pyproject.toml" }, { file = "catalog.json" }, { file = "src/toolkit/**/*.py" },
+    { file = "src/toolkit/factory/schemas/**/*.json" }, { file = "skills/**/*" },
+    { file = "agents/**/*" }, { file = "workflows/change-delivery/**/*" },
+]
 build-constraint-dependencies = ["hatchling==1.33.0"]
 
 [tool.uv.sources]

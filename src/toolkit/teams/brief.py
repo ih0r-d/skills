@@ -31,6 +31,8 @@ def schema(value, field=None):
 def response_schema(brief):
     """Use the same verifier constraints for inline and file-based client schemas."""
     result = schema(brief["response"])
+    if brief["state"] == "execute":
+        result["properties"]["execution_id"]["enum"] = [brief["response"]["execution_id"]]
     if brief["state"] == "verify":
         fields = result["properties"]
         fields["context"]["enum"] = list(REVIEW_CONTEXTS)

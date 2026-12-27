@@ -45,6 +45,7 @@
         }
       }
     },
+    "isolation": {"enum": ["system", "sandbox-exec", "bubblewrap"], "default": "system"},
     "providers": {
       "type": "object",
       "additionalProperties": false,

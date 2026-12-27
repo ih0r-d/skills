@@ -20,7 +20,7 @@ from toolkit.factory import Factory, Policy, Project, Providers, Team, load_fact
 from toolkit.factory.policy import CAPABILITIES, OPERATIONS
 
 EXAMPLES = ROOT / "docs/examples/factory"
-DIGEST = "29be5c8bf6863bf18681ddb327bb487b9a0106e88ca11fc0d6785e06f3666e16"
+DIGEST = "e3eafeaf43ae12cd1bab7500a1322dc98ebeeaaff3efd36fa0d11c11ea0a5d1d"
 
 
 class SchemaTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class SchemaTests(unittest.TestCase):
             doc = schema._validators()[model.__name__].schema
             keys = {field.name for field in fields(model)}
             self.assertEqual(keys, set(doc["properties"]))
-            self.assertEqual(keys - {"execution"}, set(doc["required"]))
+            self.assertEqual(keys - {"delivery", "accounting", "execution", "client", "verifier", "checkout", "checks", "isolation", "model", "reasoning_effort"}, set(doc["required"]))
             self.assertEqual(model.__name__, doc["properties"]["kind"]["const"])
             self.assertEqual(schema.VERSION, doc["properties"]["schema_version"]["const"])
         providers = schema._validators()["Factory"].schema["properties"]["providers"]
@@ -129,4 +129,4 @@ class SchemaTests(unittest.TestCase):
                 load_factory("factory.yaml", trusted_root=self.root)
             self.assertEqual(str(caught.exception), f"invalid configuration {path}: "
                              "Project $.policy.operations[0] (enum): "
-                             "expected enum ['dependency-update', 'lockfile-refresh']")
+                             "expected enum ['dependency-update', 'lockfile-refresh', 'engineering']")

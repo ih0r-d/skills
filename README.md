@@ -55,7 +55,7 @@ control what the agent can change and check its work.
 
 <!-- BEGIN GENERATED SKILL CATALOG -->
 
-**Development version:** `0.6.1`
+**Development version:** `0.7.0`
 
 **Inventory:** 24 skills · 6 categories · 95 references · 9 assets · 1 script · 223 evaluation cases.
 
@@ -79,6 +79,7 @@ configuration. Use a source checkout for the installer, Agent Teams execution an
 evaluation. Claude Code native execution is experimental. Marketplace distribution is deferred.
 
 - [User guide](docs/user-guide.md) for installation, examples and troubleshooting.
+- [Factory](docs/factory.md) for local engineering tasks, checks and review with named Teams.
 - [Client compatibility](docs/compatibility.md) for install locations, upgrades and migration.
 - [Change Delivery](workflows/change-delivery/README.md) for an optional workflow that tracks a
   change from request through verification.

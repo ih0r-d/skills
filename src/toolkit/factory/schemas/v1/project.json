@@ -28,7 +28,19 @@
     "policy": {
       "$ref": "common.json#/$defs/policy"
     },
+    "accounting": {"enum": ["total", "uncached"], "default": "total"},
+    "delivery": {"enum": ["inspect", "commit"], "default": "inspect"},
     "execution": {"enum": ["manual", "automatic"], "default": "manual"},
+    "checkout": {"type": "string", "pattern": "^/.", "maxLength": 4096},
+    "checks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "common.json#/$defs/identifier"},
+      "additionalProperties": {
+        "type": "array", "minItems": 1,
+        "items": {"type": "string", "minLength": 1}
+      }
+    },
     "repository": {
       "$ref": "common.json#/$defs/identifier"
     },

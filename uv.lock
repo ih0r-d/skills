@@ -24,12 +24,15 @@ wheels = [
 ]
 
 [[package]]
-name = "engineering-agent-skills-validation"
-version = "0.0.0"
-source = { virtual = "." }
+name = "engineering-agent-factory"
+source = { editable = "." }
 dependencies = [
     { name = "jsonschema" },
     { name = "pyyaml" },
+]
+
+[package.dev-dependencies]
+dev = [
     { name = "skills-ref" },
 ]
 
@@ -37,8 +40,10 @@ dependencies = [
 requires-dist = [
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "pyyaml", specifier = "==6.0.4" },
-    { name = "skills-ref", git = "https://github.com/agentskills/agentskills.git?subdirectory=skills-ref&rev=f130f348f502d9804278a617f86929846896d2e9" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "skills-ref", git = "https://github.com/agentskills/agentskills.git?subdirectory=skills-ref&rev=f130f348f502d9804278a617f86929846896d2e9" }]
 
 [[package]]
 name = "jsonschema"
